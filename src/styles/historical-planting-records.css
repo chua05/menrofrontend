@@ -1,0 +1,51 @@
+/* Historical Planting Records: tab, form and list. Builds on planting-reports.css and official-planting.css. */
+.pr-view-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 4px; border: 1px solid #dce7e0; border-radius: 12px; background: #f4f7f5; width: fit-content; max-width: 100%; }
+.pr-view-tab { border: 0; border-radius: 9px; padding: 9px 16px; background: transparent; color: #4d5f55; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; min-height: 40px; }
+.pr-view-tab:hover { color: #173d27; background: #e9f1ec; }
+.pr-view-tab[aria-selected="true"] { background: #fff; color: #173d27; box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+.pr-view-tab:focus-visible { outline: 2px solid #2f7a4b; outline-offset: 2px; }
+
+.hpr-panel-intro { margin: 0; max-width: 640px; }
+.hpr-dialog { width: min(960px, 100%); }
+.hpr-intro { margin: -10px 0 18px; }
+.hpr-section { margin-bottom: 18px; }
+.hpr-section .pr-section-header h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 17px; }
+.hpr-span { grid-column: 1 / -1; }
+.hpr-label { font-weight: 600; }
+
+.hpr-tree-rows { display: grid; gap: 4px; }
+.hpr-tree-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.hpr-row-remove { margin-top: 28px; }
+.hpr-tree-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.pr-official-dialog .hpr-total { grid-template-columns: repeat(2, minmax(120px, 1fr)); margin: 0; }
+
+.hpr-icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid #c9d8ce; border-radius: 8px; background: #fff; color: #9b2c2c; cursor: pointer; flex: none; }
+.hpr-icon-button:disabled { color: #a3aea7; cursor: not-allowed; }
+.hpr-icon-button:not(:disabled):hover { background: #fdf2f2; }
+
+.hpr-documents { margin-bottom: 16px; }
+.hpr-dropzone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border: 1px dashed #a7bcae; border-radius: 10px; background: #f8fbf9; }
+.hpr-dropzone .pr-helper-text { flex: 1 1 260px; margin: 0; }
+.hpr-file-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.hpr-file-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #dce7e0; border-radius: 8px; min-width: 0; }
+.hpr-file-list li span { display: grid; flex: 1; min-width: 0; }
+.hpr-file-list strong { overflow-wrap: anywhere; font-weight: 600; }
+.hpr-file-list small { color: #5f6f66; }
+
+.hpr-references { margin-bottom: 12px; }
+.hpr-reference-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) auto; gap: 10px; align-items: center; }
+.hpr-reference-row .pr-field-error { grid-column: 1 / -1; }
+.hpr-add-reference { justify-self: start; }
+
+.hpr-simple-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hpr-simple-list li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid #dce7e0; border-radius: 10px; }
+
+@media (max-width: 600px) {
+  .hpr-tree-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hpr-tree-row .pr-field:first-child { grid-column: 1 / -1; }
+  .hpr-row-remove { margin-top: 28px; justify-self: end; }
+  .hpr-reference-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .hpr-reference-row select { grid-column: 1 / -1; }
+  .pr-view-tabs { width: 100%; }
+  .pr-view-tab { flex: 1 1 0; padding: 9px 10px; }
+}
