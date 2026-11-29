@@ -1,4 +1,6 @@
 import VerifiedPlantingCohortsPage from "./VerifiedPlantingCohortsPage";
+import HistoricalPlantingRecordsPanel from "../components/HistoricalPlantingRecordsPanel";
+import { canViewHistoricalRecords } from "../utils/historicalPlantingRecord";
 import MonitoringStatusSection from "../components/MonitoringStatusSection";
 import { resolveVerifiedPlantingCohortEnabled } from "../utils/verifiedPlantingCohort";
 import PlantingPhotoControls from "../components/PlantingPhotoControls";
@@ -375,6 +377,9 @@ export default function PlantingPage() {
   const [showCohorts, setShowCohorts] = useState(false);
   const isParticipant = userRole === "participant";
   const canReview = ["staff", "admin"].includes(userRole);
+  // Historical Planting Records tab: MENRO Admin and Staff only. Regular reports stay the default view.
+  const showHistoricalTab = canViewHistoricalRecords(userRole);
+  const [plantingView, setPlantingView] = useState(() => pageSearchParams.get("view") === "historical" ? "historical" : "reports");
 
   const uploadInputRef = useRef(null);
   const previewUrlsRef = useRef([]);
@@ -2856,6 +2861,30 @@ export default function PlantingPage() {
     <div className="pr-page">
       <h1 className="page-title-hidden">{isParticipant ? "My Planting Reports" : "Planting Reports"}</h1>
 
+      {showHistoricalTab && (
+        <div className="pr-view-tabs" role="tablist" aria-label="Planting records">
+          {[["reports", "Planting Reports"], ["historical", "Historical Planting Records"]].map(([view, label]) => (
+            <button key={view} type="button" role="tab" id={`pr-view-tab-${view}`} aria-controls={`pr-view-panel-${view}`}
+              aria-selected={plantingView === view} tabIndex={plantingView === view ? 0 : -1} className="pr-view-tab"
+              onClick={() => setPlantingView(view)}
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+                const next = plantingView === "reports" ? "historical" : "reports";
+                setPlantingView(next);
+                document.getElementById(`pr-view-tab-${next}`)?.focus();
+              }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showHistoricalTab && plantingView === "historical" ? (
+        <div role="tabpanel" id="pr-view-panel-historical" aria-labelledby="pr-view-tab-historical">
+          <HistoricalPlantingRecordsPanel userRole={userRole} />
+        </div>
+      ) : (
+      <div {...(showHistoricalTab ? { role: "tabpanel", id: "pr-view-panel-reports", "aria-labelledby": "pr-view-tab-reports" } : {})}>
       <KpiGrid label="Planting report summary">
         {reportKpisFor(userRole).map((kpi) => (
           <KpiCard key={kpi.key} title={kpi.title} value={summary[kpi.key]} description={kpi.description} tone={kpi.tone} data-kpi={kpi.key} />
@@ -3018,6 +3047,8 @@ export default function PlantingPage() {
           </div>
         )}
       </div>
+      </div>
+      )}
 
       {officialForm && userRole === "staff" && <StaffPlantingReportForm currentUser={currentUser} correction={officialForm.correction} resumeEvidence={officialForm.resumeEvidence} requestId={officialForm.requestId}
         pending={pendingOfficialSubmission === undefined ? loadPendingSubmission("staff", auth.currentUser?.uid || currentUser?.uid) : pendingOfficialSubmission} onPendingChange={updatePendingOfficialSubmission} onClose={() => setOfficialForm(null)}
