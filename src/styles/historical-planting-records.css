@@ -49,3 +49,41 @@
   .pr-view-tabs { width: 100%; }
   .pr-view-tab { flex: 1 1 0; padding: 9px 10px; }
 }
+
+/* Task 3: table, details, duplicates and record management */
+.hpr-result-summary { margin: 0; padding: 10px 16px; }
+.hpr-table .pr-td { vertical-align: top; }
+.hpr-actions { display: inline-flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.hpr-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.hpr-status-recorded { background: #e3f2e8; color: #1d5a33; }
+.hpr-status-archived { background: #eef0ef; color: #4f5a54; }
+
+.hpr-duplicates { margin: 0 0 14px; padding: 14px 16px; border: 1px solid #e6c46a; border-radius: 10px; background: #fff8e5; }
+.hpr-duplicates-exact { border-color: #e0a3a3; background: #fdf1f1; }
+.hpr-duplicates ul { margin: 8px 0; padding-left: 18px; }
+.hpr-duplicates p { margin: 0 0 10px; }
+
+.hpr-details-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.pr-official-dialog .hpr-details-heading h2 { margin: 0; }
+.hpr-details-title { margin: 18px 0 10px; font-size: 17px; font-weight: 750; }
+.hpr-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 0; }
+.hpr-detail { min-width: 0; }
+.hpr-detail dt { color: #5f6f66; font-size: 13px; }
+.hpr-detail dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.hpr-trees-table tfoot th { text-align: left; }
+
+.hpr-evidence-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.hpr-evidence-item { border: 1px solid #dce7e0; border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.hpr-evidence-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.hpr-evidence-row > span { display: grid; flex: 1 1 200px; min-width: 0; }
+.hpr-evidence-row strong { overflow-wrap: anywhere; }
+.hpr-evidence-row small { color: #5f6f66; }
+.hpr-preview-image { display: block; max-width: 100%; max-height: 420px; margin-top: 10px; border-radius: 8px; object-fit: contain; }
+.hpr-add-files { margin-top: 14px; display: grid; gap: 6px; }
+
+.hpr-history { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.hpr-confirm-dialog { width: min(560px, 100%); }
+
+@media (max-width: 600px) {
+  .hpr-details-grid { grid-template-columns: minmax(0, 1fr); }
+}

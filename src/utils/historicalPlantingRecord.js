@@ -154,3 +154,75 @@ export function historicalRecordBody(form, clientSubmissionId) {
 
 export const canCreateHistoricalRecords = role => role === "admin";
 export const canViewHistoricalRecords = role => role === "admin" || role === "staff";
+
+// ------------------------------------------------------------
+// Table, filters and record management (Task 3)
+// ------------------------------------------------------------
+export const HISTORICAL_STATUS = Object.freeze({ RECORDED: "Recorded", ARCHIVED: "Archived" });
+export const DUPLICATE_CODES = Object.freeze({ EXACT: "HISTORICAL_RECORD_DUPLICATE", POSSIBLE: "HISTORICAL_RECORD_POSSIBLE_DUPLICATE" });
+
+export const recordYear = record => String(record?.originalPlantingDate || "").slice(0, 4);
+
+export function historicalFilterOptions(records = []) {
+  const years = [...new Set(records.map(recordYear).filter(year => /^\d{4}$/.test(year)))].sort((a, b) => b.localeCompare(a));
+  const barangays = [...new Set(records.map(record => record.barangay).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return { years, barangays };
+}
+
+function searchableText(record) {
+  return [record.historicalRecordId, record.plantingEventName, record.plantingSite?.siteName, record.plantingSite?.siteId, record.barangay,
+    record.organizer, record.plantingPurpose, record.sourceOfInformation, record.seedlingSource, record.recordedBy?.name,
+    ...(record.treesPlanted || []).map(row => row.treeName), ...(record.existingReferences || []).map(row => row.number)]
+    .filter(Boolean).join(" ").toLowerCase();
+}
+
+// status: "Recorded" | "Archived" | "All"; year and barangay: "All" or a value.
+export function filterHistoricalRecords(records = [], { search = "", status = HISTORICAL_STATUS.RECORDED, year = "All", barangay = "All" } = {}) {
+  const terms = String(search).trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return records.filter(record => (status === "All" || record.recordStatus === status) &&
+    (year === "All" || recordYear(record) === year) &&
+    (barangay === "All" || record.barangay === barangay) &&
+    terms.every(term => searchableText(record).includes(term)));
+}
+
+// Newest planting first; equal dates keep the newest record first.
+export function sortHistoricalRecords(records = []) {
+  return [...records].sort((a, b) => String(b.originalPlantingDate || "").localeCompare(String(a.originalPlantingDate || "")) ||
+    String(b.recordedAt || "").localeCompare(String(a.recordedAt || "")));
+}
+
+export function evidenceSummary(record) {
+  const documents = record?.supportingDocuments || [];
+  const photos = documents.filter(doc => String(doc.contentType || "").startsWith("image/")).length;
+  const files = documents.length - photos;
+  if (!documents.length) return "No files";
+  return [photos && `${photos} photo${photos === 1 ? "" : "s"}`, files && `${files} document${files === 1 ? "" : "s"}`].filter(Boolean).join(", ");
+}
+
+export function formFromRecord(record) {
+  const key = () => globalThis.crypto?.randomUUID?.() || String(Math.random());
+  return {
+    plantingEventName: record.plantingEventName || "", originalPlantingDate: record.originalPlantingDate || "",
+    plantingPurpose: record.plantingPurpose || "", plantingPurposeDetail: record.plantingPurposeDetail || "",
+    siteId: record.plantingSite?.id || "", organizer: record.organizer || "",
+    treesPlanted: (record.treesPlanted || []).map(row => ({ key: key(), treeName: row.treeName, quantity: String(row.quantity) })),
+    sourceOfInformation: record.sourceOfInformation || "", seedlingSource: record.seedlingSource || "",
+    existingReferences: (record.existingReferences || []).map(row => ({ key: key(), type: row.type, reference: row.number || row.id })),
+    remarks: record.remarks || "",
+  };
+}
+
+export const canManageHistoricalRecords = role => role === "admin";
+
+// "2019-06-05" -> "Jun 5, 2019" without a time-zone shift.
+export function formatDisplayDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+  if (!match) return value ? String(value) : "—";
+  return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
+}
+
+export function formatDisplayDateTime(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return "—";
+  return date.toLocaleString("en-US", { timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}

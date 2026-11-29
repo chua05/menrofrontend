@@ -62,3 +62,41 @@ test("request body is trimmed, numeric and sends no derived location", () => {
   assert.equal("plantingPurposeDetail" in body, false);
   for (const key of ["barangay", "coordinates", "recordStatus", "historicalRecordId"]) assert.equal(key in body, false);
 });
+
+import {
+  HISTORICAL_STATUS, canManageHistoricalRecords, evidenceSummary, filterHistoricalRecords, formFromRecord, formatDisplayDate,
+  historicalFilterOptions, sortHistoricalRecords,
+} from "../src/utils/historicalPlantingRecord.js";
+
+const rows = [
+  { id: "HPR-2026-001", historicalRecordId: "HPR-2026-001", plantingEventName: "Coastal Mangrove Planting", originalPlantingDate: "2019-06-05", barangay: "Zone 1",
+    plantingSite: { id: "site-1", siteName: "Mangrove Park" }, treesPlanted: [{ treeName: "Bakawan", quantity: 20 }], recordStatus: "Recorded", recordedAt: "2026-11-01T00:00:00Z",
+    supportingDocuments: [{ contentType: "image/jpeg" }, { contentType: "image/png" }, { contentType: "application/pdf" }], existingReferences: [{ type: "request", id: "r", number: "REQ-2025-004" }] },
+  { id: "HPR-2026-002", historicalRecordId: "HPR-2026-002", plantingEventName: "School Greening", originalPlantingDate: "2021-01-10", barangay: "Zone 2",
+    plantingSite: { id: "site-2", siteName: "Central School" }, treesPlanted: [{ treeName: "Narra", quantity: 5 }], recordStatus: "Archived", recordedAt: "2026-11-02T00:00:00Z", supportingDocuments: [] },
+];
+
+test("filters default to Recorded and combine search, year and barangay", () => {
+  assert.deepEqual(filterHistoricalRecords(rows).map(row => row.id), ["HPR-2026-001"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: "All" }).map(row => row.id), ["HPR-2026-001", "HPR-2026-002"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: HISTORICAL_STATUS.ARCHIVED }).map(row => row.id), ["HPR-2026-002"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: "All", search: "narra central" }).map(row => row.id), ["HPR-2026-002"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: "All", search: "req-2025-004" }).map(row => row.id), ["HPR-2026-001"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: "All", year: "2021" }).map(row => row.id), ["HPR-2026-002"]);
+  assert.deepEqual(filterHistoricalRecords(rows, { status: "All", barangay: "Zone 1" }).map(row => row.id), ["HPR-2026-001"]);
+  assert.deepEqual(historicalFilterOptions(rows), { years: ["2021", "2019"], barangays: ["Zone 1", "Zone 2"] });
+});
+
+test("newest planting date first; evidence summary counts photos and documents", () => {
+  assert.deepEqual(sortHistoricalRecords(rows).map(row => row.id), ["HPR-2026-002", "HPR-2026-001"]);
+  assert.equal(evidenceSummary(rows[0]), "2 photos, 1 document");
+  assert.equal(evidenceSummary(rows[1]), "No files");
+  assert.equal(formatDisplayDate("2019-06-05"), "Jun 5, 2019");
+});
+
+test("edit form starts from the saved record; only Admin manages", () => {
+  const form = formFromRecord(rows[0]);
+  assert.equal(form.siteId, "site-1"); assert.equal(form.treesPlanted[0].quantity, "20");
+  assert.deepEqual(form.existingReferences.map(row => [row.type, row.reference]), [["request", "REQ-2025-004"]]);
+  assert.deepEqual(["admin", "staff"].map(canManageHistoricalRecords), [true, false]);
+});

@@ -7,8 +7,9 @@ import { UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure } from "..
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import {
   DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow,
-  historicalRecordBody, initialHistoricalForm, manilaToday, siteLocation, totalTreesPlanted, validateHistoricalForm,
+  DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../utils/historicalPlantingRecord";
+
 import "../styles/official-planting.css";
 import "../styles/historical-planting-records.css";
 
@@ -40,8 +41,12 @@ function DocumentPicker({ files, onChange, error, disabled }) {
   </div>;
 }
 
-export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
-  const [form, setForm] = useState(initialHistoricalForm);
+// record: an existing Recorded record to edit (MENRO Admin). Without it the form creates a new record.
+export default function HistoricalPlantingRecordForm({ record: editing = null, onClose, onSaved }) {
+  const [form, setForm] = useState(() => editing ? formFromRecord(editing) : initialHistoricalForm());
+  const [editReason, setEditReason] = useState("");
+  // { code, rows } after MENRO reports an exact or possible duplicate for the entered planting.
+  const [duplicates, setDuplicates] = useState(null);
   const [files, setFiles] = useState([]);
   const [sites, setSites] = useState([]), [purposes, setPurposes] = useState(DEFAULT_PURPOSES), [species, setSpecies] = useState([]);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false);
@@ -76,7 +81,7 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
   const location = siteLocation(selectedSite);
   const total = totalTreesPlanted(form.treesPlanted);
 
-  const changed = () => { submissionKey.current = crypto.randomUUID(); };
+  const changed = () => { submissionKey.current = crypto.randomUUID(); setDuplicates(null); };
   const clear = (...keys) => setErrors(current => { const next = { ...current }; keys.forEach(key => delete next[key]); return next; });
   function update(field, value) { setForm(current => ({ ...current, [field]: value })); clear(field, ...(field === "plantingPurpose" ? ["plantingPurposeDetail"] : [])); changed(); }
   function updateRow(list, index, field, value, errorKey) {
@@ -99,10 +104,12 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
     return historicalApi(`/historical-planting-records/${encodeURIComponent(record.id)}/documents`, { method: "PUT", body: data }, UPLOAD_TIMEOUT_MS);
   }
 
-  async function save(event) {
-    event.preventDefault(); if (saving) return;
+  async function save(event, { confirmPossibleDuplicate = false } = {}) {
+    event?.preventDefault(); if (saving) return;
     if (!saved) {
       const validation = validateHistoricalForm(form, { sites, files });
+      if (editing && !editReason.trim()) validation.editReason = "Enter the reason for this change.";
+      else if (editReason.trim().length > 1000) validation.editReason = "Use at most 1000 characters.";
       setErrors(retainInvalidFieldMessages(validation, errors));
       if (Object.keys(validation).length) { setError("Complete the highlighted fields before saving."); return focusFirstInvalid(() => root.current); }
     }
@@ -110,8 +117,15 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
     let record = saved, completed = false;
     try {
       if (!record) {
-        record = await historicalApi("/historical-planting-records", { method: "POST", body: JSON.stringify(historicalRecordBody(form, submissionKey.current)) }, WRITE_TIMEOUT_MS);
-        setSaved(record);
+        const confirm = confirmPossibleDuplicate ? { confirmPossibleDuplicate: true } : {};
+        if (editing) {
+          const body = historicalRecordBody(form, ""); delete body.clientSubmissionId;
+          record = await historicalApi(`/historical-planting-records/${encodeURIComponent(editing.id)}`, { method: "PATCH",
+            body: JSON.stringify({ ...body, ...confirm, editReason: editReason.trim(), expectedVersion: editing.version }) }, WRITE_TIMEOUT_MS);
+        } else {
+          record = await historicalApi("/historical-planting-records", { method: "POST", body: JSON.stringify({ ...historicalRecordBody(form, submissionKey.current), ...confirm }) }, WRITE_TIMEOUT_MS);
+        }
+        setSaved(record); setDuplicates(null);
       }
       if (files.length) record = await uploadDocuments(record);
       completed = true;
@@ -121,8 +135,13 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
         const detail = backendFieldErrors(failure).documents || failure.message;
         setErrors(current => ({ ...current, documents: detail }));
         setError(`Historical record ${record.historicalRecordId} is saved. The files were not uploaded: ${failure.message} Select Retry File Upload, or close and add them later.`);
+      } else if ([DUPLICATE_CODES.EXACT, DUPLICATE_CODES.POSSIBLE].includes(failure.code)) {
+        setDuplicates({ code: failure.code, rows: failure.duplicates });
+        setErrors(backendFieldErrors(failure));
+        setError(failure.code === DUPLICATE_CODES.EXACT ? `${failure.message} Review the existing record instead of encoding it again.` : failure.message);
       } else if (isAmbiguousWriteFailure(failure)) {
-        setError("MENRO did not confirm the save in time. It may already be saved. Keep the form unchanged and select Save Historical Record again; it will not be recorded twice.");
+        setError(editing ? "MENRO did not confirm the change in time. Close the form and refresh the record to see whether it was saved."
+          : "MENRO did not confirm the save in time. It may already be saved. Keep the form unchanged and select Save Historical Record again; it will not be recorded twice.");
       } else {
         const fields = backendFieldErrors(failure);
         if (Object.keys(fields).length) { setErrors(fields); focusFirstInvalid(() => root.current); }
@@ -135,11 +154,12 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
   }
 
   const locked = saving || Boolean(saved);
-  const title = "Add Historical Planting Record";
+  const title = editing ? `Edit Historical Record ${editing.historicalRecordId}` : "Add Historical Planting Record";
   return <ModalDialog className="pr-official-backdrop" label={title} onClose={onClose} dismissible={!saving} busy={saving}>
     <section className="pr-official-dialog hpr-dialog">
       <h2 id="hpr-form-title">{title}</h2>
-      <p className="pr-helper-text hpr-intro">Encode a planting activity that took place before this system was used. The record is saved as <strong>Recorded</strong> without Staff review or Admin approval, and does not create seedling requests or distributions or change inventory.</p>
+      {editing ? <p className="pr-helper-text hpr-intro">Correct the details of this Recorded historical planting. The record keeps its ID and original Recorded By/At; your change and its reason are added to the record history.</p> :
+      <p className="pr-helper-text hpr-intro">Encode a planting activity that took place before this system was used. The record is saved as <strong>Recorded</strong> without Staff review or Admin approval, and does not create seedling requests or distributions or change inventory.</p>}
       {loading ? <>{error && <p role="alert" className="pr-official-form-error">{error}</p>}<LoadingIndicator message="Loading planting sites…" /></> :
         <form ref={root} onSubmit={save} noValidate aria-labelledby="hpr-form-title">
           <fieldset disabled={locked}>
@@ -221,10 +241,22 @@ export default function HistoricalPlantingRecordForm({ onClose, onSaved }) {
               <textarea id="hpr-remarks" rows={3} value={form.remarks} maxLength={HISTORICAL_LIMITS.remarks} placeholder="Notes about the planting activity or the records used" onChange={event => update("remarks", event.target.value)} {...aria("remarks")} />{feedback("remarks")}</div>
           </fieldset>
 
+          {editing && <fieldset disabled={locked}><div className="pr-field"><label htmlFor="hpr-edit-reason">Reason for Change *</label>
+            <textarea id="hpr-edit-reason" rows={2} maxLength={1000} value={editReason} placeholder="e.g. Quantity corrected from the 2019 logbook" onChange={event => { setEditReason(event.target.value); clear("editReason"); }} {...aria("editReason")} />{feedback("editReason")}</div></fieldset>}
+
+          {duplicates?.rows?.length > 0 && <div className={`hpr-duplicates${duplicates.code === DUPLICATE_CODES.EXACT ? " hpr-duplicates-exact" : ""}`} role="note" aria-label="Matching historical records">
+            <strong>{duplicates.code === DUPLICATE_CODES.EXACT ? "This planting is already recorded" : "Possible duplicate: another record exists for this site and date"}</strong>
+            <ul>{duplicates.rows.map(row => <li key={row.id}><span className="pr-id-text">{row.historicalRecordId || row.id}</span>{row.plantingEventName ? ` — ${row.plantingEventName}` : ""}{row.originalPlantingDate ? `, ${formatDisplayDate(row.originalPlantingDate)}` : ""}{Number.isFinite(row.totalTreesPlanted) ? `, ${row.totalTreesPlanted.toLocaleString()} trees` : ""}</li>)}</ul>
+            {duplicates.code === DUPLICATE_CODES.POSSIBLE && <>
+              <p>If this is a different planting activity, save it as a separate record. Otherwise cancel and review the existing record.</p>
+              <button type="button" className="pr-secondary-button" disabled={saving} onClick={() => save(null, { confirmPossibleDuplicate: true })}>Save as Separate Planting</button>
+            </>}
+          </div>}
+
           {error && <p ref={errorRef} role="alert" className="pr-official-form-error">{error}</p>}
           <div className="pr-official-actions">
             <button type="button" className="pr-secondary-button" onClick={onClose} disabled={saving}>{saved ? "Close" : "Cancel"}</button>
-            <button type="submit" className="pr-primary-button" disabled={saving || (!saved && !sites.length)}>{saving ? "Saving…" : saved ? "Retry File Upload" : "Save Historical Record"}</button>
+            <button type="submit" className="pr-primary-button" disabled={saving || (!saved && !sites.length)}>{saving ? "Saving…" : saved ? "Retry File Upload" : editing ? "Save Changes" : "Save Historical Record"}</button>
           </div>
         </form>}
     </section>
