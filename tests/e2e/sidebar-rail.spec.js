@@ -54,8 +54,27 @@ test("admin docked sidebar pushes the page, collapses to an icon rail with toolt
   const box = await edges(page);
   expect(box.topbarLeft).toBeCloseTo(box.sidebarRight, 0);
   expect(box.mainRight).toBeCloseTo(1440, 0);
-  const expandedNames = await sidebar.getByRole("navigation", { name: "Main navigation" }).getByRole("link").allInnerTexts();
+  // Collapsible categories: Home has no heading; the category holding the current page starts open, the others closed.
+  const nav = sidebar.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.locator(".sb-section")).toHaveText(["Management", "Monitoring", "Analytics", "System"]);
+  await expect(nav.getByRole("button", { name: "Management" })).toHaveAttribute("aria-expanded", "true");
+  await expect(nav.getByRole("link", { name: "Home", exact: true })).toBeVisible();
+  for (const name of ["Monitoring", "Analytics", "System"]) {
+    const heading = nav.getByRole("button", { name, exact: true });
+    await expect(heading).toHaveAttribute("aria-expanded", "false");
+    await heading.click();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+  }
+  const expandedNames = await nav.getByRole("link").allInnerTexts();
   for (const name of ADMIN_PAGES) expect(expandedNames).toContain(name);
+  // Closing a category hides its links, and the choice is remembered after a reload.
+  await nav.getByRole("button", { name: "System", exact: true }).click();
+  await expect(nav.getByRole("link", { name: "Settings", exact: true })).toBeHidden();
+  await page.reload();
+  await expect(nav.getByRole("button", { name: "System", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(nav.getByRole("button", { name: "Analytics", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await nav.getByRole("button", { name: "System", exact: true }).click();
+  await expectSettled(page, 248);
 
   // Collapse: 72px rail, the page follows it, and one resize event tells maps and charts to re-measure.
   await page.evaluate(() => { window.__resizes = 0; window.addEventListener("resize", () => { window.__resizes += 1; }); });
@@ -147,7 +166,8 @@ test("tablet width defaults to the rail and phone width uses the overlay drawer"
   await expect(page.locator("dialog#menro-sidebar")).toHaveJSProperty("open", true);
   await expect(open).toHaveAttribute("aria-expanded", "true");
   await expect(drawer.getByRole("button", { name: "Close sidebar" })).toBeFocused();
-  await expect(drawer.locator(".sb-section").first()).toHaveText("Home");
+  // Home is the only link in its group, so the first category heading is Management.
+  await expect(drawer.locator(".sb-section").first()).toHaveText("Management");
   await expect(drawer.getByRole("link", { name: "Seedling Inventory", exact: true })).toBeVisible();
 
   // Widening past the breakpoint with the drawer open closes it and docks the sidebar.

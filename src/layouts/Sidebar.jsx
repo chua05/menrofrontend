@@ -17,6 +17,7 @@ import {
   Settings,
   UserRound,
   X,
+  ChevronDown,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -392,10 +393,54 @@ export default function Sidebar({ mode, expanded = true, isOpen, onClose }) {
     </div>
   );
 
-  const navGroups = navigation.map((group) => (
-    <div className="sb-group" key={group.section}>
-      {!rail && <div className="sb-section">{group.section}</div>}
+  // Collapsible categories. Home is the only link in its group, so it has no heading.
+  // A group opens when it holds the current page; the user's open/closed choice is remembered in this browser.
+  const groupsKey = `menro.sidebar.groups.${resolvedRole}`;
+  const [openGroups, setOpenGroups] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem(groupsKey)) || {}; } catch { return {}; }
+  });
+  const activeSection = navigation.find((group) => group.items.some((item) =>
+    pathname === item.to || pathname.startsWith(`${item.to}/`)))?.section || "";
+  // Navigating into a collapsed group opens it, so the current page is never hidden.
+  const [shownActiveSection, setShownActiveSection] = useState(activeSection);
+  if (shownActiveSection !== activeSection) {
+    setShownActiveSection(activeSection);
+    if (activeSection && openGroups[activeSection] === false) setOpenGroups((current) => ({ ...current, [activeSection]: true }));
+  }
+  const isGroupOpen = (section) => openGroups[section] ?? section === activeSection;
+  const toggleGroup = (section) => {
+    const next = { ...openGroups, [section]: !isGroupOpen(section) };
+    setOpenGroups(next);
+    try { window.localStorage.setItem(groupsKey, JSON.stringify(next)); } catch { /* the choice lasts for this visit only */ }
+  };
 
+  const navGroups = navigation.map((group) => {
+    const collapsible = !rail && group.section !== "Home";
+    const open = !collapsible || isGroupOpen(group.section);
+    const listId = `sb-group-${group.section.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    // Unread notifications inside a closed group are counted on its heading.
+    const hiddenUnread = open ? 0 : group.items.reduce((total, item) => total + (unreadCounts[item.to] || 0), 0);
+    return (
+    <div className="sb-group" key={group.section}>
+      {collapsible && (
+        <button
+          type="button"
+          className="sb-section sb-section-toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => toggleGroup(group.section)}
+        >
+          <ChevronDown className="sb-section-chevron" size={14} strokeWidth={2} aria-hidden="true" />
+          <span className="sb-section-label">{group.section}</span>
+          {hiddenUnread > 0 && (
+            <span className="sb-item-badge sb-section-badge" aria-label={badgeLabel(hiddenUnread)}>
+              {badgeText(hiddenUnread)}
+            </span>
+          )}
+        </button>
+      )}
+
+      <div id={listId} className="sb-group-items" hidden={!open}>
       {group.items.map((item) => {
         const Icon = item.icon;
         const unreadCount = unreadCounts[item.to] || 0;
@@ -470,8 +515,10 @@ export default function Sidebar({ mode, expanded = true, isOpen, onClose }) {
           </NavLink>
         );
       })}
+      </div>
     </div>
-  ));
+    );
+  });
 
   const user = (
     <div className="sb-bottom">
