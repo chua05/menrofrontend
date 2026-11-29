@@ -46,6 +46,7 @@ const REQUIREMENT_LABEL = {
   STAFF_SPOT_CHECK: "Staff Spot-Check",
   PERMANENT_SAMPLE: "Permanent Sample Monitoring",
   PENDING_MENRO_POLICY: "Pending MENRO Policy Decision",
+  HISTORICAL_FIELD_ASSESSMENT: "Historical Planting Record Monitoring",
   UNKNOWN: "Unrecognized Monitoring Method",
 };
 
