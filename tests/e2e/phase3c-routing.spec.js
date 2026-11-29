@@ -124,6 +124,8 @@ test("participant legacy monitoring links redirect to planting reports without s
   // Desktop docks the sidebar: its links are reachable without opening it.
   await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Survival Monitoring", includeHidden: true })).toHaveCount(0);
+  // Sidebar categories are collapsible; on the dashboard the Monitoring category starts closed.
+  await page.getByRole("button", { name: "Monitoring", exact: true }).click();
   await expect(page.getByRole("link", { name: "My Planting Reports" })).toBeVisible();
 });
 
