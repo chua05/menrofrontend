@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiUser, FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
 import { useAuth } from "../context/AuthContext";
-import { REGISTRATION_MUNICIPALITIES, REGISTRATION_MUNICIPALITY, getBarangayOptions, isBarangayValidFor, REGISTRATION_PROVINCE, USER_TYPES, userTypeField } from "../utils/userTypes";
+import { REGISTRATION_MUNICIPALITIES, REGISTRATION_MUNICIPALITY, barangayLabel, getBarangayOptions, isBarangayValidFor, REGISTRATION_PROVINCE, USER_TYPES, userTypeField } from "../utils/userTypes";
 import { dashboardPathForRole } from "../utils/roleRoutes";
 import { publicApiFetch, verifyMenroSession } from "../services/authenticatedApi";
 import { startGooglePopup } from "../services/googleRedirectAuth";
@@ -378,7 +378,7 @@ export default function RegisterPage() {
               </Field>
 
               {conditionalField?.kind === "barangay" && (
-                <div className="register-full-width"><Field label={conditionalField.label} htmlFor="register-barangay" error={errors.barangay}><select id="register-barangay" name="barangay" value={form.barangay} onChange={update("barangay")} className="register-input register-input-no-icon"><option value="">Select barangay</option>{getBarangayOptions(form.municipality).map((barangay) => <option key={barangay} value={barangay}>{barangay}</option>)}</select></Field></div>
+                <div className="register-full-width"><Field label={conditionalField.label} htmlFor="register-barangay" error={errors.barangay}><select id="register-barangay" name="barangay" value={form.barangay} onChange={update("barangay")} className="register-input register-input-no-icon"><option value="">Select barangay</option>{getBarangayOptions(form.municipality).map((barangay) => <option key={barangay} value={barangay}>{barangayLabel(barangay)}</option>)}</select></Field></div>
               )}
 
               {conditionalField?.kind === "detail" && (

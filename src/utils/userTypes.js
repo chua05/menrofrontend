@@ -29,8 +29,25 @@ export const REGISTRATION_MUNICIPALITY = "Bulan";
 
 export const REGISTRATION_MUNICIPALITIES = [REGISTRATION_MUNICIPALITY];
 
+const ROMAN_ZONE = /^Zone([IVX]+)Poblacion$/;
+
+// Display only: the stored/submitted value stays the exact dataset string.
+export function barangayLabel(value) {
+  const zone = ROMAN_ZONE.exec(value);
+  if (zone) return `Zone ${zone[1]} Poblacion`;
+  if (value === "SanJuanBag-O") return "San Juan Bag-o";
+  return String(value)
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\.(?=[A-Z])/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const sortedBarangays = [...new Set(BULAN_BARANGAYS)].sort((a, b) =>
+  barangayLabel(a).localeCompare(barangayLabel(b), "en", { numeric: true }));
+
 const BARANGAYS_BY_MUNICIPALITY = {
-  [REGISTRATION_MUNICIPALITY]: [...new Set(BULAN_BARANGAYS)].sort((a, b) => a.localeCompare(b)),
+  [REGISTRATION_MUNICIPALITY]: sortedBarangays,
 };
 
 export function getBarangayOptions(municipality) {
