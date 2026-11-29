@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { applyActionCode, checkActionCode, signOut } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { getVerificationErrorMessage } from "../utils/authErrors";
@@ -10,8 +10,11 @@ import "../styles/verify-email.css";
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const [state, setState] = useState({ status: "loading", message: "Verifying your email..." });
+  // Firebase uses one action URL for every email template, so reset links may land here.
+  const isPasswordReset = searchParams.get("mode") === "resetPassword";
 
   useEffect(() => {
+    if (isPasswordReset) return undefined;
     let active = true;
     const verify = async () => {
       const mode = searchParams.get("mode");
@@ -31,7 +34,11 @@ export default function VerifyEmailPage() {
     };
     void verify();
     return () => { active = false; };
-  }, [searchParams]);
+  }, [isPasswordReset, searchParams]);
+
+  if (isPasswordReset) {
+    return <Navigate to={`/reset-password?${searchParams.toString()}`} replace />;
+  }
 
   return (
     <div className="register-page verify-email-page">

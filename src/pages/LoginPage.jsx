@@ -2,10 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
-import {
-  signInWithEmailAndPassword,
-  sendPasswordResetEmail,
-} from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -61,7 +58,6 @@ export default function LoginPage() {
   const [loading, setLoading] =
     useState(false);
   const [loginStage, setLoginStage] = useState("");
-  const [resetLoading, setResetLoading] = useState(false);
   const [showInAppGuidance, setShowInAppGuidance] = useState(false);
   const { login, verificationRequired } = useAuth();
   const { success: showSuccess } = useToast();
@@ -232,27 +228,6 @@ export default function LoginPage() {
       }
     };
 
-  const handleForgotPassword = async () => {
-    setError("");
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) { setError("Please enter your email address first."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    setResetLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, normalizedEmail);
-      showSuccess("If this email uses a MENRO email/password account, Firebase sent a reset link. Google accounts should continue with Google.");
-    } catch (resetError) {
-      setError(resetError.code === "auth/invalid-email"
-        ? "Please enter a valid email address."
-        : "Unable to send a password reset email. If this account uses Google, sign in with Google instead.");
-    } finally {
-      setResetLoading(false);
-    }
-  };
-
   return (
     <div className="login-page">
       <div className="login-bg-shape login-bg-shape-one" />
@@ -342,9 +317,13 @@ export default function LoginPage() {
             <div className="login-field">
               <div className="login-label login-password-label">
                 <label htmlFor="login-password">Password</label>
-                <button type="button" className="login-forgot-button" onClick={handleForgotPassword} disabled={loading || resetLoading}>
-                  {resetLoading ? "Sending..." : "Forgot password?"}
-                </button>
+                <Link
+                  className="login-forgot-button"
+                  to="/forgot-password"
+                  state={{ email: email.trim() }}
+                >
+                  Forgot password?
+                </Link>
               </div>
 
               <div className="login-input-wrap">
