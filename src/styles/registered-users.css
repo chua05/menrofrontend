@@ -19,13 +19,13 @@
 .ru-secondary-btn {
   min-height: 38px;
   padding: 0 15px;
-  border-radius: 7px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -61,18 +61,18 @@
   min-width: 280px;
   max-width: 390px;
   padding: 11px 13px;
-  border-radius: 9px;
+  border-radius: 8px;
   display: flex;
   align-items: flex-start;
   gap: 8px;
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
 }
 
 .ru-toast-success {
-  background: #17643a;
+  background: var(--menro-green-700);
 }
 
 .ru-toast-error {
@@ -85,7 +85,7 @@
   position: relative;
   min-width: 0;
   border: 1px solid #dfe6e1;
-  border-radius: 9px;
+  border-radius: 8px;
   overflow: visible;
   background: #ffffff;
 }
@@ -132,7 +132,7 @@
 }
 
 .ru-tab.active::after {
-  background: #159447;
+  background: var(--menro-green-700);
 }
 
 .ru-tab-count {
@@ -145,7 +145,7 @@
   justify-content: center;
   background: #eef2ef;
   color: #59665e;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -203,11 +203,11 @@
   height: 36px;
   padding: 0 12px 0 34px;
   border: 1px solid #dfe6e1;
-  border-radius: 7px;
+  border-radius: 6px;
   outline: none;
   background: #ffffff;
   color: #2b382f;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .ru-search input:focus {
@@ -220,9 +220,9 @@
   flex: 0 0 190px;
   padding-left: 10px;
   border: 1px solid #dfe6e1;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
-  color: #168044;
+  color: var(--menro-green-700);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -236,7 +236,7 @@
   outline: none;
   background: transparent;
   color: #344138;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -254,7 +254,7 @@
   width: 36px;
   height: 36px;
   border: 1px solid #dfe6e1;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
   color: #435149;
   display: grid;
@@ -276,7 +276,7 @@
   width: 220px;
   padding: 6px;
   border: 1px solid #dce5df;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 14px 35px rgba(20, 45, 29, 0.12);
 }
@@ -313,13 +313,13 @@
 
 .ru-more-menu strong {
   color: #344138;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .ru-more-menu span {
   color: #839087;
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 /* TABLE */
@@ -345,8 +345,8 @@
   padding: 0 9px;
   color: #526057;
   text-align: left;
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -354,7 +354,7 @@
   padding: 11px 9px;
   border-bottom: 1px solid #edf1ee;
   color: #38453c;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   vertical-align: middle;
 }
@@ -385,7 +385,7 @@
 .ru-avatar {
   width: 34px;
   height: 34px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .ru-avatar img,
@@ -404,14 +404,14 @@
 
 .ru-user-copy strong {
   color: #2a382f;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .ru-user-copy span {
   margin-top: 2px;
   color: #748078;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ru-role {
@@ -421,8 +421,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -448,8 +448,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -511,9 +511,9 @@
   height: 30px;
   padding: 0;
   border: 1px solid #d9e7de;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
-  color: #168044;
+  color: var(--menro-green-700);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -532,7 +532,7 @@
   min-width: 175px;
   padding: 6px;
   border: 1px solid #e0e5e2;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
 }
@@ -542,13 +542,13 @@
   min-height: 35px;
   padding: 0 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: #445149;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -592,14 +592,14 @@
   margin: 0;
   color: #18221c;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .ru-empty-state p {
   max-width: 430px;
   margin: 7px 0 0;
   color: #748078;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -614,7 +614,7 @@
   justify-content: space-between;
   gap: 15px;
   color: #4d5a52;
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 .ru-pagination {
@@ -655,7 +655,7 @@
   outline: none;
   background: #ffffff;
   color: #425047;
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 /* MODALS */
@@ -676,7 +676,7 @@
   width: min(650px, 100%);
   max-height: calc(100vh - 48px);
   border: 1px solid #dce5df;
-  border-radius: 11px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 24px 60px rgba(14, 35, 21, 0.18);
   overflow: hidden;
@@ -706,7 +706,7 @@
   display: block;
   margin-bottom: 3px;
   color: #087443;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -715,13 +715,13 @@
   margin: 0;
   color: #17211b;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .ru-modal-header p {
   margin: 4px 0 0;
   color: #748078;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .ru-modal-close {
@@ -791,11 +791,11 @@
   height: 36px;
   padding: 0 11px;
   border: 1px solid #dce5df;
-  border-radius: 7px;
+  border-radius: 6px;
   outline: none;
   background: #ffffff;
   color: #2e3a33;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .ru-form-field input:focus,
@@ -809,7 +809,7 @@
 .ru-detail-profile {
   padding: 13px;
   border: 1px solid #e0e7e2;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #f8fbf9;
   display: flex;
   align-items: center;
@@ -832,7 +832,7 @@
 .ru-detail-profile p {
   margin: 3px 0 0;
   color: #748078;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ru-detail-badges {
@@ -852,7 +852,7 @@
 .ru-detail-item {
   padding: 11px;
   border: 1px solid #e4e9e6;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #fbfcfb;
 }
 
@@ -866,7 +866,7 @@
   display: block;
   margin-top: 4px;
   color: #2c3930;
-  font-size: 9.5px;
+  font-size: 12px;
   word-break: break-word;
 }
 
@@ -874,7 +874,7 @@
   display: block;
   margin-top: 2px;
   color: #6f7b73;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 /* Match the readable typography already used by the Seedlings page. */
@@ -883,13 +883,13 @@
 .ru-tab-count { font-size: 11px; }
 .ru-search input, .ru-filter-select select { font-size: 13px; }
 .ru-more-menu strong { font-size: 13px; }
-.ru-more-menu span { font-size: 11.5px; }
-.ru-table th { font-size: 12.5px; }
-.ru-table td, .ru-user-copy strong { font-size: 13.5px; }
+.ru-more-menu span { font-size: 12px; }
+.ru-table th { font-size: 13px; }
+.ru-table td, .ru-user-copy strong { font-size: 14px; }
 .ru-user-copy span, .ru-date-cell span { font-size: 12px; }
 .ru-avatar, .ru-role, .ru-status, .ru-date-cell strong { font-size: 12px; }
 .ru-empty-state h2 { font-size: 18px; }
-.ru-empty-state p, .ru-table-footer, .ru-pagination select { font-size: 12.5px; }
+.ru-empty-state p, .ru-table-footer, .ru-pagination select { font-size: 13px; }
 .ru-modal-eyebrow, .ru-detail-item > span { font-size: 11px; }
 .ru-modal-header h2 { font-size: 19px; }
 .ru-modal-header p, .ru-detail-profile p, .ru-detail-item small { font-size: 12px; }

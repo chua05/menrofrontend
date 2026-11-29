@@ -2340,7 +2340,7 @@ export default function DashboardPage() {
       )}
 
       {isParticipant && (
-        <h1 className="page-title-hidden">
+        <h1 className="page-title-hidden visually-hidden">
           {participantName ? `Welcome, ${participantName}!` : "Welcome!"}
         </h1>
       )}

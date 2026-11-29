@@ -836,7 +836,7 @@ export default function MapVisualizationPage() {
 
   return (
     <div className="mv-page">
-      <h1 className="page-title-hidden">Map Visualization</h1>
+      <h1 className="page-title">Map Visualization</h1>
 
       {sitesLoading && <LoadingIndicator message="Loading planting sites..." />}
       {sitesError && <p role="alert">{sitesError} Use Refresh Map to retry.</p>}

@@ -1,13 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/shadcn-tailwind.css";
+@import "./styles/design-system.css";
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Geist is bundled (@fontsource-variable/geist); Inter was never loaded. */
   font-family:
-    Inter,
+    "Geist Variable",
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -33,8 +35,28 @@
   --surface: #ffffff;
 
   --text-primary: #18221c;
-  --text-secondary: #66736b;
-  --text-muted: #8b968f;
+  --text-secondary: #56635b;
+  /* Muted text still passes WCAG AA (about 4.7:1 on white). */
+  --text-muted: #6b7770;
+
+  /* Design system (UI audit): one surface, border, radius, status and focus set for every page. */
+  --surface-subtle: #f3f6f4;
+  --border-subtle: #dfe6e1;
+  --border-strong: #c9d4cd;
+  --divider: #eef2ef;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --focus-ring: #087443;
+  --success: #087443;
+  --success-soft: #e7f4ec;
+  --warning: #9a5b00;
+  --warning-soft: #fff4e0;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --info: #1d5fa8;
+  --info-soft: #e8f0fa;
+  --neutral: #56635b;
+  --neutral-soft: #eef2ef;
 
   --border:
     oklch(0.922 0 0);

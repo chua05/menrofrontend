@@ -1,3 +1,4 @@
+import ModalDialog from "../components/ModalDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import L from "leaflet";
@@ -25,6 +26,7 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useConfirm } from "../context/ConfirmContext";
 import { auth } from "../firebase/config";
 import { formatDisplayId } from "../utils/displayId";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
@@ -247,6 +249,7 @@ function formatDate(value) {
 export default function SitesPage() {
   const { success: showSuccess, error: showError } = useToast();
   const { userRole } = useAuth();
+  const confirm = useConfirm();
   const [pageSearchParams] = useSearchParams();
 
   const canManage =
@@ -1187,9 +1190,11 @@ export default function SitesPage() {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Archive ${selectedSite.siteName}?`
-    );
+    const confirmed = await confirm({
+      title: "Archive planting site?",
+      message: `${selectedSite.siteName} will be hidden from new requests, events and the map. Linked records are kept, and the site can be restored.`,
+      confirmLabel: "Archive site",
+    });
 
     if (!confirmed) {
       return;
@@ -1331,7 +1336,7 @@ export default function SitesPage() {
           {loadError && <button type="button" className="ps-secondary-btn" onClick={loadSiteData}>Retry</button>}
         </div>
       )}
-      <h1 className="page-title-hidden">Planting Sites Map</h1>
+      <h1 className="page-title">Planting Sites Map</h1>
 
       {pageError && (
         <div className="ps-success-message" role="alert">
@@ -1677,8 +1682,8 @@ export default function SitesPage() {
       </section>
 
       {detailsSite && (
-        <div className="ps-modal-backdrop" onMouseDown={() => setDetailsSite(null)}>
-          <div className="ps-modal" role="dialog" aria-modal="true" aria-label="Planting site details" onMouseDown={(event) => event.stopPropagation()}>
+        <ModalDialog className="ps-modal-backdrop" label={"Planting site details"} onClose={() => setDetailsSite(null)}>
+          <div className="ps-modal">
             <div className="ps-modal-header">
               <div><h2>{detailsSite.siteName}</h2><p>Planting Site Details</p></div>
               <button type="button" className="ps-close-btn" onClick={() => setDetailsSite(null)} aria-label="Close site details"><X size={18} /></button>
@@ -1705,11 +1710,11 @@ export default function SitesPage() {
               <button type="button" className="ps-secondary-btn" onClick={() => setDetailsSite(null)}>Close</button>
             </div>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {showAddModal && (
-        <div className="ps-modal-backdrop">
+        <ModalDialog className="ps-modal-backdrop" label={editingSite ? "Edit planting site" : "Add planting site"} onClose={() => { setShowAddModal(false); setEditingSite(null); }} dismissible={!actionLoading} busy={!(!actionLoading)}>
           <div className="ps-modal">
             <div className="ps-modal-header">
               <div>
@@ -2187,11 +2192,11 @@ export default function SitesPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {showArchiveModal && (
-        <div className="ps-modal-backdrop">
+        <ModalDialog className="ps-modal-backdrop" label={"Archived planting sites"} onClose={() => setShowArchiveModal(false)}>
           <div className="ps-modal ps-archive-modal">
             <div className="ps-modal-header">
               <div>
@@ -2294,7 +2299,7 @@ export default function SitesPage() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

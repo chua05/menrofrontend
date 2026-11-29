@@ -1,3 +1,4 @@
+import ModalDialog from "../components/ModalDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -691,9 +692,6 @@ export default function SeedlingsPage() {
     filteredSeedlings.length
   );
 
-  const lastUpdated =
-    formatDateTime(counts.lastUpdated);
-
   const updateForm = (field, value) => {
     setForm((previous) => {
       const next = { ...previous, [field]: value };
@@ -1055,7 +1053,7 @@ export default function SeedlingsPage() {
 
   return (
     <div className="seedlings-page">
-      <h1 className="page-title-hidden">Seedling Inventory</h1>
+      <h1 className="page-title">Seedling Inventory</h1>
 
       {/* KPI */}
       <KpiGrid label="Seedling inventory summary">
@@ -1073,8 +1071,8 @@ export default function SeedlingsPage() {
           value={formatNumber(
             counts.available
           )}
-          description="Available stocks"
-          tone="blue"
+          description="Ready to release"
+          tone="total"
         />
 
         <KpiCard
@@ -1082,35 +1080,15 @@ export default function SeedlingsPage() {
           value={formatNumber(
             counts.distributed
           )}
-          description="Released seedlings"
-          tone="amber"
-        />
-
-        <KpiCard
-          title="Planted"
-          value={formatNumber(
-            counts.planted
-          )}
-          description="Recorded as planted"
-          tone="green"
+          description="Released to requesters"
+          tone="total"
         />
 
         <KpiCard
           title="Tree Types"
           value={counts.treeTypes}
-          description="Recorded tree types"
+          description="Different trees in stock"
           tone="total"
-        />
-
-        <KpiCard
-          title="Last Updated"
-          value={lastUpdated.date}
-          description={
-            lastUpdated.time ||
-            "No records yet"
-          }
-          tone="gray"
-          text
         />
       </KpiGrid>
 
@@ -1877,7 +1855,7 @@ export default function SeedlingsPage() {
 
       {/* ADD MODAL */}
       {showAddModal && (
-        <div className="sd-modal-backdrop">
+        <ModalDialog className="sd-modal-backdrop" label={"Add seedling"} onClose={closeAddModal} dismissible={!actionLoading} busy={!(!actionLoading)}>
           <div className="sd-modal">
             <div className="sd-modal-header">
               <div>
@@ -2123,13 +2101,13 @@ export default function SeedlingsPage() {
   </div>
 </form>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {/* EDIT MODAL */}
       {showEditModal &&
         selectedSeedling && (
-          <div className="sd-modal-backdrop">
+          <ModalDialog className="sd-modal-backdrop" label={"Update seedling"} onClose={() => setShowEditModal(false)} dismissible={!actionLoading} busy={!(!actionLoading)}>
             <div className="sd-modal">
               <div className="sd-modal-header">
                 <div>
@@ -2226,11 +2204,11 @@ export default function SeedlingsPage() {
                 </div>
               </form>
             </div>
-          </div>
+          </ModalDialog>
         )}
 
       {showStockModal && selectedSeedling && (
-        <div className="sd-modal-backdrop">
+        <ModalDialog className="sd-modal-backdrop" label={"Add stock"} onClose={() => setShowStockModal(false)} dismissible={!actionLoading} busy={!(!actionLoading)}>
           <div className="sd-modal">
             <div className="sd-modal-header">
               <div>
@@ -2253,13 +2231,13 @@ export default function SeedlingsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {/* DETAILS MODAL */}
       {showDetailsModal &&
         selectedSeedling && (
-          <div className="sd-modal-backdrop">
+          <ModalDialog className="sd-modal-backdrop" label={"Seedling details"} onClose={() => { openedInventoryFromSearchRef.current = ""; setShowDetailsModal(false); }}>
             <div className="sd-modal sd-details-modal">
               <div className="sd-modal-header">
                 <div>
@@ -2388,7 +2366,7 @@ export default function SeedlingsPage() {
                 </button>
               </div>
             </div>
-          </div>
+          </ModalDialog>
         )}
 
     </div>
@@ -2467,6 +2445,7 @@ function SpeciesCombobox({ value, options, onChange }) {
 
   const handleKeyDown = (event) => {
     if (event.key === "Escape") {
+      if (open) { event.preventDefault(); event.stopPropagation(); }
       setOpen(false);
       setActiveIndex(-1);
       return;

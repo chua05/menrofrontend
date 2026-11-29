@@ -994,7 +994,7 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
     );
   return (
     <div className="seedling-requests-page participant-seedling-page">
-      <h1 className="page-title-hidden">{editing ? "Edit Seedling Request" : requesterRole === "staff" ? "Submit Seedling Request" : "Request Seedlings"}</h1>
+      <h1 className="page-title">{editing ? "Edit Seedling Request" : requesterRole === "staff" ? "Submit Seedling Request" : "Request Seedlings"}</h1>
       <section className="sr-record-card participant-request-card">
         <ol className="sr-request-stepper">
           {STEPS.map((name, index) => {

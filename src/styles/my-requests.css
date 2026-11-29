@@ -69,7 +69,7 @@
 .myr-table-card {
   overflow: hidden;
   border: 1px solid #dce4df;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
 }
 
@@ -158,7 +158,7 @@
   display: block;
   margin-top: 3px;
   color: #68766e;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .myr-seedling-count {
@@ -178,7 +178,7 @@
   justify-content: center;
 
   border: 1px solid #cfdad3;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
   color: #24784a;
 
@@ -360,7 +360,7 @@
   align-items: center;
   justify-content: center;
 
-  border-radius: 7px;
+  border-radius: 6px;
 }
 
 .myr-page-arrow {
@@ -398,7 +398,7 @@
   padding: 0 14px;
 
   border: 1px solid #d6dfd9;
-  border-radius: 7px;
+  border-radius: 6px;
 
   color: #59675f;
   font-size: 14px;
@@ -432,7 +432,7 @@
   overflow: hidden;
 
   border: 1px solid #dce4df;
-  border-radius: 11px;
+  border-radius: 8px;
 
   background: #ffffff;
 }
@@ -484,7 +484,7 @@
   justify-content: center;
 
   border: 1px solid #d6ded9;
-  border-radius: 7px;
+  border-radius: 6px;
 
   background: #ffffff;
   color: #536158;
@@ -607,7 +607,7 @@
   margin-bottom: 7px;
 
   color: #526057;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.4;
   font-weight: 600;
 }
@@ -622,7 +622,7 @@
   padding: 10px 12px;
 
   border: 1px solid #d9e1dc;
-  border-radius: 7px;
+  border-radius: 6px;
 
   background: #fafbfa;
 
@@ -664,7 +664,7 @@
   padding: 13px 14px;
 
   border: 1px solid #dfe5e1;
-  border-radius: 7px;
+  border-radius: 6px;
 
   background: #fafcfb;
 }
@@ -678,7 +678,7 @@
 
 .myr-seedling-item span {
   color: #68766e;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -720,7 +720,7 @@
   padding: 13px 14px;
 
   border: 1px solid #d9e5dc;
-  border-radius: 7px;
+  border-radius: 6px;
 
   background: #f6faf7;
 
@@ -800,13 +800,13 @@
   padding: 0 18px;
 
   border: 1px solid #cfd9d3;
-  border-radius: 7px;
+  border-radius: 6px;
 
   background: #ffffff;
   color: #37463d;
 
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.2;
   font-weight: 600;
 

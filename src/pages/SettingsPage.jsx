@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useConfirm } from "../context/ConfirmContext";
 import "../styles/settings-page.css";
 
 const SETTINGS_STORAGE_KEY = "menro_system_settings";
@@ -117,6 +118,7 @@ function SettingsSection({
 export default function SettingsPage() {
   const { userRole } = useAuth();
   const { success: showSuccess, error: showError } = useToast();
+  const confirm = useConfirm();
   const fileInputRef = useRef(null);
 
   const [settings, setSettings] = useState(loadStoredSettings);
@@ -267,10 +269,12 @@ export default function SettingsPage() {
     showSuccess("Settings backup exported successfully.");
   };
 
-  const handleClearCache = () => {
-    const confirmed = window.confirm(
-      "Clear temporary MENRO cache data? Login information and saved records will not be removed."
-    );
+  const handleClearCache = async () => {
+    const confirmed = await confirm({
+      title: "Clear cache?",
+      message: "Temporary MENRO data stored in this browser is removed. Your sign-in and saved records are not affected.",
+      confirmLabel: "Clear cache",
+    });
 
     if (!confirmed) return;
 
@@ -302,7 +306,7 @@ export default function SettingsPage() {
   return (
     <div className="settings-page">
       <form onSubmit={handleSave}>
-        <h1 className="page-title-hidden">System Settings</h1>
+        <h1 className="page-title">System Settings</h1>
 
         {isStaff && (
           <div className="settings-readonly-note">
@@ -668,6 +672,8 @@ export default function SettingsPage() {
 
         {canEdit && (
           <div className="settings-header-actions">
+            {/* The save bar says whether anything is waiting to be saved. */}
+            <span className="settings-save-status" role="status">{hasChanges ? "You have unsaved changes." : "No unsaved changes."}</span>
             {hasChanges && (
               <button
                 type="button"

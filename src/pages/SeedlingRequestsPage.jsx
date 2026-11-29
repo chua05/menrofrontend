@@ -35,6 +35,7 @@ import { useAuth } from "../context/AuthContext";
 import { focusFirstInvalid } from "../utils/formValidation";
 import { getPlantingAreaError, requestPlantingAreaLabel } from "../utils/saplingRequestWorkflow";
 import { useToast } from "../context/ToastContext";
+import { useConfirm } from "../context/ConfirmContext";
 import {
   IDENTIFICATION_DOCUMENTS,
   validateIdentificationForm,
@@ -565,6 +566,7 @@ export default function SeedlingRequestsPage() {
   const { userRole, currentUser } = useAuth();
   const location = useLocation(), navigate = useNavigate();
   const { success: showSuccess, warning: showWarning } = useToast();
+  const confirm = useConfirm();
   const [pageSearchParams] = useSearchParams();
 
   const [requests, setRequests] = useState([]);
@@ -1650,16 +1652,16 @@ useEffect(() => {
     );
   };
 
-  const archiveSelectedRequests = () => {
+  const archiveSelectedRequests = async () => {
     if (selectedIds.length === 0) {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Archive ${selectedIds.length} selected request${
-        selectedIds.length > 1 ? "s" : ""
-      }?`
-    );
+    const confirmed = await confirm({
+      title: `Archive ${selectedIds.length} request${selectedIds.length > 1 ? "s" : ""}?`,
+      message: "Archived requests leave the active list. You can restore them later from Archived Records.",
+      confirmLabel: "Archive",
+    });
 
     if (!confirmed) {
       return;
@@ -1700,7 +1702,7 @@ useEffect(() => {
 
   };
 
-  const archiveSingleRequest = (
+  const archiveSingleRequest = async (
     requestId
   ) => {
     const request = requests.find(
@@ -1711,9 +1713,11 @@ useEffect(() => {
       return;
     }
 
-    const confirmed = window.confirm(
-      `Archive ${getRequestDisplayId(request)}? You can restore it later from Archived Records.`
-    );
+    const confirmed = await confirm({
+      title: `Archive ${getRequestDisplayId(request)}?`,
+      message: "The request leaves the active list. You can restore it later from Archived Records.",
+      confirmLabel: "Archive request",
+    });
 
     if (!confirmed) {
       return;
@@ -1850,7 +1854,7 @@ useEffect(() => {
 
   return (
     <div className="seedling-requests-page">
-      <h1 className="page-title-hidden">Seedling Requests</h1>
+      <h1 className="page-title">Seedling Requests</h1>
 
       {requestError && (
         <div className="sr-api-error" role="alert">
@@ -1863,54 +1867,27 @@ useEffect(() => {
         <LoadingIndicator className="sr-api-loading" message="Loading seedling requests..." />
       )}
 
+      {/* Per-status counts live in the tabs below; these are the counts that need someone to act. */}
       <KpiGrid label="Seedling request summary">
-        <KpiCard
-          title="Total Requests"
-          value={counts.total}
-          description="Active requests"
-          tone="total"
-        />
-
         <KpiCard
           title="Pending Review"
           value={counts.pending}
-          description="Awaiting review"
+          description="Waiting for Staff review"
           tone="amber"
-        />
-
-        <KpiCard
-          title="Under Review"
-          value={counts.underReview}
-          description="Being evaluated"
-          tone="blue"
         />
 
         <KpiCard
           title="Awaiting Approval"
           value={counts.reviewed}
-          description="Staff-reviewed or Staff-submitted; awaiting final decision"
+          description="Reviewed; waiting for the Admin decision"
           tone="amber"
-        />
-
-        <KpiCard
-          title="Approved"
-          value={counts.approved}
-          description="Successfully approved"
-          tone="green"
-        />
-
-        <KpiCard
-          title="Rejected"
-          value={counts.rejected}
-          description="Not approved"
-          tone="red"
         />
 
         <KpiCard
           title="This Month"
           value={counts.thisMonth}
-          description="New active requests"
-          tone="gray"
+          description="New requests this month"
+          tone="total"
         />
       </KpiGrid>
 
@@ -5120,7 +5097,7 @@ useEffect(() => {
       </div>
     )}
 
-      <h1 className="page-title-hidden">{editingRequest ? "Edit Seedling Request" : "Request Seedlings"}</h1>
+      <h1 className="page-title">{editingRequest ? "Edit Seedling Request" : "Request Seedlings"}</h1>
 
       <section className="sr-record-card participant-request-card">
         <div className="participant-form-header">

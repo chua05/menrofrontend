@@ -51,6 +51,7 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useConfirm } from "../context/ConfirmContext";
 import FormAlert from "../components/FormAlert";
 import ProtectedEvidenceImage from "../components/ProtectedEvidenceImage";
 import SecureCameraCapture from "../components/SecureCameraCapture";
@@ -456,6 +457,7 @@ export default function MonitoringPage() {
   const [observationType, setObservationType] = useState("official");
   const { userRole, currentUser } = useAuth();
   const { success: showSuccess } = useToast();
+  const confirm = useConfirm();
   const [pageSearchParams] = useSearchParams();
 
   const isParticipant = userRole === "participant";
@@ -1582,9 +1584,9 @@ export default function MonitoringPage() {
         return;
       }
       body = { ...body, reason: reason.trim() };
-    } else if (!window.confirm(action === "review"
-      ? "Mark this observation as reviewed and send it for Admin decision?"
-      : "Approve this monitoring observation?")) return;
+    } else if (!(await confirm(action === "review"
+      ? { title: "Send for Admin decision?", message: "Mark this observation as reviewed and send it to the MENRO Admin for a decision.", confirmLabel: "Mark as reviewed", tone: "primary" }
+      : { title: "Approve observation?", message: "Approved results are added to the official survival figures.", confirmLabel: "Approve", tone: "primary" }))) return;
     setActionLoading(true);
     try {
       const response = await apiRequest(
@@ -1628,10 +1630,11 @@ export default function MonitoringPage() {
   }
 
   async function archiveRecord(record) {
-    const confirmed =
-      window.confirm(
-        `Archive monitoring record ${monitoringDisplayId(record)}? It will be removed from the active list but kept in Firestore.`
-      );
+    const confirmed = await confirm({
+      title: "Archive monitoring record?",
+      message: `${monitoringDisplayId(record)} will be removed from the active list. Its history is kept.`,
+      confirmLabel: "Archive record",
+    });
 
     if (!confirmed) return;
 
@@ -1692,7 +1695,7 @@ export default function MonitoringPage() {
 
   return (
     <div className="sm-page">
-      <h1 className="page-title-hidden">Survival Monitoring</h1>
+      <h1 className="page-title">Survival Monitoring</h1>
 
       {/* Admin: the read-only seven-section form for one visit chosen from Monitoring Records. Remounted per
           visit; Approve/Return sit at its bottom and refresh the table after a decision. */}

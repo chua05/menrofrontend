@@ -330,7 +330,7 @@ export default function ReportsPage() {
   return (
     <div className="reports-page">
 
-      <h1 className="page-title-hidden">Reports</h1>
+      <h1 className="page-title">Reports</h1>
 
       {/* =========================
           GENERATE REPORT
@@ -441,10 +441,6 @@ export default function ReportsPage() {
                   setErrorMsg("");
                 }}
               />
-
-              <FiCalendar
-                size={16}
-              />
             </div>
           </div>
 
@@ -463,10 +459,6 @@ export default function ReportsPage() {
                   setErrorMsg("");
                 }}
               />
-
-              <FiCalendar
-                size={16}
-              />
             </div>
           </div>
 
@@ -475,11 +467,17 @@ export default function ReportsPage() {
             className="reports-primary-button generate-button"
             onClick={handleGenerate}
             disabled={!selectedType || !isAdminOrStaff || generating}
+            aria-describedby={isAdminOrStaff && !selectedType ? "generate-report-hint" : undefined}
           >
             <FiFileText size={15} />
             {generating ? "Generating..." : "Generate Report"}
           </button>
         </div>
+
+        {/* A disabled button always says why. */}
+        {isAdminOrStaff && !selectedType && (
+          <p className="reports-disabled-reason" id="generate-report-hint">Select a report type above to generate a report.</p>
+        )}
 
         {!isAdminOrStaff && (
           <div className="reports-permission-note">

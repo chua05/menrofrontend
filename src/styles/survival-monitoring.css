@@ -36,8 +36,8 @@
   min-height: 44px;
   padding: 0 18px;
   border: none;
-  border-radius: 9px;
-  background: #17643a;
+  border-radius: 8px;
+  background: var(--menro-green-700);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -45,7 +45,7 @@
   gap: 8px;
   font-size: 15px;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -59,7 +59,7 @@
   height: 44px;
   padding: 0;
   border: 1px solid #dce3df;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
   color: #4f5c54;
   display: inline-flex;
@@ -157,7 +157,7 @@
   width: 300px;
   padding: 15px;
   border: 1px solid #dfe6e2;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
 }
@@ -172,7 +172,7 @@
   color: #657168;
   font-size: 13px;
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .sm-date-field input {
@@ -180,7 +180,7 @@
   height: 42px;
   padding: 0 11px;
   border: 1px solid #dce3df;
-  border-radius: 7px;
+  border-radius: 6px;
   outline: none;
   color: #37443d;
   font-family: inherit;
@@ -210,11 +210,11 @@
   min-height: 38px;
   padding: 0 14px;
   border: none;
-  border-radius: 7px;
-  background: #17643a;
+  border-radius: 6px;
+  background: var(--menro-green-700);
   color: #ffffff;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -256,7 +256,7 @@
   min-width: 0;
   background: #ffffff;
   border: 1px solid #e1e7e3;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
 .sm-chart-card,
@@ -284,7 +284,7 @@
 .sm-card-heading-row p {
   margin: 5px 0 0;
   color: #718078;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -297,7 +297,7 @@
   background: #ffffff;
   color: #455249;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   outline: none;
 }
 
@@ -399,7 +399,7 @@
   display: block;
   margin-top: 3px;
   color: #818b85;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -455,7 +455,7 @@
   margin-top: 4px;
   padding: 12px 10px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #f3faf5;
 }
 
@@ -520,13 +520,13 @@
   padding: 15px;
   border-bottom: 1px solid #edf0ee;
   color: #445149;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
   vertical-align: middle;
 }
 
 .sm-record-id {
-  color: #17643a;
+  color: var(--menro-green-700);
   font-size: 14px;
   font-weight: 700;
 }
@@ -542,7 +542,7 @@
   display: block;
   margin-top: 3px;
   color: #7f8b84;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -591,7 +591,7 @@
   min-width: 185px;
   padding: 6px;
   border: 1px solid #e0e5e2;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
 }
@@ -601,7 +601,7 @@
   min-height: 40px;
   padding: 0 11px;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: #445149;
   display: flex;
@@ -654,7 +654,7 @@
   max-width: 450px;
   margin: 7px 0 0;
   color: #77827b;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -694,8 +694,8 @@
 }
 
 .sm-pagination button.is-active {
-  border-color: #17643a;
-  background: #17643a;
+  border-color: var(--menro-green-700);
+  background: var(--menro-green-700);
   color: #ffffff;
 }
 
@@ -716,8 +716,8 @@
   min-width: 280px;
   max-width: 410px;
   padding: 13px 15px;
-  border-radius: 10px;
-  background: #17643a;
+  border-radius: 8px;
+  background: var(--menro-green-700);
   color: #ffffff;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
   display: flex;
@@ -750,7 +750,7 @@
   width: min(820px, 100%);
   max-height: 92vh;
   overflow-y: auto;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
 }
@@ -774,13 +774,13 @@
   color: #202b25;
   font-size: 20px;
   line-height: 1.35;
-  font-weight: 730;
+  font-weight: 700;
 }
 
 .sm-modal-header p {
   margin: 5px 0 0;
   color: #78837c;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -838,7 +838,7 @@
 }
 
 .sm-form-section-title svg {
-  color: #17643a;
+  color: var(--menro-green-700);
 }
 
 .sm-form-grid {
@@ -853,7 +853,7 @@
   color: #47544c;
   font-size: 14px;
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .sm-label span {
@@ -925,7 +925,7 @@
   margin-top: 12px;
   padding: 13px;
   border: 1px solid #dfe9e2;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #f6faf7;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -959,7 +959,7 @@
 .sm-gps-card {
   padding: 14px;
   border: 1px solid #dfe6e1;
-  border-radius: 9px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -977,7 +977,7 @@
   display: block;
   margin-top: 4px;
   color: #7a857e;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -994,7 +994,7 @@
   gap: 7px;
   font-size: 14px;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1027,7 +1027,7 @@
   min-height: 145px;
   padding: 20px;
   border: 1.5px dashed #ccd7d0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #fbfcfb;
   color: #657168;
   display: flex;
@@ -1041,7 +1041,7 @@
 
 .sm-upload-box strong {
   color: #354239;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -1057,7 +1057,7 @@
 
 .sm-photo-preview-wrap {
   border: 1px solid #e0e5e2;
-  border-radius: 9px;
+  border-radius: 8px;
   overflow: hidden;
 }
 
@@ -1088,7 +1088,7 @@
   border-radius: 8px;
   background: #fef2f2;
   color: #991b1b;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -1176,7 +1176,7 @@
   display: block;
   margin-bottom: 4px;
   color: #727e77;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -1222,7 +1222,7 @@
 }
 
 .sm-detail-summary-grid .is-survival strong {
-  color: #17643a;
+  color: var(--menro-green-700);
 }
 
 .sm-detail-photo {
@@ -1258,7 +1258,7 @@
 
 .sm-photo-unavailable span {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1309,7 +1309,7 @@
 .sm-history-item p {
   margin: 4px 0 0;
   color: #7d8881;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1604,7 +1604,7 @@
 .sm-history-entry {
   padding: 14px;
   border: 1px solid #dfe7e2;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #fafcfb;
 }
 
@@ -1633,7 +1633,7 @@
   height: 260px;
   margin-top: 14px;
   border: 1px solid #dce3df;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   position: relative;
   z-index: 0;
@@ -1643,9 +1643,9 @@
 
 /* Header actions: aggregate record button + Permanent Sample Trees entry */
 .sm-header-actions { flex-wrap: wrap; justify-content: flex-end; }
-.sm-secondary-button.sm-sample-tree-link { min-height: 44px; color: #17643a; border-color: #b9d3c3; text-decoration: none; }
+.sm-secondary-button.sm-sample-tree-link { min-height: 44px; color: var(--menro-green-700); border-color: #b9d3c3; text-decoration: none; }
 .sm-secondary-button.sm-sample-tree-link:hover { background: #f1f7f3; }
-.sm-secondary-button.sm-sample-tree-link:focus-visible { outline: 2px solid #17643a; outline-offset: 2px; }
+.sm-secondary-button.sm-sample-tree-link:focus-visible { outline: 2px solid var(--menro-green-700); outline-offset: 2px; }
 @media (max-width: 1024px) {
   .sm-header-actions { width: 100%; justify-content: flex-start; }
 }
@@ -1660,7 +1660,7 @@
 
 /* Staff primary permanent-sample action (link styled as the primary button) and secondary aggregate action */
 .sm-primary-button.sm-primary-link { text-decoration: none; }
-.sm-primary-button.sm-primary-link:focus-visible, .sm-secondary-button.sm-aggregate-action:focus-visible { outline: 2px solid #17643a; outline-offset: 2px; }
+.sm-primary-button.sm-primary-link:focus-visible, .sm-secondary-button.sm-aggregate-action:focus-visible { outline: 2px solid var(--menro-green-700); outline-offset: 2px; }
 .sm-secondary-button.sm-aggregate-action { min-height: 44px; }
 @media (max-width: 760px) { .sm-secondary-button.sm-aggregate-action { min-height: 46px; } }
 @media (max-width: 480px) {
@@ -1688,7 +1688,7 @@
 .sm-record-summary-id { color: #1e2923; font-size: 17px; font-weight: 700; }
 .sm-record-status-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 5px 10px; border-radius: 999px; font-size: 13px; line-height: 1.2; font-weight: 700; white-space: nowrap; border: 1px solid #d1d5db; background: #f3f4f6; color: #4b5563; }
 .sm-record-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.sm-record-info-block { min-width: 0; padding: 12px 14px; border: 1px solid #e7ebe8; border-radius: 9px; background: #f8faf9; }
+.sm-record-info-block { min-width: 0; padding: 12px 14px; border: 1px solid #e7ebe8; border-radius: 8px; background: #f8faf9; }
 .sm-record-info-label { color: #6e7b73; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; margin-bottom: 5px; }
 .sm-record-info-value { color: #334139; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .sm-record-history { margin-top: 22px; padding-top: 20px; border-top: 1px solid #e6ebe8; }
@@ -1698,14 +1698,14 @@
 .sm-record-history-empty p { margin: 0; font-size: 13px; }
 @media (max-width: 640px) {
   .sm-record-modal-backdrop { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
-  .sm-record-modal { width: 100%; max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .sm-record-modal { width: 100%; max-height: calc(100dvh - 16px); border-radius: 8px; }
   .sm-record-modal-header, .sm-record-modal-body, .sm-record-modal .sm-drawer-body, .sm-record-modal .sm-record-modal-header.sm-drawer-header { padding: 16px; }
   .sm-record-info-grid { grid-template-columns: 1fr; }
 }
 /* The native <dialog> (ModalDialog) has an opaque UA background; keep it transparent so the Survival
    Monitoring page stays visible behind the dimmed overlay, exactly like View Planting Report. */
 .menro-modal-dialog.sm-record-dialog { background: transparent; }
-.sm-setup-blocker { margin: 12px 0 0; padding: 12px 14px; border: 1px solid #e2e7e4; border-radius: 9px; background: #fafbfa; color: #334139; font-size: 13.5px; line-height: 1.55; }
+.sm-setup-blocker { margin: 12px 0 0; padding: 12px 14px; border: 1px solid #e2e7e4; border-radius: 8px; background: #fafbfa; color: #334139; font-size: 14px; line-height: 1.55; }
 
 /* Monitoring Records table: status badges in the MENRO record badge palette (Planting Reports pr-status-*).
    pending = amber, active = blue, complete = green, default = gray. */
@@ -1716,7 +1716,7 @@
 .sm-status-complete { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
 .sm-status-default { color: #4b5563; background: #f3f4f6; border-color: #d1d5db; }
 .sm-row-icon-button:hover, .sm-pagination button:not(:disabled):not(.is-active):hover { background: #f7f9f8; }
-.sm-row-icon-button:focus-visible, .sm-pagination button:focus-visible { outline: 2px solid #17643a; outline-offset: 2px; }
+.sm-row-icon-button:focus-visible, .sm-pagination button:focus-visible { outline: 2px solid var(--menro-green-700); outline-offset: 2px; }
 
 /* The page actions are the last item of the filter row. */
 @media (min-width: 1501px) {
@@ -1738,6 +1738,6 @@
 }
 
 /* Monitoring action of an existing lifecycle */
-.sm-row-monitor-button { display: block; margin-top: 8px; min-height: 34px; padding: 0 12px; border: 1px solid #17643a; border-radius: 8px; background: #17643a; color: #fff; font-family: inherit; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.sm-row-monitor-button { display: block; margin-top: 8px; min-height: 34px; padding: 0 12px; border: 1px solid var(--menro-green-700); border-radius: 8px; background: var(--menro-green-700); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .sm-row-monitor-button:hover { background: #124f2e; }
 .sm-row-monitor-button:focus-visible { outline: 3px solid rgba(23, 100, 58, 0.3); outline-offset: 2px; }

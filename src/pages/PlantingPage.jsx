@@ -2854,7 +2854,7 @@ export default function PlantingPage() {
 
   return (
     <div className="pr-page">
-      <h1 className="page-title-hidden">{isParticipant ? "My Planting Reports" : "Planting Reports"}</h1>
+      <h1 className="page-title">{isParticipant ? "My Planting Reports" : "Planting Reports"}</h1>
 
       {showHistoricalTab && (
         <div className="pr-view-tabs" role="tablist" aria-label="Planting records">
