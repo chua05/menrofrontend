@@ -11,6 +11,8 @@ import { TRACKING_STATUS, deriveTrackingRows, isVerifiedPlantingReport, tracking
 import { loadReadiness, readinessPath } from "../utils/sampleReadinessLoader";
 import { isAwaitingMonitoringSetup, lifecycleMethodLabel, lifecycleMonitoringView, monitoringDisplayId, monitoringSetupBlocker, monitoringStatusLabel, monitoringStatusTone } from "../utils/monitoringRecordView";
 import MonitoringTrackingDetails from "../components/MonitoringTrackingDetails";
+import HistoricalFieldAssessmentForm from "../components/HistoricalFieldAssessmentForm";
+import { canSubmitHistoricalAssessment, historicalMonitoringStatus, isHistoricalLifecycle } from "../utils/historicalMonitoring";
 import ModalDialog from "../components/ModalDialog";
 import L from "leaflet";
 import { MAP_MAX_ZOOM, addBasemap } from "../components/map/basemap";
@@ -472,6 +474,8 @@ export default function MonitoringPage() {
   const actorUid = String(currentUser?.uid || currentUser?.id || "");
 
   const [records, setRecords] = useState([]);
+  // Historical Planting Record lifecycle whose Staff field assessment form is open.
+  const [historicalAssessment, setHistoricalAssessment] = useState(null);
   const [plantingReports, setPlantingReports] = useState([]);
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2028,7 +2032,9 @@ export default function MonitoringPage() {
                       <td>
                         <span className="sm-record-id">{monitoringDisplayId(record)}</span>
                       </td>
-                      <td>{formatDisplayId("RPT", record.plantingReportNumber, record.plantingReportId)}</td>
+                      <td>{isHistoricalLifecycle(record)
+                        ? <>{record.historicalRecordId}<span className="sm-site-sub">Historical planting record</span></>
+                        : formatDisplayId("RPT", record.plantingReportNumber, record.plantingReportId)}</td>
                       <td>
                         <strong className="sm-site-name">
                           {record.siteName || "—"}
@@ -2045,6 +2051,8 @@ export default function MonitoringPage() {
                         <MonitoringStatusBadge label={view?.status || monitoringStatusLabel(record.status) || "—"} />
                         {!view && <span className="sm-site-sub">{earlyMonitoringLabel(record)}</span>}
                         {canMonitor && <button type="button" className="sm-row-monitor-button" aria-label={`${view.action} for ${monitoringDisplayId(record)}`} onClick={() => monitorLifecycle(record)}>{view.action}</button>}
+                        {isHistoricalLifecycle(record) && <span className="sm-site-sub" data-historical-monitoring-status>{historicalMonitoringStatus(record)}</span>}
+                        {canSubmitHistoricalAssessment(record, userRole) && <button type="button" className="sm-row-monitor-button" aria-label={`Submit Field Assessment for ${monitoringDisplayId(record)}`} onClick={() => setHistoricalAssessment(record)}>Submit Field Assessment</button>}
                       </td>
                       <td>
                         <span
@@ -2089,7 +2097,7 @@ export default function MonitoringPage() {
 
                               {openActionMenuId === record.id && (
                                 <div className="sm-action-menu">
-                                  {isStaff && !record.archived && record.status !== "Monitoring Completed" && !isAwaitingMonitoringSetup(record) && (
+                                  {isStaff && !isHistoricalLifecycle(record) && !record.archived && record.status !== "Monitoring Completed" && !isAwaitingMonitoringSetup(record) && (
                                     <button
                                       type="button"
                                       onClick={() => openAggregateObservation(record)}
@@ -2098,6 +2106,15 @@ export default function MonitoringPage() {
                                       Record Aggregate Observation
                                     </button>
                                   )}
+                                  {/* A historical lifecycle is archived and restored with its historical record. */}
+                                  {isHistoricalLifecycle(record) ? (
+                                    canSubmitHistoricalAssessment(record, userRole) && (
+                                      <button type="button" onClick={() => { setOpenActionMenuId(null); setHistoricalAssessment(record); }}>
+                                        <FiPlus size={14} />
+                                        Submit Field Assessment
+                                      </button>
+                                    )
+                                  ) : (
                                   <button
                                     type="button"
                                     onClick={() => archiveRecord(record)}
@@ -2105,6 +2122,7 @@ export default function MonitoringPage() {
                                     <FiArchive size={14} />
                                     Archive Record
                                   </button>
+                                  )}
                                 </div>
                               )}
                             </>
@@ -2921,6 +2939,11 @@ export default function MonitoringPage() {
         </div>
         </ModalDialog>
       )}
+      {historicalAssessment && isStaff && <HistoricalFieldAssessmentForm lifecycle={historicalAssessment} onClose={() => setHistoricalAssessment(null)}
+        onSaved={(saved) => {
+          if (saved?.id) setRecords((rows) => rows.map((row) => row.id === saved.id ? normalizeMonitoringRecord(saved) : row));
+          showSuccess("Field assessment submitted for MENRO Staff review.");
+        }} />}
       <SecureCameraCapture
         open={cameraOpen}
         request={apiRequest}

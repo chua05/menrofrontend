@@ -61,7 +61,8 @@ export function lifecycleMonitoringView(record) {
 
 // Monitoring method stored on a lifecycle (separate from its workflow status).
 const METHOD_LABELS = Object.freeze({ STAFF_SPOT_CHECK: "Staff Spot-Check", PERMANENT_SAMPLE: "Permanent Sample Monitoring",
-  LEGACY: "Historical Aggregate Monitoring", PENDING_MENRO_POLICY: "Pending MENRO Policy Decision", NONE: "No Monitoring Required" });
+  LEGACY: "Historical Aggregate Monitoring", PENDING_MENRO_POLICY: "Pending MENRO Policy Decision", NONE: "No Monitoring Required",
+  HISTORICAL_FIELD_ASSESSMENT: "Historical Planting Record Monitoring" });
 export function lifecycleMethodLabel(record) {
   const method = String(record?.monitoringMethod || "").trim();
   if (method) return METHOD_LABELS[method] || "Unrecognized Monitoring Method";
