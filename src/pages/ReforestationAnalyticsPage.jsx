@@ -112,7 +112,7 @@ export default function ReforestationAnalyticsPage() {
     {loadError && <div className="ra-error-banner" role="alert"><FiAlertCircle />{loadError}</div>}
     <KpiGrid label="Analytics summary" className="ra-kpis">
       <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description="Actual released quantity" />
-      <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description="From verified planting reports" />
+      <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description="Verified reports and historical records" />
       <KpiCard tone="green" title="Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : NO_SAMPLE_RESULTS) : "Permanent sample trees, latest approved visits"} />
       <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description="Approved planting reports" />
       <KpiCard tone="total" title="Barangays Covered" value={formatNumber(summary.barangaysCovered)} description="With verified planting activity" />
@@ -130,7 +130,7 @@ export default function ReforestationAnalyticsPage() {
       <ChartCard title="Monthly Seedling Distribution" subtitle="Released seedlings per month (actual distribution records)" empty={!hasCounts(distributionTrend) && "No seedling distribution records available for the selected filters."}>
         {hasCounts(distributionTrend) && <MonthlyBars data={distributionTrend} label="Seedlings Released" />}
       </ChartCard>
-      <ChartCard title="Monthly Verified Trees Planted" subtitle="Verified trees planted per month (from approved planting reports)" empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
+      <ChartCard title="Monthly Verified Trees Planted" subtitle="Verified trees planted per month of planting (approved planting reports and historical records)" empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
         {hasCounts(plantingTrend) && <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />}
       </ChartCard>
       <ChartCard title="Sample Survival Rate Trend" subtitle="Permanent sample survival by month monitored (Admin-approved visits)" empty={!hasSurvival && "No complete Admin-approved sample monitoring results for the selected filters."}>
