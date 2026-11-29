@@ -126,7 +126,8 @@ function normalizeInventoryItem(item) {
     status: stock.status,
     totalReceivedQuantity: stock.totalReceivedQuantity,
     remainingStockPercent: stock.remainingPercent,
-    stockBaselineIssue: stock.baselineIssue,
+    baselineQuantity: stock.baselineQuantity,
+    baselineSource: stock.baselineSource,
     createdAt:
       timestampToIso(item.createdAt) ||
       item.createdAt ||
@@ -1225,10 +1226,6 @@ export default function SeedlingsPage() {
                   <option value="Out of Stock">
                     Out of Stock
                   </option>
-
-                  <option value="Needs Review">
-                    Needs Review
-                  </option>
                 </select>
               </div>
 
@@ -1977,7 +1974,7 @@ export default function SeedlingsPage() {
           />
         </FormField>
 
-        <FormField label="Stock Status (automatic)" hint="Calculated from current quantity against total received (30% or less is Limited).">
+        <FormField label="Stock Status (automatic)" hint="Calculated automatically: more than 30% of the stock remaining is Available, 30% or less is Limited, and zero is Out of Stock.">
           <input
             type="text"
             value={

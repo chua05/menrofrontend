@@ -1630,12 +1630,6 @@
   .sd-tabs > .sd-header-actions > button { width: 100%; justify-content: center; }
 }
 
-/* Automatic stock status: neutral badge for records whose baseline needs review. */
-.sd-status-needs-review {
-  background: #eef1f4;
-  color: #4f5d6b;
-}
-
 .sd-stock-status-summary {
   display: flex;
   flex-wrap: wrap;

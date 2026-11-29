@@ -1,7 +1,8 @@
 // Seedling Inventory search: one prebuilt index per record, filtered before pagination.
 import { buildSearchIndex, matchesSearch } from "./recordSearch.js";
-import { STOCK_STATUS, stockStatusForRecord } from "./stockStatus.js";
+import { BASELINE_SOURCE, STOCK_STATUS, stockStatusForRecord } from "./stockStatus.js";
 
+// Only the three automatic statuses. A stale stored value (e.g. the retired "Needs Review") is ignored.
 const KNOWN_STATUSES = new Set(Object.values(STOCK_STATUS));
 const has = (record, key) => record && Object.prototype.hasOwnProperty.call(record, key) && record[key] !== undefined;
 
@@ -15,8 +16,9 @@ export function inventoryStockStatus(record) {
     status: serverStatus,
     currentQuantity: local.currentQuantity,
     totalReceivedQuantity: has(record, "totalReceivedQuantity") ? record.totalReceivedQuantity : local.totalReceivedQuantity,
+    baselineQuantity: has(record, "stockBaselineQuantity") ? record.stockBaselineQuantity : local.baselineQuantity,
+    baselineSource: has(record, "stockBaselineSource") ? record.stockBaselineSource : local.baselineSource,
     remainingPercent: has(record, "remainingStockPercent") ? record.remainingStockPercent : local.remainingPercent,
-    baselineIssue: has(record, "stockBaselineIssue") ? record.stockBaselineIssue : local.baselineIssue,
   };
 }
 
@@ -44,16 +46,24 @@ export function filterInventoryRecords(indexed, { search = "", treeName = "", st
 
 function formatPercent(value) {
   if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "";
-  return `${Math.round(Number(value) * 10) / 10}%`;
+  const number = Number(value);
+  // Show extra decimals when one decimal would round a value above 30% down to the Limited threshold.
+  for (const places of [1, 2, 3, 4]) {
+    const factor = 10 ** places;
+    const rounded = Math.round(number * factor) / factor;
+    if (!(number > 30 && rounded <= 30)) return `${rounded}%`;
+  }
+  return `${number}%`;
 }
 
-/** Read-only explanation shown next to the automatic status. Baseline warnings only accompany Needs Review. */
+/** Read-only explanation shown next to the automatic status; an estimated baseline is labelled as such. */
 export function stockStatusNote(record) {
-  if (record?.status === STOCK_STATUS.NEEDS_REVIEW) {
-    return record.stockBaselineIssue || "Total received quantity is missing or invalid.";
-  }
   const percent = formatPercent(record?.remainingStockPercent);
-  const total = Number(record?.totalReceivedQuantity);
-  if (!percent || !(total > 0)) return "";
-  return `${percent} of ${total.toLocaleString("en-US")} received remaining`;
+  if (!percent) return "";
+  const estimated = record?.baselineSource === BASELINE_SOURCE.ESTIMATED;
+  const total = Number(estimated ? record?.baselineQuantity : record?.totalReceivedQuantity);
+  if (!(total > 0)) return "";
+  return estimated
+    ? `${percent} of an estimated ${total.toLocaleString("en-US")} remaining`
+    : `${percent} of ${total.toLocaleString("en-US")} received remaining`;
 }

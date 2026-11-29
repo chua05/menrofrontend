@@ -4,13 +4,14 @@ import { expect, test } from "@playwright/test";
 const inventory = [
   { id: "inv-1", batchReference: "BAT-2026-003", species: "Kalamansi", scientificName: "Citrus microcarpa", category: "Fruit Tree",
     initialQuantity: 1200, currentQuantity: 1000, availableQuantity: 1000, totalReceivedQuantity: 1200, remainingStockPercent: 83.33,
-    stockStatus: "Available", status: "Available", stockBaselineIssue: null, sourceType: "Donation", dateReceived: "2026-10-12", storageLocation: "MENRO Nursery" },
+    stockStatus: "Available", status: "Available", sourceType: "Donation", dateReceived: "2026-10-12", storageLocation: "MENRO Nursery" },
   { id: "inv-2", batchReference: "BAT-2026-007", species: "Kalamansi", scientificName: "Citrus microcarpa", category: "Fruit Tree",
     initialQuantity: 100, currentQuantity: 30, availableQuantity: 30, totalReceivedQuantity: 100, remainingStockPercent: 30,
-    stockStatus: "Limited", status: "Limited", stockBaselineIssue: null, sourceType: "MENRO Propagation", dateReceived: "2026-09-01", storageLocation: "MENRO Nursery" },
+    stockStatus: "Limited", status: "Limited", sourceType: "MENRO Propagation", dateReceived: "2026-09-01", storageLocation: "MENRO Nursery" },
   { id: "inv-3", batchReference: "BAT-2025-010", species: "Narra", scientificName: "Pterocarpus indicus", category: "Native Tree",
     initialQuantity: 50, currentQuantity: 40, availableQuantity: 40, totalReceivedQuantity: null, remainingStockPercent: null, replenishmentCycle: 2,
-    stockStatus: "Needs Review", status: "Needs Review", stockBaselineIssue: "Total received quantity is missing or invalid.",
+    // Stale value stored before "Needs Review" was retired; the page must recalculate it from the quantities.
+    stockStatus: "Needs Review", status: "Needs Review",
     sourceType: "DENR / PENRO", dateReceived: "2025-03-04", storageLocation: "MENRO Nursery" },
 ];
 
@@ -53,7 +54,7 @@ async function setup(page) {
 
 const bodyRows = (page) => page.locator(".sd-record-card table tbody tr");
 
-test("inventory search finds batch ref, source, date and quantity; status is automatic and Needs Review is filterable", async ({ page }) => {
+test("inventory search finds batch ref, source, date and quantity; status is automatic with only three statuses", async ({ page }) => {
   await setup(page);
   const search = page.getByPlaceholder("Search seedlings...");
   for (const [query, expected] of [["BAT-2026-003", ["BAT-2026-003"]], ["donation", ["BAT-2026-003"]], ["2026-10-12", ["BAT-2026-003"]],
@@ -63,9 +64,13 @@ test("inventory search finds batch ref, source, date and quantity; status is aut
   }
   await search.fill("");
   await expect(bodyRows(page).filter({ hasText: "BAT-2026-007" }).locator(".sd-status")).toHaveText("Limited");
-  await page.locator(".sd-filter-select select").nth(1).selectOption("Needs Review");
-  await expect(bodyRows(page).locator("td:nth-child(2)")).toHaveText(["BAT-2025-010"]);
-  await expect(bodyRows(page).locator(".sd-status-needs-review")).toHaveText("Needs Review");
+  const statusFilter = page.locator(".sd-filter-select select").nth(1);
+  await expect(statusFilter.locator("option")).toHaveText(["All Status", "Available", "Limited", "Out of Stock"]);
+  await expect(page.getByText("Needs Review")).toHaveCount(0);
+  // The legacy batch has no verified total: 40 on hand against an estimated 40 is Available.
+  await expect(bodyRows(page).filter({ hasText: "BAT-2025-010" }).locator(".sd-status")).toHaveText("Available");
+  await statusFilter.selectOption("Available");
+  await expect(bodyRows(page).locator("td:nth-child(2)")).toHaveText(["BAT-2026-003", "BAT-2025-010"]);
 
   await page.getByRole("button", { name: "Add Seedling", exact: true }).click();
   await expect(page.locator(".sd-modal").getByText("Stock Status *")).toHaveCount(0);

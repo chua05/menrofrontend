@@ -13,10 +13,14 @@ test("Add/Edit Seedling forms no longer offer a manual Stock Status and never se
   assert.match(source, /Stock Status \(automatic\)/);
 });
 
-test("stock status is the calculated one and the filter offers Needs Review", () => {
+test("stock status is the calculated one and only the three statuses are filterable", () => {
   assert.match(source, /inventoryStockStatus\(/);
-  assert.match(source, /<option value="Needs Review">/);
-  assert.match(styles, /\.sd-status-needs-review\s*\{/);
+  assert.doesNotMatch(source, /Needs Review/);
+  assert.doesNotMatch(source, /stockBaselineIssue|baselineIssue/);
+  assert.doesNotMatch(styles, /needs-review/);
+  const filter = source.slice(source.indexOf("value={statusFilter}"), source.indexOf("</select>", source.indexOf("value={statusFilter}")));
+  const values = [...filter.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(values, ["", "Available", "Limited", "Out of Stock"]);
 });
 
 test("inventory search uses one prebuilt shared index per record, before pagination", () => {
