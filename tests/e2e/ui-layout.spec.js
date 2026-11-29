@@ -1,4 +1,4 @@
-// Every signed-in page: no visible page header (except the pages listed in VISIBLE_HEADERS), one shared KPI card design, and no horizontal overflow.
+// Every signed-in page: its title as a visible heading (the dashboard keeps its own welcome layout), one shared KPI card design, and no horizontal overflow.
 import process from "node:process";
 import { expect, test } from "@playwright/test";
 
@@ -30,12 +30,12 @@ async function setup(page, role) {
 const PAGES = [
   ["admin", "dashboard", null, 5, []],
   ["participant", "dashboard", /^Welcome/, 4, []],
-  ["staff", "requests", "Seedling Requests", 7, ["Submit Seedling Request"]],
+  ["staff", "requests", "Seedling Requests", 3, ["Submit Seedling Request"]],
   ["staff", "request-seedlings", "Submit Seedling Request", 0, ["Next"]],
   ["participant", "request-seedlings", "Request Seedlings", 0, ["Next"]],
   ["participant", "my-requests", "My Seedling Requests", 5, ["Request Seedlings"]],
-  ["staff", "seedlings", "Seedling Inventory", 6, ["Add Seedling"]],
-  ["admin", "seedlings", "Seedling Inventory", 6, []],
+  ["staff", "seedlings", "Seedling Inventory", 4, ["Add Seedling"]],
+  ["admin", "seedlings", "Seedling Inventory", 4, []],
   ["admin", "event-calendar", "Event Calendar", 4, ["Add Event"]],
   ["participant", "event-calendar", "Event Calendar", 0, []],
   ["admin", "planting-sites", "Planting Sites Map", 0, ["Refresh Map", "Add Planting Site"]],
@@ -46,17 +46,17 @@ const PAGES = [
   ["admin", "reforestation-analytics", "Analytics and Visualization Module", 5, ["Reset"]],
   ["admin", "map-visualization", "Map Visualization", 5, ["Refresh Map", "Clear Filters"]],
   ["admin", "reports", "Reports", 0, []],
-  ["admin", "registered-users", "Registered Users", 6, []],
+  ["admin", "registered-users", "Registered Users", 0, []],
   ["admin", "settings", "System Settings", 0, ["Save Settings"]],
   ["staff", "settings", "System Settings", 0, []],
 ];
-// Pages whose design includes a visible title.
-const VISIBLE_HEADERS = { "reforestation-analytics": ["Analytics and Visualization Module"] };
+// Every page shows its title (UI audit P10); only the dashboard keeps its welcome heading for screen readers.
+const visibleTitle = (path, title) => path === "dashboard" || typeof title !== "string" ? [] : [title];
 const WIDTHS = [1440, 1024, 768, 390, 320];
 const CARD = ["backgroundColor", "borderTopWidth", "borderTopColor", "borderTopStyle", "borderTopLeftRadius", "boxShadow", "minHeight", "paddingTop", "paddingLeft", "textAlign", "alignItems"];
 const TITLE = ["fontSize", "fontWeight", "lineHeight", "letterSpacing", "textTransform", "fontFamily"];
 // The Planting Reports card: the design every other page follows.
-const REFERENCE = { backgroundColor: "rgb(255, 255, 255)", borderTopWidth: "1px", borderTopColor: "rgb(228, 233, 230)", borderTopStyle: "solid", borderTopLeftRadius: "10px", textAlign: "center", alignItems: "center" };
+const REFERENCE = { backgroundColor: "rgb(255, 255, 255)", borderTopWidth: "1px", borderTopColor: "rgb(223, 230, 225)", borderTopStyle: "solid", borderTopLeftRadius: "8px", textAlign: "center", alignItems: "center" };
 
 for (const [role, path, title, cards, buttons] of PAGES) for (const width of WIDTHS) test(`${role} ${path} at ${width}px`, async ({ page }) => {
   await setup(page, role);
@@ -96,7 +96,7 @@ for (const [role, path, title, cards, buttons] of PAGES) for (const width of WID
     };
   }, [CARD, TITLE]);
   expect(layout.scroll, "horizontal overflow").toBeLessThanOrEqual(layout.inner);
-  expect(layout.visibleH1).toEqual(VISIBLE_HEADERS[path] || []);
+  expect(layout.visibleH1).toEqual(visibleTitle(path, title));
   expect(layout.top, "blank space above the first element").toBeLessThanOrEqual(2);
   // Every page starts at the same left edge.
   expect(Math.abs(layout.left), `left edge (${layout.leftmost})`).toBeLessThanOrEqual(2);
@@ -152,7 +152,6 @@ for (const width of [1440, 1024, 768, 375]) test(`analytics and visualization at
   await page.goto("/admin/reforestation-analytics?role=admin");
   const top = async selector => (await page.locator(selector).first().boundingBox()).y;
   await expect(page.getByRole("heading", { level: 1, name: "Analytics and Visualization Module" })).toBeVisible();
-  await expect(page.getByText("Reforestation statistics, charts, and trends")).toBeVisible();
   expect(await top(".kpi-grid")).toBeLessThan(await top(".ra-filter-card"));
   expect(await top(".ra-filter-card")).toBeLessThan(await top(".ra-chart-grid-top"));
   await expect(page.locator(".kpi-card-title")).toHaveText(["Total Seedlings Distributed", "Verified Trees Planted", "Sample Survival Rate", "Verified Planting Reports", "Barangays Covered"]);

@@ -1,4 +1,5 @@
 
+import ModalDialog from "../components/ModalDialog";
 import EventAttendancePanel from "../components/EventAttendancePanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -1067,7 +1068,7 @@ export default function MyRequestsPage() {
 
   return (
     <div className="myr-page">
-      <h1 className="page-title-hidden">My Seedling Requests</h1>
+      <h1 className="page-title">My Seedling Requests</h1>
 
       <KpiGrid label="Request summary">
         <KpiCard title="Total Requests" value={counts.total} tone="total" />
@@ -1214,15 +1215,9 @@ export default function MyRequestsPage() {
       </div>
 
       {showDetailsModal && selectedRequest && (
-        <div
-          className="myr-modal-overlay"
-          onMouseDown={handleCloseDetails}
-        >
+        <ModalDialog className="myr-modal-overlay" label={"Request details"} onClose={handleCloseDetails}>
           <div
             className="myr-details-modal"
-            onMouseDown={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
             aria-labelledby="myr-details-title"
           >
             <div className="myr-modal-header">
@@ -1695,7 +1690,7 @@ export default function MyRequestsPage() {
               )}
             </div>
           </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

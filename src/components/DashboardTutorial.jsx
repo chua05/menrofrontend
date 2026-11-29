@@ -123,7 +123,8 @@ function TutorialDialog({ steps, role, onClose }) {
                 >
                   <figure className="tutorial-shot">
                     {near && (
-                      <img src={item.image} alt={`Screenshot: ${item.title}`} draggable="false" loading={itemIndex === index ? "eager" : "lazy"} />
+                      <img src={item.image} alt={`Screenshot: ${item.title}`} draggable="false" loading={itemIndex === index ? "eager" : "lazy"}
+                        onError={(event) => event.currentTarget.closest(".tutorial-shot")?.setAttribute("data-missing", "true")} />
                     )}
                   </figure>
                   <div className="tutorial-copy">

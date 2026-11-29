@@ -853,10 +853,10 @@ test("Admin purpose settings publish a version and keep unapproved thresholds an
   let saved;
   const fixture = await setup(page, { "GET /api/purpose-policies": route => route.fulfill({ json: { success: true, data: policy } }),
     "PUT /api/purpose-policies": (route, request) => { saved = request.postDataJSON(); expect(saved.expectedVersion).toBe(0); expect(saved.sampling.minimum).toBeNull(); expect(saved.purposes[1].quantityThreshold).toBeNull(); return route.fulfill({ json: { success: true, data: { ...policy, ...saved, version: 1, updatedBy: "test-admin" } } }); } });
-  await page.goto("/admin/settings?role=admin"); await expect(page.getByRole("heading", { name: "Purpose Reporting and Permanent Sample Policies" })).toBeVisible();
-  await page.getByLabel("Effective Date", { exact: true }).fill("2026-11-06"); await page.getByLabel("Audit Reason", { exact: true }).fill("MENRO reviewed the purpose configuration");
-  await page.getByRole("button", { name: "Save Versioned Purpose Policy", exact: true }).click();
-  await expect(page.getByText(/Policy version: 1/)).toBeVisible(); expect(saved).not.toHaveProperty("updatedBy"); fixture.check();
+  await page.goto("/admin/settings?role=admin"); await expect(page.getByRole("heading", { name: "Purpose reporting and permanent sample policies" })).toBeVisible();
+  await page.getByLabel("Effective date", { exact: true }).fill("2026-11-06"); await page.getByLabel("Reason for this policy version", { exact: true }).fill("MENRO reviewed the purpose configuration");
+  await page.getByRole("button", { name: "Save policy version", exact: true }).click();
+  await expect(page.locator(".pp-version dd").first()).toHaveText("1"); expect(saved).not.toHaveProperty("updatedBy"); fixture.check();
 });
 
 test("Participant evidence, location map and attendance keep stable approved section order", async ({ page }) => {

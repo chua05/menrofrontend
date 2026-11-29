@@ -18,6 +18,7 @@
   gap: var(--kpi-gap);
 }
 
+.kpi-grid[data-count="3"] { --kpi-cols: 3; }
 .kpi-grid[data-count="5"] { --kpi-cols: 5; }
 .kpi-grid[data-count="6"] { --kpi-cols: 6; }
 .kpi-grid[data-count="7"] { --kpi-cols: 7; }
@@ -45,8 +46,8 @@
   padding: 14px 16px;
 
   background: #ffffff;
-  border: 1px solid #e4e9e6;
-  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 
   color: inherit;
@@ -65,7 +66,7 @@
 }
 
 .kpi-card-value {
-  color: #1f5136;
+  color: var(--text-primary);
   font-size: 28px;
   font-weight: 700;
   line-height: 1.1;
@@ -75,27 +76,22 @@
 .kpi-card-value.is-text { font-size: 20px; line-height: 1.25; }
 
 .kpi-card-description {
-  color: #7a857e;
-  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-size: 13px;
   line-height: 1.35;
 }
 
-/* Value colors: the Planting Reports review-workflow palette. */
-.kpi-tone-awaiting .kpi-card-value,
-.kpi-tone-gray .kpi-card-value { color: #4b5563; }
+/* Value colors carry meaning only: amber = waiting on someone, red = a problem. Every other count is neutral,
+   and KpiCard drops the tone for a zero or empty value. */
 .kpi-tone-review .kpi-card-value,
-.kpi-tone-amber .kpi-card-value { color: #b45309; }
-.kpi-tone-approval .kpi-card-value,
-.kpi-tone-blue .kpi-card-value { color: #1d4ed8; }
+.kpi-tone-amber .kpi-card-value,
 .kpi-tone-returned .kpi-card-value,
-.kpi-tone-orange .kpi-card-value { color: #c2410c; }
-.kpi-tone-completed .kpi-card-value,
-.kpi-tone-green .kpi-card-value { color: #15803d; }
-.kpi-tone-red .kpi-card-value { color: #b91c1c; }
+.kpi-tone-orange .kpi-card-value { color: var(--warning); }
+.kpi-tone-red .kpi-card-value { color: var(--danger); }
 
 button.kpi-card { cursor: pointer; transition: border-color 160ms ease; }
 button.kpi-card:hover { border-color: #b9cdbf; }
-button.kpi-card:focus-visible { outline: 3px solid rgba(8, 116, 67, 0.35); outline-offset: 2px; }
+button.kpi-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 @media (max-width: 1350px) {
   .kpi-grid[data-count="7"] { --kpi-cols: 4; }

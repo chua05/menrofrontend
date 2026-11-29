@@ -87,8 +87,9 @@ test("replaced and cross-visit pending photo previews are revoked", async ({ pag
   }
   expect(await page.evaluate(value => window.__REVOKED_PENDING__.includes(value), first)).toBe(true);
   const second = await preview.getAttribute("src");
-  page.once("dialog", dialog => dialog.accept()); // Explicitly discard this test-owned pending photo.
   await page.getByLabel("Verified Planting Report").selectOption("VPMV-APPROVED-001");
+  // Explicitly discard this test-owned pending photo in the app confirmation dialog.
+  await page.locator("dialog.confirm-dialog").getByRole("button", { name: "Discard changes", exact: true }).click();
   await expect(preview).toHaveCount(0);
   expect(await page.evaluate(value => window.__REVOKED_PENDING__.includes(value), second)).toBe(true);
   await expect(page.getByRole("button", { name: "Upload verified photo for TREE-001" })).toHaveCount(0);
@@ -406,7 +407,8 @@ for (const viewport of [{ width: 1366, height: 800 }, { width: 768, height: 1024
       const box = await control.boundingBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
-      expect(box.height).toBeGreaterThanOrEqual(42);
+      // Design system buttons: 40px, 44px on phones.
+      expect(box.height).toBeGreaterThanOrEqual(40);
       boxes.push(box);
     }
     for (let i = 0; i < boxes.length; i += 1) {
@@ -883,10 +885,11 @@ test("Admin keeps Archive with a confirmation; cancelling sends no archive reque
   await page.goto("/admin/survival-monitoring?role=admin");
   const row = page.locator("tbody tr").filter({ hasText: "Bulan Test Site" });
   await row.getByTitle("More actions").click();
-  let prompt = "";
-  page.once("dialog", dialog => { prompt = dialog.message(); return dialog.dismiss(); });
   await row.getByRole("button", { name: "Archive Record", exact: true }).click();
-  await expect.poll(() => prompt).toContain("Archive monitoring record");
+  const confirmation = page.locator("dialog.confirm-dialog");
+  await expect(confirmation).toContainText("Archive monitoring record");
+  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(confirmation).toHaveCount(0);
   expect(archiveCalls).toEqual([]);
   await expect(row).toHaveCount(1);
 });
@@ -1441,10 +1444,10 @@ for (const role of ["staff", "admin"]) test(`${role} Monitoring Records paginate
   const style = (locator, props) => locator.evaluate((node, keys) => Object.fromEntries(keys.map(key => [key, getComputedStyle(node)[key]])), props);
   // th/td font sizes come from the app-wide #root readability rule shared by both tables, so they are not pinned here.
   expect(await style(page.locator(".sm-table th").first(), ["backgroundColor", "color", "fontWeight", "textTransform", "paddingTop", "paddingLeft"]))
-    .toEqual({ backgroundColor: "rgb(247, 249, 248)", color: "rgb(88, 102, 94)", fontWeight: "700", textTransform: "uppercase", paddingTop: "14px", paddingLeft: "15px" });
+    .toEqual({ backgroundColor: "rgb(247, 249, 248)", color: "rgb(86, 99, 91)", fontWeight: "600", textTransform: "none", paddingTop: "14px", paddingLeft: "15px" });
   expect(await style(rows.first().locator("td").first(), ["color", "paddingTop", "borderBottomColor"]))
     .toEqual({ color: "rgb(68, 81, 73)", paddingTop: "15px", borderBottomColor: "rgb(237, 240, 238)" });
-  expect(await style(rows.first().locator(".sm-record-id"), ["color", "fontSize", "fontWeight"])).toEqual({ color: "rgb(23, 100, 58)", fontSize: "14px", fontWeight: "700" });
+  expect(await style(rows.first().locator(".sm-record-id"), ["color", "fontSize", "fontWeight"])).toEqual({ color: "rgb(8, 116, 67)", fontSize: "14px", fontWeight: "700" }); // the single MENRO primary green
   const badge = rows.first().locator(".sm-status-badge");
   await expect(badge).toHaveText("Awaiting First Monitoring Visit");
   expect(await style(badge, ["color", "backgroundColor", "borderRadius", "fontSize", "fontWeight"]))
@@ -1703,12 +1706,12 @@ test("leaving a visit for an eligible report keeps unsaved edits unless Staff di
   const { dialog, select } = await openForm(page);
   await expect(optionsIn(select, ELIGIBLE)).toHaveCount(1);
   await dialog.getByRole("radio", { name: "Damaged", exact: true }).check();
-  page.once("dialog", confirm => confirm.dismiss());
   await select.selectOption("ready:VPC-a");
+  await page.locator("dialog.confirm-dialog").getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(select).toHaveValue("VPMV-RETURNED-001");
   await expect(dialog.getByRole("radio", { name: "Damaged", exact: true })).toBeChecked();
-  page.once("dialog", confirm => confirm.accept());
   await select.selectOption("ready:VPC-a");
+  await page.locator("dialog.confirm-dialog").getByRole("button", { name: "Discard changes", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Start Visit 1", exact: true })).toBeEnabled();
 });
 

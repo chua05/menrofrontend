@@ -4,13 +4,19 @@ import test from "node:test";
 
 const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const PAGES = ["DashboardPage", "EventSchedulePage", "MapVisualizationPage", "MonitoringPage", "MyRequestsPage", "PlantingPage",
-  "ReforestationAnalyticsPage", "SeedlingRequestsPage", "SeedlingsPage", "UsersPage"];
+  "ReforestationAnalyticsPage", "SeedlingRequestsPage", "SeedlingsPage"];
+// Pages whose counts already appear in their own tabs and filters show no summary cards (UI audit S1).
+const WITHOUT_KPIS = ["UsersPage"];
 
 for (const page of PAGES) test(`${page} uses the shared KPI card`, () => {
   const source = read(`pages/${page}.jsx`);
   assert.match(source, /import KpiCard, \{ KpiGrid \} from "\.\.\/components\/KpiCard";/);
   assert.match(source, /<KpiGrid /);
   assert.doesNotMatch(source, /function KpiCard\(|-kpi-card|-kpi-icon|myr-summary-card/);
+});
+
+for (const page of WITHOUT_KPIS) test(`${page} repeats no counts in summary cards`, () => {
+  assert.doesNotMatch(read(`pages/${page}.jsx`), /<KpiGrid |<KpiCard |function KpiCard\(|-kpi-card/);
 });
 
 test("KPI cards are styled in one place only", () => {
@@ -20,12 +26,13 @@ test("KPI cards are styled in one place only", () => {
   assert.match(css, /\.kpi-card \{[^}]*align-items: center;[^}]*text-align: center;/s);
 });
 
-test("every tone used by a page has a value color", () => {
+// Color means something needs attention (UI audit S2): waiting tones are amber, problems red, everything else neutral.
+const ATTENTION_TONES = ["review", "amber", "returned", "orange", "red"];
+test("only attention tones color a value; every other tone is neutral", () => {
   const css = read("styles/kpi-cards.css");
   const inJsx = PAGES.flatMap(page => [...read(`pages/${page}.jsx`).matchAll(/<Kpi\w*[^>]*?\stone="(\w+)"/gs)]);
   const inData = ["pages/DashboardPage.jsx", "utils/plantingReportView.js"].flatMap(path => [...read(path).matchAll(/\btone: "(\w+)"/g)]);
   const tones = new Set([...inJsx, ...inData].map(match => match[1]));
   assert.ok(tones.size > 6);
-  // "total" is the default color of every value.
-  for (const tone of tones) if (tone !== "total") assert.ok(css.includes(`.kpi-tone-${tone} .kpi-card-value`), tone);
+  for (const tone of tones) assert.equal(css.includes(`.kpi-tone-${tone} .kpi-card-value`), ATTENTION_TONES.includes(tone), tone);
 });

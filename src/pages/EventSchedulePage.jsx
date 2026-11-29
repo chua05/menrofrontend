@@ -1,3 +1,4 @@
+import ModalDialog from "../components/ModalDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -20,6 +21,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import PageLoadingState from "../components/PageLoadingState";
 import { useToast } from "../context/ToastContext";
+import { useConfirm } from "../context/ConfirmContext";
 import { auth } from "../firebase/config";
 import { formatDisplayId } from "../utils/displayId";
 import { getEventStatus, getEventStatusClass } from "../utils/eventStatus";
@@ -224,6 +226,7 @@ function StatusBadge({ status }) {
 export default function EventSchedulePage() {
   const { success: showSuccess } = useToast();
   const { userRole } = useAuth();
+  const confirm = useConfirm();
   const [searchParams] = useSearchParams();
 
   const canManage =
@@ -1128,10 +1131,11 @@ export default function EventSchedulePage() {
         return;
       }
 
-      const confirmed =
-        window.confirm(
-          `Delete ${selectedEvent.name} permanently? This cannot be undone.`
-        );
+      const confirmed = await confirm({
+        title: "Delete event?",
+        message: `${selectedEvent.name} will be deleted permanently. This cannot be undone.`,
+        confirmLabel: "Delete event",
+      });
 
       if (!confirmed) {
         return;
@@ -1237,7 +1241,7 @@ export default function EventSchedulePage() {
 
   return (
     <div className="event-calendar-page">
-      <h1 className="page-title-hidden">Event Calendar</h1>
+      <h1 className="page-title">Event Calendar</h1>
 
       {pageError && (
         <div
@@ -1687,7 +1691,7 @@ export default function EventSchedulePage() {
         </section>
 
       {showAddModal && (
-        <div className="ec-modal-backdrop">
+        <ModalDialog className="ec-modal-backdrop" label={"Add event"} onClose={closeAddModal} dismissible={!actionLoading} busy={!(!actionLoading)}>
           <div className="ec-modal">
             <div className="ec-modal-header">
               <div>
@@ -1761,12 +1765,12 @@ export default function EventSchedulePage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {selectedEvent &&
         !showEditModal && (
-          <div className="ec-modal-backdrop">
+          <ModalDialog className="ec-modal-backdrop" label={selectedEvent.name || "Event details"} onClose={() => { setSelectedEvent(null); setShowEventMenu(false); }} dismissible={!actionLoading} busy={!(!actionLoading)}>
             <div className="ec-modal ec-details-modal">
               <div className="ec-modal-header">
                 <div>
@@ -2058,12 +2062,12 @@ export default function EventSchedulePage() {
                 </div>
               </div>
             </div>
-          </div>
+          </ModalDialog>
         )}
 
       {showEditModal &&
         selectedEvent && (
-          <div className="ec-modal-backdrop">
+          <ModalDialog className="ec-modal-backdrop" label={"Edit event"} onClose={() => setShowEditModal(false)} dismissible={!actionLoading} busy={!(!actionLoading)}>
             <div className="ec-modal">
               <div className="ec-modal-header">
                 <div>
@@ -2147,7 +2151,7 @@ export default function EventSchedulePage() {
                 </div>
               </form>
             </div>
-          </div>
+          </ModalDialog>
         )}
 
     </div>

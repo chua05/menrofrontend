@@ -7,6 +7,7 @@ import {
 
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
+import { ConfirmProvider } from "./context/ConfirmContext";
 
 import DashboardLayout from "./layouts/DashboardLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -62,6 +63,7 @@ function App() {
   const permanentMonitoring = resolveVerifiedPlantingCohortEnabled() ? <PermanentSampleMonitoringPage /> : <Navigate to="dashboard" replace />;
   return (
     <ToastProvider>
+      <ConfirmProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -588,6 +590,7 @@ function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

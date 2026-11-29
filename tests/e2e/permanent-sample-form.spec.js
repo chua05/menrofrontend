@@ -161,12 +161,15 @@ test("Tree ID accordion collapses and reopens without losing unsaved assessments
  await page.getByRole("button",{name:"Previous Tree"}).click();await expect(active(page).getByLabel("Height (cm)")).toHaveValue("126");expect(s.puts).toHaveLength(0);
 });
 test("unsaved monitoring edits block destructive reload and visit switching",async({page})=>{
- const s=await setup(page,{multiple:true}),confirmations=[];page.on("dialog",async dialog=>{confirmations.push(dialog.message());await dialog.dismiss();});await active(page).getByLabel("Height (cm)").fill("127");
- await page.getByRole("button",{name:"Reload visit",exact:true}).click();
+ const s=await setup(page,{multiple:true}),confirmations=[];
+ // The app confirmation dialog replaces window.confirm; Cancel keeps the unsaved edits.
+ const cancel=async()=>{const c=page.locator("dialog.confirm-dialog");await expect(c).toBeVisible();confirmations.push(await c.locator(".confirm-dialog-title").textContent());await c.getByRole("button",{name:"Cancel",exact:true}).click();await expect(c).toHaveCount(0);};
+ await active(page).getByLabel("Height (cm)").fill("127");
+ await page.getByRole("button",{name:"Reload visit",exact:true}).click();await cancel();
  await expect(active(page).getByLabel("Height (cm)")).toHaveValue("127");
  await expect(modal(page).getByRole("alert")).toContainText("Save your draft");
  await expect(page.getByRole("combobox",{name:"Verified Planting Report *",exact:true})).toBeEnabled();
- await page.getByRole("combobox",{name:"Verified Planting Report *",exact:true}).selectOption(visitId+"-SECOND");
+ await page.getByRole("combobox",{name:"Verified Planting Report *",exact:true}).selectOption(visitId+"-SECOND");await cancel();
  await expect(page.getByRole("combobox",{name:"Verified Planting Report *",exact:true})).toHaveValue(visitId);expect(confirmations).toHaveLength(2);expect(s.reads.some(([,path])=>path.endsWith("-SECOND"))).toBe(false);
  await page.getByRole("button",{name:"Close monitoring visit"}).click();await page.getByRole("button",{name:visitId,exact:true}).click();await expect(active(page).getByLabel("Height (cm)")).toHaveValue("127");
  await page.getByRole("button",{name:"Save Tree Assessment"}).click();await expect(page.getByText(/Draft · Revision 5/)).toBeVisible();await expect(page.getByRole("combobox",{name:"Verified Planting Report *",exact:true})).toBeEnabled();expect(s.puts).toHaveLength(1);
@@ -176,7 +179,7 @@ test("unsent tree clarification survives collapse and canceled reload without bl
  const s=await setup(page);await tree(page,"TREE-B");await active(page).getByRole("radio",{name:"Needs Rechecking",exact:true}).check();await page.getByLabel("Reason for Rechecking *").fill("Recheck the field tag");await active(page).getByLabel("Individual Remarks *").fill("Tag not found at the registered point");await page.getByRole("button",{name:"Save Tree Assessment"}).click();
  await page.getByLabel("Request additional information from Requester").check();await page.getByLabel("Question to the verified planting requester").first().fill("Was the tag moved?");
  const button=page.locator(".psm-tree-list button").filter({hasText:"TREE-B"});await button.click();await button.click();await expect(page.getByLabel("Question to the verified planting requester").first()).toHaveValue("Was the tag moved?");
- await page.getByRole("button",{name:"Reload visit",exact:true}).click();await expect(page.getByLabel("Question to the verified planting requester").first()).toHaveValue("Was the tag moved?");
+ await page.getByRole("button",{name:"Reload visit",exact:true}).click();await page.locator("dialog.confirm-dialog").getByRole("button",{name:"Cancel",exact:true}).click();await expect(page.getByLabel("Question to the verified planting requester").first()).toHaveValue("Was the tag moved?");
  await page.getByRole("button",{name:"Save Tree Assessment"}).click();await expect(page.getByText(/Draft · Revision 6/)).toBeVisible();await expect(page.getByLabel("Question to the verified planting requester").first()).toHaveValue("Was the tag moved?");expect(s.questions).toHaveLength(0);
  await page.getByRole("button",{name:"Submit Monitoring Visit",exact:true}).click();await expect(modal(page).getByRole("alert")).toContainText("unsent requester question");expect(s.puts).toHaveLength(2);
  await active(page).getByRole("radio",{name:"Healthy",exact:true}).check();await active(page).getByLabel("Height (cm)").fill("80");await active(page).getByLabel("Stem Diameter (mm)").fill("35");await page.getByRole("button",{name:"Discard unsent question for TREE-B",exact:true}).click();await page.getByRole("button",{name:"Submit Monitoring Visit",exact:true}).click();await expect(page.getByText(/Pending Admin Review · Revision 7/)).toBeVisible();expect(s.puts).toHaveLength(3);
@@ -377,7 +380,7 @@ test("a pending photo must be verified or removed before saving, and its tree is
 for(const [name,width,height] of [["desktop",1366,768],["tablet",820,1180],["mobile",390,844]])test(`form layout on ${name}: Tree ID inside its border, bold green headings, compact reload`,async({page},info)=>{
  await page.setViewportSize({width,height});await setup(page,{firstVisit:true});await page.getByRole("button",{name:"Save Tree Assessment"}).click();
  const box=await active(page).boundingBox(),title=await active(page).locator("legend").boundingBox();expect(title.y).toBeGreaterThanOrEqual(box.y+8);expect(title.x).toBeGreaterThan(box.x+8);expect(title.x+title.width).toBeLessThan(box.x+box.width);
- const css=(locator,property)=>locator.evaluate((el,p)=>getComputedStyle(el)[p],property),green="rgb(20, 91, 58)";
+ const css=(locator,property)=>locator.evaluate((el,p)=>getComputedStyle(el)[p],property),green="rgb(8, 116, 67)"; // the single MENRO primary green (design system)
  for(const text of ["1. Verified Planting Site Information","4. Permanent Sample Tree Records"]){const h=page.getByRole("heading",{name:text,exact:true});expect(await css(h,"fontWeight")).toBe("700");expect(await css(h,"color")).toBe(green);}
  expect(await css(modal(page).locator(".psm-label",{hasText:"Verified Planting Report *"}),"fontWeight")).toBe("700");expect(await css(active(page).getByRole("heading",{name:"Previous Assessment Reference"}),"color")).toBe(green);
  const reload=page.getByRole("button",{name:"Reload visit",exact:true});expect((await reload.boundingBox()).height).toBeLessThan(38);await expect(reload.locator("svg")).toHaveCount(1);

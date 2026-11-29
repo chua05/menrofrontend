@@ -49,7 +49,7 @@ export default function PermanentSampleAnalyticsPage() {
     setLoading(true); setError(""); setSite(nextSite); setCohort(nextCohort);
   }
   return <main className="space-y-4">
-    <h1 className="page-title-hidden">Permanent Sample Monitoring Analytics</h1>
+    <h1 className="page-title">Permanent Sample Monitoring Analytics</h1>
     <p>Approved permanent samples only. Estimates require complete, resolved assessments and explicit sampling-validity approval. Official aggregate KPIs remain separate.</p>
     {error && <p role="alert">{error}</p>}
     {loading && !error && <LoadingIndicator message="Loading approved monitoring analytics…" />}

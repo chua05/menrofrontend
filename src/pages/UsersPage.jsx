@@ -1,3 +1,4 @@
+import ModalDialog from "../components/ModalDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -24,7 +25,6 @@ import { formatDisplayId } from "../utils/displayId";
 import { buildSearchIndex, matchesSearch } from "../utils/recordSearch";
 import { registryUserSearchFields } from "../utils/tableSearchFields";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
-import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/registered-users.css";
 
 const API_BASE_URL =
@@ -539,51 +539,9 @@ export default function UsersPage() {
 
   return (
     <div className="ru-page">
-      <h1 className="page-title-hidden">Registered Users</h1>
+      <h1 className="page-title">Registered Users</h1>
 
-      <KpiGrid label="Registered users summary">
-        <KpiCard
-          title="Total Users"
-          value={counts.total}
-          description="Registered accounts"
-          tone="total"
-        />
-
-        <KpiCard
-          title="Admins"
-          value={counts.admins}
-          description="System administrators"
-          tone="orange"
-        />
-
-        <KpiCard
-          title="Staff"
-          value={counts.staff}
-          description="MENRO staff accounts"
-          tone="blue"
-        />
-
-        <KpiCard
-          title="Participants"
-          value={counts.participants}
-          description="Community participants"
-          tone="total"
-        />
-
-        <KpiCard
-          title="Active Accounts"
-          value={counts.active}
-          description="Currently active"
-          tone="green"
-        />
-
-        <KpiCard
-          title="Inactive Accounts"
-          value={counts.inactive}
-          description="Deactivated users"
-          tone="red"
-        />
-      </KpiGrid>
+      {/* Role and status counts appear once, in the tabs and filters below. */}
 
       <section className="ru-record-card">
         <div className="ru-tabs">
@@ -932,7 +890,7 @@ export default function UsersPage() {
       </section>
 
       {showDetails && selectedUser && (
-        <div className="ru-modal-backdrop">
+        <ModalDialog className="ru-modal-backdrop" label={"User details"} onClose={() => { setShowDetails(false); setSelectedUser(null); }}>
           <div className="ru-modal ru-details-modal">
             <div className="ru-modal-header">
               <div>
@@ -1045,11 +1003,11 @@ export default function UsersPage() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {showRoleModal && selectedUser && canManage && (
-        <div className="ru-modal-backdrop">
+        <ModalDialog className="ru-modal-backdrop" label={"Edit user role"} onClose={() => { setShowRoleModal(false); setSelectedUser(null); }}>
           <div className="ru-modal ru-role-modal">
             <div className="ru-modal-header">
               <div>
@@ -1106,7 +1064,7 @@ export default function UsersPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalDialog>
       )}
     </div>
   );

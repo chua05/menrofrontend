@@ -13,6 +13,7 @@ import {
   visibleCohortMessage,
 } from "../utils/verifiedPlantingCohort";
 import { useAuth } from "../context/AuthContext";
+import { useConfirm } from "../context/ConfirmContext";
 import { RotateCw, Trees, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { approvedVisitNote, blockedReportRow, gateReasons, readinessErrorMessage, readinessGateNotices, readinessMessages, readinessTitle, staffGateNotices, staffReadinessMessages, staffStartError, scheduleStatusLabel, withoutEligibleDuplicates } from "../utils/sampleVisitReadiness";
@@ -87,6 +88,7 @@ const draftSnapshot = (rows, remarks, date) => JSON.stringify([rows.map(row =>
 export default function PermanentSampleMonitoringPage({ embedded = false, open: embeddedOpen = false, onClose, reviewVisitId = "", onReviewed, setupPendingReports = [], requestedReport = null } = {}) {
   const enabled = resolveVerifiedPlantingCohortEnabled();
   const { userRole } = useAuth();
+  const confirm = useConfirm();
   const offeredPendingReports = userRole === "staff" && !reviewVisitId && Array.isArray(setupPendingReports) ? setupPendingReports : [];
   const [pendingReportId, setPendingReportId] = useState("");
   const [status, setStatus] = useState("");
@@ -285,8 +287,8 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
     return () => window.clearTimeout(timer);
   }, [enabled, load, userRole, reviewVisitId, showVisit]);
 
-  const allowDiscard = () => {
-    if (!unsaved || window.confirm("This visit has unsaved assessments, photos or questions. Discard those changes?")) return true;
+  const allowDiscard = async () => {
+    if (!unsaved || await confirm({ title: "Discard unsaved changes?", message: "This visit has unsaved assessments, photos or questions.", confirmLabel: "Discard changes" })) return true;
     setError("Save your draft, upload pending photos or send your question before changing visits. Your entries have been kept.");
     setDialogOpen(true);
     return false;
@@ -296,7 +298,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
     if (operationBusy.current) return;
     if (unconfirmed) { if (detail?.id === visitId) { setDialogOpen(true); return; } setError("Check the saved outcome before switching visits."); return; }
     if (!refresh && detail?.id === visitId) { setDialogOpen(true); return; }
-    if (!allowDiscard()) return;
+    if (!(await allowDiscard())) return;
     setPendingReportId(""); setReadinessCohortId("");
     await showVisit(visitId);
   };
@@ -304,18 +306,18 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
   // Selecting a verified report (pending or eligible) leaves any open visit after the usual unsaved-changes check.
   // A pending report shows its read-only readiness; an eligible one shows its Start Visit. Selecting never creates
   // a visit and never enables editing.
-  const leaveVisit = () => {
+  const leaveVisit = async () => {
     if (operationBusy.current) return false;
     if (unconfirmed) { setError("Check the saved outcome before switching visits."); return false; }
     if (detail) {
-      if (!allowDiscard()) return false;
+      if (!(await allowDiscard())) return false;
       resetEvidence(); setDetail(null); setAssessments([]);
     }
     setError("");
     return true;
   };
-  const choosePendingReport = reportId => { if (leaveVisit()) { setReadinessCohortId(""); setPendingReportId(reportId); } };
-  const chooseEligible = cohortId => { if (leaveVisit()) { setPendingReportId(""); setReadinessCohortId(cohortId); } };
+  const choosePendingReport = async reportId => { if (await leaveVisit()) { setReadinessCohortId(""); setPendingReportId(reportId); } };
+  const chooseEligible = async cohortId => { if (await leaveVisit()) { setPendingReportId(""); setReadinessCohortId(cohortId); } };
   const pendingOptions = rows => rows.length > 0 && <optgroup label="Not Yet Available">
     {rows.map(row => <option key={row.plantingReportId} value={`pending:${row.plantingReportId}`}>
       {`${row.reportNumber || "Verified planting report"} · ${row.siteName || "Planting site"}`}</option>)}
@@ -685,7 +687,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
   if (!enabled) {
     return (
       <main>
-        <h1 className="page-title-hidden">Permanent Sample Monitoring</h1>
+        <h1 className="page-title">Permanent Sample Monitoring</h1>
         <p role="status">{visibleCohortMessage(false)}</p>
       </main>
     );
@@ -693,7 +695,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
   if (!["staff", "admin"].includes(userRole)) {
     return (
       <main>
-        <h1 className="page-title-hidden">Permanent Sample Monitoring</h1>
+        <h1 className="page-title">Permanent Sample Monitoring</h1>
         <p role="alert">Access is restricted to MENRO Staff and Admin.</p>
       </main>
     );
@@ -804,7 +806,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
             </>
           )}
           {page.nextCursor && (
-            <button type="button" onClick={() => { if (allowDiscard()) load(page.nextCursor); }}>
+            <button type="button" onClick={async () => { if (await allowDiscard()) load(page.nextCursor); }}>
               Next page
             </button>
           )}
@@ -1000,12 +1002,12 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
   if (embedded) return <>{dialog}{camera}</>;
   return (
     <main className="cohort-page">
-      <h1 className="page-title-hidden">Permanent Sample Monitoring</h1>
+      <h1 className="page-title">Permanent Sample Monitoring</h1>
       {detail?.writesPaused && <p role="status">Changes are paused. Authorized visit and photo history remain available.</p>}
       <p>Existing authorized visits only. Scheduling and visit creation are unavailable.</p>
       <label>
         Status
-        <select value={status} onChange={(event) => { if (allowDiscard()) setStatus(event.target.value); }}>
+        <select value={status} onChange={async (event) => { const value = event.target.value; if (await allowDiscard()) setStatus(value); }}>
           <option value="">All statuses</option>
           {["DRAFT", "RETURNED", "PENDING_ADMIN_APPROVAL", "APPROVED"].map(
             (value) => (

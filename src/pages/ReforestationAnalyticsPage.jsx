@@ -105,8 +105,7 @@ export default function ReforestationAnalyticsPage() {
 
   return <div className="ra-page" aria-busy={updating || undefined}>
     <header className="ra-page-header">
-      <span className="ra-page-icon" aria-hidden="true"><FiBarChart2 /></span>
-      <div><h1>Analytics and Visualization Module</h1><p>Reforestation statistics, charts, and trends</p></div>
+      <h1 className="page-title">Analytics and Visualization Module</h1>
       {sampleAnalyticsEnabled() && <Link className="ra-secondary-button ra-header-link" to={`${routeBase}/permanent-sample-analytics`}>Permanent Sample Monitoring Analytics</Link>}
     </header>
     {loadError && <div className="ra-error-banner" role="alert"><FiAlertCircle />{loadError}</div>}

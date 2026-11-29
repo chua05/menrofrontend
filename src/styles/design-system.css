@@ -1,0 +1,136 @@
+/* =====================================================================
+   MENRO design system (UI audit, phases 1–3)
+   One look for the controls every signed-in page already has. Selectors are
+   prefixed with :root so they win over each page's own stylesheet whatever
+   order Vite loads them in; page files keep layout, this file owns the look.
+   Public pages (landing, login, register, guest events) are not included.
+   ===================================================================== */
+
+/* ---------- Focus: one visible ring for keyboard users ---------- */
+:root :where(button, a[href], input, select, textarea, summary, [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Buttons: primary, secondary, danger ---------- */
+:root :is(.pr-primary-button, .sr-primary-btn, .sm-primary-button, .sd-primary-btn, .ru-primary-btn, .ps-primary-btn,
+  .ec-primary-btn, .reports-primary-button, .settings-btn-primary, .pr-secondary-button, .sr-secondary-btn, .sm-secondary-button,
+  .sd-secondary-btn, .ru-secondary-btn, .ps-secondary-btn, .ec-secondary-btn, .reports-secondary-button, .settings-btn-secondary,
+  .mv-secondary-button, .ra-secondary-button, .pr-danger-button, .settings-btn-danger) {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: var(--radius-control);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  box-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+:root :is(.pr-primary-button, .sr-primary-btn, .sm-primary-button, .sd-primary-btn, .ru-primary-btn, .ps-primary-btn,
+  .ec-primary-btn, .reports-primary-button, .settings-btn-primary) {
+  border: 1px solid var(--menro-green-700);
+  background: var(--menro-green-700);
+  color: #ffffff;
+}
+:root :is(.pr-primary-button, .sr-primary-btn, .sm-primary-button, .sd-primary-btn, .ru-primary-btn, .ps-primary-btn,
+  .ec-primary-btn, .reports-primary-button, .settings-btn-primary):hover:not(:disabled) {
+  border-color: var(--menro-green-800);
+  background: var(--menro-green-800);
+}
+
+:root :is(.pr-secondary-button, .sr-secondary-btn, .sm-secondary-button, .sd-secondary-btn, .ru-secondary-btn, .ps-secondary-btn,
+  .ec-secondary-btn, .reports-secondary-button, .settings-btn-secondary, .mv-secondary-button, .ra-secondary-button) {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+:root :is(.pr-secondary-button, .sr-secondary-btn, .sm-secondary-button, .sd-secondary-btn, .ru-secondary-btn, .ps-secondary-btn,
+  .ec-secondary-btn, .reports-secondary-button, .settings-btn-secondary, .mv-secondary-button, .ra-secondary-button):hover:not(:disabled) {
+  border-color: #9fb3a6;
+  background: var(--surface-subtle);
+}
+
+/* Destructive buttons outside a confirmation are outlined; the solid red is kept for the confirm step. */
+:root :is(.pr-danger-button, .settings-btn-danger) {
+  border: 1px solid #e3b2ad;
+  background: var(--surface);
+  color: var(--danger);
+}
+:root :is(.pr-danger-button, .settings-btn-danger):hover:not(:disabled) { background: var(--danger-soft); }
+
+/* Disabled controls read as unavailable, not as a faded brand color. */
+:root :is(.pr-primary-button, .sr-primary-btn, .sm-primary-button, .sd-primary-btn, .ru-primary-btn, .ps-primary-btn,
+  .ec-primary-btn, .reports-primary-button, .settings-btn-primary):disabled {
+  border-color: var(--border-strong);
+  background: var(--border-strong);
+  color: var(--text-secondary);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* ---------- Data tables: header row and pinned Actions column ---------- */
+:root :is(.sr-table, .sd-table, .sm-table, .ru-table, .reports-table, .myr-table, .sites-table, .ra-table) th,
+:root .pr-table .pr-th {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Row actions stay on screen while a wide table scrolls sideways; the shadow shows there is more to the left. */
+:root :is(.sr-table, .sd-table, .sm-table, .ru-table, .reports-table, .myr-table, .pr-table:not(.hpr-trees-table)) :is(thead th, tbody td):last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: -8px 0 8px -8px rgb(24 34 28 / 18%);
+}
+:root :is(.sr-table, .sd-table, .sm-table, .ru-table, .reports-table, .myr-table, .pr-table:not(.hpr-trees-table)) thead th:last-child:not([colspan]) {
+  background: var(--surface-subtle);
+}
+:root :is(.sr-table, .sd-table, .sm-table, .ru-table, .reports-table, .myr-table, .pr-table:not(.hpr-trees-table)) tbody td:last-child:not([colspan]) {
+  background: var(--surface);
+}
+/* A row menu opened from a pinned cell sits above the pinned cells of the rows below it. */
+:root :is(.sr-table, .sd-table, .sm-table, .ru-table, .reports-table, .myr-table, .pr-table:not(.hpr-trees-table)) tbody td:last-child:is(:focus-within, :has([class*="action-menu"], [class*="row-menu"], [role="menu"])) {
+  z-index: 5;
+}
+
+/* ---------- Pagination: the current page is always solid green ---------- */
+:root :is(.sr-pagination button.active, .sd-pagination button.active, .ru-pagination button.active, .sm-pagination button.is-active, .pagination-current) {
+  border-color: var(--menro-green-700);
+  background: var(--menro-green-700);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+
+/* ---------- Page title: every signed-in page names itself (sidebar highlight is hidden on phones) ---------- */
+:root .page-title {
+  grid-column: 1 / -1;
+  margin: 0 0 16px;
+  color: var(--text-primary);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+:root .ra-page-header .page-title { flex: 1 1 auto; margin: 0; }
+@media (max-width: 640px) {
+  :root .page-title { margin-bottom: 12px; font-size: 18px; }
+}
+
+/* Visible only to screen readers. */
+:root .visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Touch targets on phones. */
+@media (max-width: 640px) {
+  :root :is(.pr-primary-button, .sr-primary-btn, .sm-primary-button, .sd-primary-btn, .ru-primary-btn, .ps-primary-btn,
+    .ec-primary-btn, .reports-primary-button, .settings-btn-primary, .pr-secondary-button, .sr-secondary-btn, .sm-secondary-button,
+    .sd-secondary-btn, .ru-secondary-btn, .ps-secondary-btn, .ec-secondary-btn, .reports-secondary-button, .settings-btn-secondary,
+    .mv-secondary-button, .ra-secondary-button, .pr-danger-button, .settings-btn-danger) { min-height: 44px; }
+}

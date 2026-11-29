@@ -35,7 +35,7 @@
   color: #26352d;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.5;
   text-align: center;
   overflow-wrap: anywhere;
@@ -58,15 +58,15 @@
   width: max-content;
   padding: 14px 48px 14px 18px;
   border: 1px solid #98c9ac;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #fff;
   box-shadow: 0 8px 28px #123d2526;
   text-align: left;
   text-shadow: none;
 }
-.menro-toast-dismiss { pointer-events: auto; position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: #145b3a; font-size: 22px; cursor: pointer; }
+.menro-toast-dismiss { pointer-events: auto; position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--menro-green-700); font-size: 22px; cursor: pointer; }
 .menro-toast-dismiss:hover { background: #dff4e5; }
-.menro-toast-dismiss:focus-visible { outline: 2px solid #145b3a; outline-offset: 2px; }
+.menro-toast-dismiss:focus-visible { outline: 2px solid var(--menro-green-700); outline-offset: 2px; }
 
 .menro-toast.exiting {
   animation: menro-toast-exit 220ms ease-in forwards;
@@ -86,7 +86,7 @@
     width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
-  .menro-toast { font-size: 12.5px; }
+  .menro-toast { font-size: 13px; }
   .menro-toast-floating { width: auto; max-width: 100%; }
 }
 
