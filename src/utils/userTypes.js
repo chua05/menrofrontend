@@ -27,6 +27,20 @@ export const BULAN_BARANGAYS = [
 export const REGISTRATION_PROVINCE = "Sorsogon";
 export const REGISTRATION_MUNICIPALITY = "Bulan";
 
+export const REGISTRATION_MUNICIPALITIES = [REGISTRATION_MUNICIPALITY];
+
+const BARANGAYS_BY_MUNICIPALITY = {
+  [REGISTRATION_MUNICIPALITY]: [...new Set(BULAN_BARANGAYS)].sort((a, b) => a.localeCompare(b)),
+};
+
+export function getBarangayOptions(municipality) {
+  return BARANGAYS_BY_MUNICIPALITY[municipality] || [];
+}
+
+export function isBarangayValidFor(municipality, barangay) {
+  return getBarangayOptions(municipality).includes(barangay);
+}
+
 export function userTypeField(userType) {
   if (["Barangay Official", "Volunteer"].includes(userType)) {
     return { kind: "barangay", label: "Barangay *", error: "Please select your barangay." };
