@@ -125,6 +125,10 @@ test("participant legacy monitoring links redirect to planting reports without s
   await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Survival Monitoring", includeHidden: true })).toHaveCount(0);
   // Sidebar categories are collapsible; on the dashboard the Monitoring category starts closed.
+  // The first-visit guide covers the page, so close it before using the sidebar.
+  const guideClose = page.getByRole("button", { name: "Close guide" });
+  await expect(guideClose).toBeVisible();
+  await guideClose.click();
   await page.getByRole("button", { name: "Monitoring", exact: true }).click();
   await expect(page.getByRole("link", { name: "My Planting Reports" })).toBeVisible();
 });
