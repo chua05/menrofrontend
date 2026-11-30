@@ -97,6 +97,14 @@ export function treeNameChoices(speciesOptions = [], rows = [], index = 0, prese
   return choices;
 }
 
+// The option a row's <select> shows: the choice matching the stored name ignoring case and spacing (so a stored
+// "narra" selects the inventory "Narra"), otherwise the stored value itself.
+export function selectedTreeChoice(value, choices = []) {
+  const key = nameKey(value);
+  if (!key) return "";
+  return choices.find(choice => nameKey(choice) === key) ?? value;
+}
+
 // speciesOptions: inventory species names once loaded (null while unavailable, so the server decides).
 // preservedSpecies: names already stored on the record being edited.
 export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [] } = {}) {
