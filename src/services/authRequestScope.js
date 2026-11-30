@@ -4,12 +4,20 @@
 // refused, so a response or token from one account can never be applied to
 // another account's screen.
 
+export const ACCOUNT_SESSION_ENDED = "ACCOUNT_SESSION_ENDED";
+
+// Still an AbortError (so existing handlers treat it as a cancellation), but
+// distinguishable: a write cut off by an account change has an outcome that
+// belongs to the previous account and must not be decided here.
 function sessionEndedError() {
-  const message = "The previous account session ended.";
-  if (typeof DOMException === "function") return new DOMException(message, "AbortError");
-  const error = new Error(message);
+  const error = new Error("The previous account session ended.");
   error.name = "AbortError";
+  error.code = ACCOUNT_SESSION_ENDED;
   return error;
+}
+
+export function isAccountSessionEnded(error) {
+  return error?.code === ACCOUNT_SESSION_ENDED;
 }
 
 function anySignal(signals) {

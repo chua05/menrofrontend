@@ -96,3 +96,14 @@ test("login strips the route message and the switch prefill in one history updat
   assert.match(source, /delete preservedState\.message;\s*delete preservedState\.switchAccount;/);
   assert.equal((source.match(/const preservedState = /g) || []).length, 1);
 });
+
+test("staff and participant planting flows leave pending records alone when the account changed", async () => {
+  const form = await read("src/components/StaffPlantingReportForm.jsx");
+  const check = form.slice(form.indexOf("async function checkPending("), form.indexOf("async function checkPending(") + 1200);
+  assert.match(check, /const outcome = pendingWriteOutcome\(failure\);\s*if \(outcome === "keep"\) return;/);
+  assert.match(check, /else if \(outcome === "pending"\)[\s\S]*?else \{[\s\S]*?onPendingChange\(null, ownerUid\)/);
+  // save(): only an ambiguous write is recorded; an account-ended abort is never ambiguous.
+  assert.match(form, /if \(isAmbiguousWriteFailure\(failure\)\) onPendingChange\(\{ body/);
+  const page = await read("src/pages/PlantingPage.jsx");
+  assert.match(page, /setSubmissionProgress\(null\);\s*\n\s*\/\/[^\n]*\n\s*if \(pendingWriteOutcome\(error\) === "keep"\) return;/);
+});

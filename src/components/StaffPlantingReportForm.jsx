@@ -12,6 +12,7 @@ import { READ_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteF
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import "../styles/official-planting.css";
 import LoadingIndicator from "./LoadingIndicator";
+import { pendingWriteOutcome } from "../utils/pendingWriteOutcome";
 // Every call is bounded so "Saving…" and "Loading…" always recover.
 async function api(path, options = {}, timeoutMs = READ_TIMEOUT_MS) {
   const { response, body } = await authenticatedJson(path, options, { timeoutMs });
@@ -215,7 +216,9 @@ export default function StaffPlantingReportForm({ currentUser, onClose, onSaved,
     let report;
     try { report = await api("/planting-reports/official", { method: "POST", body: JSON.stringify(pending.body) }, WRITE_TIMEOUT_MS); }
     catch (failure) {
-      if (isAmbiguousWriteFailure(failure)) setError(failure.message);
+      const outcome = pendingWriteOutcome(failure);
+      if (outcome === "keep") return;
+      else if (outcome === "pending") setError(failure.message);
       else {
         // MENRO answered definitively: the earlier report was not saved.
         onPendingChange(null, ownerUid);

@@ -113,6 +113,7 @@ import {
   timestampToDateInput,
 } from "../utils/timestampValues";
 import { beginAccountRequest } from "../services/authenticatedApi";
+import { pendingWriteOutcome } from "../utils/pendingWriteOutcome";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/planting-reports.css";
 
@@ -2585,6 +2586,8 @@ export default function PlantingPage() {
           "Your planting report has been submitted and is awaiting MENRO Staff verification."} Status: Pending Review.`);
     } catch (error) {
       setSubmissionProgress(null);
+      // The account changed while this ran: its outcome stays with that account.
+      if (pendingWriteOutcome(error) === "keep") return;
       // Measurably incomplete upload: nothing was saved. Entries, photos and the submission key stay for the retry.
       if (!savedResponse && error?.code === "UPLOAD_NOT_COMPLETED") {
         const unreadable = await findUnreadableFile(photoFiles);
