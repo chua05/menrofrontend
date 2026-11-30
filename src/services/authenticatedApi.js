@@ -1,5 +1,6 @@
 import { auth } from "../firebase/config";
 import { createAuthSessionRequest, requestWithTimeout } from "./authSessionRequest";
+import { createAuthRequestScope } from "./authRequestScope";
 import {
   assertFrontendIntegrationTokenAudience,
   validateFrontendIntegrationEnvironment,
@@ -122,6 +123,14 @@ export function resetMenroSessionRequest() {
   authSessionRequest.reset();
 }
 
+const requestScope = createAuthRequestScope();
+
+// Aborts every in-flight authenticated request and refuses ones not yet sent.
+// Called whenever the signed-in account ends (logout / switch / add account).
+export function abortAuthenticatedRequests() {
+  requestScope.abortAll();
+}
+
 // Bounded: restoring the session or refreshing the ID token can stall offline.
 export async function getAuthToken(forceRefresh = false) {
   return withDeadline((async () => {
@@ -139,8 +148,13 @@ export async function getAuthToken(forceRefresh = false) {
 // Authenticated request whose sign-in, response and body share one bounded
 // wait. Returns { response, body }; a stalled write rejects with an
 // ambiguous RequestTimeoutError so callers reconcile before retrying.
-export async function authenticatedJson(path, options = {}, { timeoutMs, forceRefresh = false } = {}) {
+export async function authenticatedJson(path, options = {}, { timeoutMs, forceRefresh = false, sessionSignal = requestScope.current() } = {}) {
+  // Never send a request for an account that has already ended. An in-flight
+  // request is not aborted here: a cut-off write would become ambiguous, and
+  // its callers already reconcile by the signed-in uid.
+  requestScope.assertActive(sessionSignal);
   const token = await getAuthToken(forceRefresh);
+  requestScope.assertActive(sessionSignal);
   const result = await fetchJsonWithDeadline(path.startsWith("http") ? path : `${API_BASE_URL}${path}`, {
     ...options,
     headers: {
@@ -149,14 +163,18 @@ export async function authenticatedJson(path, options = {}, { timeoutMs, forceRe
       Authorization: `Bearer ${token}`,
     },
   }, { timeoutMs });
-  if (result.response.status === 401 && !forceRefresh) return authenticatedJson(path, options, { timeoutMs, forceRefresh: true });
+  if (result.response.status === 401 && !forceRefresh) return authenticatedJson(path, options, { timeoutMs, forceRefresh: true, sessionSignal });
   return result;
 }
 
-export async function authenticatedFetch(path, options = {}, forceRefresh = false) {
+export async function authenticatedFetch(path, options = {}, forceRefresh = false, sessionSignal = requestScope.current()) {
+  requestScope.assertActive(sessionSignal);
   const token = await getAuthToken(forceRefresh);
+  // The account may have changed while the token was being read.
+  requestScope.assertActive(sessionSignal);
   const response = await fetch(path.startsWith("http") ? path : `${API_BASE_URL}${path}`, {
     ...options,
+    signal: requestScope.link(sessionSignal, options.signal),
     headers: {
       ...(options.body instanceof FormData ? {} : options.body ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {}),
@@ -165,7 +183,7 @@ export async function authenticatedFetch(path, options = {}, forceRefresh = fals
   });
 
   if (response.status === 401 && !forceRefresh) {
-    return authenticatedFetch(path, options, true);
+    return authenticatedFetch(path, options, true, sessionSignal);
   }
   return response;
 }

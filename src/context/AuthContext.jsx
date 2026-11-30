@@ -3,12 +3,30 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../firebase/config";
 import {
+  abortAuthenticatedRequests,
   resetMenroSessionRequest,
   verifyMenroSession,
 } from "../services/authenticatedApi";
+import { resetAccountScopedState } from "../services/accountSwitch";
+import { rememberCurrentAccount } from "../services/rememberedAccountsStore";
+import { publishNotifications } from "../utils/notificationRoutes";
 import { clearPendingSubmission } from "../utils/pendingPlantingSubmission";
 import { normalizeRole } from "../utils/roleRoutes";
 import { clearSuccessfulLogin } from "../utils/loginSuccess";
+
+function browserLocalStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+// Drops everything that belongs to the account that just ended: pending
+// authenticated requests, published notification data and temporary caches.
+function clearAccountScopedState() {
+  resetAccountScopedState({ abortRequests: abortAuthenticatedRequests, resetNotifications: () => publishNotifications([]), storage: browserLocalStorage() });
+}
 
 const AuthContext = createContext();
 
@@ -18,6 +36,7 @@ export function AuthProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [verificationRequired, setVerificationRequired] = useState(false);
   const authRevision = useRef(0);
+  const firebaseUid = useRef(null);
 
   useEffect(() => {
     // Remove credentials/profile state written by older frontend versions.
@@ -27,9 +46,12 @@ export function AuthProvider({ children }) {
 
     return onAuthStateChanged(auth, async (firebaseUser) => {
       const revision = ++authRevision.current;
+      const previousUid = firebaseUid.current;
+      firebaseUid.current = firebaseUser?.uid || null;
 
       if (!firebaseUser) {
         if (revision !== authRevision.current) return;
+        clearAccountScopedState();
         resetMenroSessionRequest();
         setCurrentUser(null);
         setUserRole(null);
@@ -38,12 +60,23 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      if (previousUid && previousUid !== firebaseUser.uid) {
+        // Another account signed in (for example from another tab). Unmount the
+        // previous account's screens before the new profile is verified.
+        clearAccountScopedState();
+        resetMenroSessionRequest();
+        setCurrentUser(null);
+        setUserRole(null);
+        setAuthLoading(true);
+      }
+
       try {
         const profile = await verifyMenroSession(firebaseUser);
         if (revision !== authRevision.current) return;
         const resolvedRole = normalizeRole(profile.role);
         setCurrentUser({ ...profile, role: resolvedRole });
         setUserRole(resolvedRole);
+        rememberCurrentAccount(profile);
       } catch {
         if (revision !== authRevision.current) return;
         setCurrentUser(null);
@@ -68,12 +101,14 @@ export function AuthProvider({ children }) {
     setUserRole(resolvedRole);
     setVerificationRequired(false);
     setAuthLoading(false);
+    rememberCurrentAccount(userWithRole);
   };
 
   const logout = async () => {
     clearPendingSubmission("participant-draft", auth.currentUser?.uid);
     clearSuccessfulLogin();
     authRevision.current += 1;
+    clearAccountScopedState();
     resetMenroSessionRequest();
     await signOut(auth);
     localStorage.removeItem("user");
