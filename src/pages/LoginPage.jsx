@@ -11,6 +11,11 @@ import { beginInteractiveLogin, clearSuccessfulLogin, markSuccessfulLogin } from
 import { authenticatedFetch, verifyMenroSession } from "../services/authenticatedApi";
 import { startGooglePopup } from "../services/googleRedirectAuth";
 import {
+  clearPendingSwitchRequest,
+  peekPendingSwitchRequest,
+  readSwitchAccountPrefill,
+} from "../services/accountSwitch";
+import {
   getAuthErrorMessage,
   hasNewGoogleSession,
   isGoogleCancellation,
@@ -48,7 +53,23 @@ export default function LoginPage() {
   const mounted = useRef(true);
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState("");
+  // Switch Account passes the chosen email in router state or an in-memory
+  // hand-off only (never the URL, so it cannot reach server logs).
+  const [switchRequest, setSwitchRequest] = useState(
+    () => readSwitchAccountPrefill(location.state) || peekPendingSwitchRequest()
+  );
+  const [email, setEmail] = useState(switchRequest?.email || "");
+  const [prefillLocationKey, setPrefillLocationKey] = useState(location.key);
+  if (prefillLocationKey !== location.key) {
+    // The login page may already be mounted (e.g. a route guard redirected
+    // here first) when the switch request arrives.
+    setPrefillLocationKey(location.key);
+    const nextRequest = readSwitchAccountPrefill(location.state);
+    if (nextRequest) {
+      setSwitchRequest(nextRequest);
+      setEmail(nextRequest.email);
+    }
+  }
   const [password, setPassword] =
     useState("");
   const [showPassword, setShowPassword] =
@@ -75,15 +96,22 @@ export default function LoginPage() {
 
   useEffect(() => {
     const message = location.state?.message;
-    if (!message) return;
-    showSuccess(message, { dedupeKey: `login-route:${message}` });
+    if (!message && !location.state?.switchAccount) return;
+    if (message) showSuccess(message, { dedupeKey: `login-route:${message}` });
+    // One history update drops both the shown message and the read switch
+    // prefill, keeping any other state (e.g. "from").
     const preservedState = { ...location.state };
     delete preservedState.message;
+    delete preservedState.switchAccount;
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: Object.keys(preservedState).length ? preservedState : null,
     });
   }, [location.pathname, location.search, location.state, navigate, showSuccess]);
+
+  useEffect(() => {
+    clearPendingSwitchRequest();
+  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return undefined;
@@ -257,9 +285,11 @@ export default function LoginPage() {
             </h1>
 
             <p>
-              Sign in to access the
-              reforestation monitoring
-              system.
+              {switchRequest?.mode === "switch"
+                ? "Enter your password to continue with this account."
+                : switchRequest?.mode === "add"
+                  ? "Sign in with another account to add it to this device."
+                  : "Sign in to access the reforestation monitoring system."}
             </p>
           </div>
 
@@ -346,6 +376,7 @@ export default function LoginPage() {
                       : "password"
                   }
                   autoComplete="current-password"
+                  autoFocus={switchRequest?.mode === "switch"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) =>

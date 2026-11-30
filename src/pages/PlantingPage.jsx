@@ -112,6 +112,8 @@ import {
   normalizeTimestamp,
   timestampToDateInput,
 } from "../utils/timestampValues";
+import { beginAccountRequest } from "../services/authenticatedApi";
+import { pendingWriteOutcome } from "../utils/pendingWriteOutcome";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/planting-reports.css";
 
@@ -551,11 +553,14 @@ export default function PlantingPage() {
   }
 
   async function apiRequest(path, options = {}, allowRetry = true) {
+    const accountRequest = beginAccountRequest();
     const token = await getAuthToken(false);
 
     if (!token) {
       throw new Error("Your session has expired. Please sign in again.");
     }
+
+    accountRequest.assertActive();
 
     const buildHeaders = (authToken) => ({
       Authorization: `Bearer ${authToken}`,
@@ -581,7 +586,9 @@ export default function PlantingPage() {
     // If Firebase restored an old cached token, force one
     // refresh and retry the request exactly once.
     if (response.status === 401 && allowRetry) {
+      accountRequest.assertActive();
       const refreshedToken = await getAuthToken(true);
+      accountRequest.assertActive();
 
       if (!refreshedToken) {
         throw new Error("Your session has expired. Please sign in again.");
@@ -590,6 +597,7 @@ export default function PlantingPage() {
       response = await send(refreshedToken);
     }
 
+    accountRequest.assertActive();
     let payload;
     try {
       payload = await response.json();
@@ -1594,10 +1602,13 @@ export default function PlantingPage() {
   }
 
   // Staff: an official report save that timed out is kept outside the form
-  // (and in this tab's session) until Check Submission resolves it.
-  function updatePendingOfficialSubmission(value) {
-    const uid = auth.currentUser?.uid || currentUser?.uid;
-    setPendingOfficialSubmission(value || null);
+  // (and in this tab's session) until Check Submission resolves it. It is
+  // keyed by the account that sent the report, so a late outcome after a
+  // switch stays with that account and never touches the new account's record.
+  function updatePendingOfficialSubmission(value, ownerUid) {
+    const activeUid = auth.currentUser?.uid || currentUser?.uid;
+    const uid = ownerUid || activeUid;
+    if (uid === activeUid) setPendingOfficialSubmission(value || null);
     if (value) savePendingSubmission("staff", uid, value); else clearPendingSubmission("staff", uid);
   }
 
@@ -2546,6 +2557,8 @@ export default function PlantingPage() {
 
     setSubmitting(true);
     setSubmissionProgress({ phase: "uploading", percent: 0 });
+    // The account that sends this report owns any unconfirmed outcome.
+    const submissionUid = auth.currentUser?.uid || currentUser?.uid || "";
     const knownSubmissionIds = ownSubmissionIdsForEvent(records, form.eventId);
 
     let savedResponse = null;
@@ -2573,6 +2586,8 @@ export default function PlantingPage() {
           "Your planting report has been submitted and is awaiting MENRO Staff verification."} Status: Pending Review.`);
     } catch (error) {
       setSubmissionProgress(null);
+      // The account changed while this ran: its outcome stays with that account.
+      if (pendingWriteOutcome(error) === "keep") return;
       // Measurably incomplete upload: nothing was saved. Entries, photos and the submission key stay for the retry.
       if (!savedResponse && error?.code === "UPLOAD_NOT_COMPLETED") {
         const unreadable = await findUnreadableFile(photoFiles);
@@ -2585,7 +2600,7 @@ export default function PlantingPage() {
       }
       if (isAmbiguousWriteFailure(error)) {
         if (!savedResponse) {
-          const pending = { eventId: form.eventId, knownSubmissionIds, contributorId: auth.currentUser?.uid || "" };
+          const pending = { eventId: form.eventId, knownSubmissionIds, contributorId: submissionUid };
           setUnconfirmedSubmission(pending);
           savePendingSubmission("participant", pending.contributorId, pending);
           showPopup(error.message, "error");
@@ -2597,7 +2612,7 @@ export default function PlantingPage() {
       // attempt) is reported as that, not as a changed balance.
       if (!savedResponse && error?.status === 409) {
         const rows = await loadReports({ background: true });
-        if (rows && findOwnPendingSubmission(rows, { eventId: form.eventId, contributorId: auth.currentUser?.uid || "" })) {
+        if (rows && findOwnPendingSubmission(rows, { eventId: form.eventId, contributorId: submissionUid })) {
           resetForm(); setCorrectionTarget(null);
           void refreshAfterSave("Your planting report for this event is already saved and awaiting MENRO Staff verification. It was not submitted again.");
           return;

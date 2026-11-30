@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Activity, Bell, CalendarDays, ChevronDown, Copy, FileText,
-  LogOut, MapPin, Menu, Package, Search, Sprout, UserRound, X,
+  LogOut, MapPin, Menu, Package, Search, Sprout, UserRound, Users, X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import SwitchAccountDialog from "../components/SwitchAccountDialog";
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../firebase/config";
 import { authenticatedFetch } from "../services/authenticatedApi";
@@ -100,6 +101,7 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
   const [copyMessage, setCopyMessage] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showSwitchAccount, setShowSwitchAccount] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -673,6 +675,18 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
                 role="menuitem"
                 onClick={() => {
                   setShowProfileMenu(false);
+                  setShowSwitchAccount(true);
+                }}
+              >
+                <Users size={17} aria-hidden="true" />
+                Switch Account
+              </button>
+              <button
+                type="button"
+                className="topbar-profile-link"
+                role="menuitem"
+                onClick={() => {
+                  setShowProfileMenu(false);
                   setShowLogoutConfirm(true);
                 }}
               >
@@ -683,6 +697,10 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
           )}
         </div>
       </div>
+
+      {showSwitchAccount && (
+        <SwitchAccountDialog onClose={() => setShowSwitchAccount(false)} />
+      )}
 
       {showLogoutConfirm && createPortal(
         <div

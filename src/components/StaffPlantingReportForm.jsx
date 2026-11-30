@@ -12,6 +12,7 @@ import { READ_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteF
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import "../styles/official-planting.css";
 import LoadingIndicator from "./LoadingIndicator";
+import { pendingWriteOutcome } from "../utils/pendingWriteOutcome";
 // Every call is bounded so "Saving…" and "Loading…" always recover.
 async function api(path, options = {}, timeoutMs = READ_TIMEOUT_MS) {
   const { response, body } = await authenticatedJson(path, options, { timeoutMs });
@@ -117,6 +118,8 @@ export default function StaffPlantingReportForm({ currentUser, onClose, onSaved,
   }
   async function save(event) {
     event.preventDefault(); if (saving) return;
+    // Any unconfirmed outcome belongs to the account that sends this report.
+    const ownerUid = currentUser?.uid || "";
     const validation = {};
     if (!selected) validation.requestId = "Select an authorized released request.";
     else if (reportNotRequired) validation.requestId = "No Planting Report Required for this released request.";
@@ -147,10 +150,10 @@ export default function StaffPlantingReportForm({ currentUser, onClose, onSaved,
         const body = { requestId: selected.requestId, items: items.map(row => ({ inventoryId: row.inventoryId, quantityPlanted: plantedFor(row), leftoverQuantity: Number(row.leftoverQuantity), ...(Number(row.leftoverQuantity) > 0 ? { leftoverReason: String(row.leftoverReason || "").trim() } : {}) })), confirmationBasis: basis, remarks, expectedVersion: selected.expectedVersion, clientSubmissionId: submissionKey.current, ...(correction ? { correctionOf: correction.id } : {}) };
         try { report = await api("/planting-reports/official", { method: "POST", body: JSON.stringify(body) }, WRITE_TIMEOUT_MS); }
         catch (failure) {
-          if (isAmbiguousWriteFailure(failure)) onPendingChange({ body, needsEvidence: basis === "menro-field-report" && !evidenceCarried, attendancePending: Boolean(file && !attendanceCarried), correction: Boolean(correction) });
+          if (isAmbiguousWriteFailure(failure)) onPendingChange({ body, needsEvidence: basis === "menro-field-report" && !evidenceCarried, attendancePending: Boolean(file && !attendanceCarried), correction: Boolean(correction) }, ownerUid);
           throw failure;
         }
-        onPendingChange(null);
+        onPendingChange(null, ownerUid);
         setSaved(report);
       }
       if (basis === "menro-field-report" && !photoSaved && !evidenceCarried) {
@@ -208,20 +211,23 @@ export default function StaffPlantingReportForm({ currentUser, onClose, onSaved,
   }
   async function checkPending() {
     if (saving) return;
+    const ownerUid = currentUser?.uid || "";
     setSaving(true); setError("");
     let report;
     try { report = await api("/planting-reports/official", { method: "POST", body: JSON.stringify(pending.body) }, WRITE_TIMEOUT_MS); }
     catch (failure) {
-      if (isAmbiguousWriteFailure(failure)) setError(failure.message);
+      const outcome = pendingWriteOutcome(failure);
+      if (outcome === "keep") return;
+      else if (outcome === "pending") setError(failure.message);
       else {
         // MENRO answered definitively: the earlier report was not saved.
-        onPendingChange(null);
+        onPendingChange(null, ownerUid);
         setError(`The earlier report was not saved. ${failure.message}`);
       }
       return;
     } finally { setSaving(false); }
     const info = { evidencePending: pending.needsEvidence, attendancePending: pending.attendancePending, correction: pending.correction };
-    onPendingChange(null);
+    onPendingChange(null, ownerUid);
     onClose();
     try { onSaved?.(report, info); } catch { /* the parent reports refresh problems */ }
   }
