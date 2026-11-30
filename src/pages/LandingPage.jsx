@@ -297,7 +297,7 @@ export default function LandingPage() {
         </div>
         <div className="landing-footer-bottom">
           <p>© 2026 Municipal Environment and Natural Resources Office (MENRO)<br />Municipality of Bulan, Sorsogon.</p>
-          <div><Link to="/privacy-policy">Privacy Notice</Link><Link to="/terms-of-service">Terms of Use</Link></div>
+          <div><Link to="/privacy-policy">Privacy Policy</Link><Link to="/terms-of-service">Terms of Service</Link></div>
         </div>
       </footer>
     </div>

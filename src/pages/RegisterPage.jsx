@@ -8,6 +8,7 @@ import { dashboardPathForRole } from "../utils/roleRoutes";
 import { publicApiFetch, verifyMenroSession } from "../services/authenticatedApi";
 import { startGooglePopup } from "../services/googleRedirectAuth";
 import { getAuthErrorMessage, isGoogleCancellation } from "../utils/authErrors";
+import LegalDocumentDialog from "../components/legal/LegalDocumentDialog";
 
 import menroLogo from "../assets/menrologo-transparent.png";
 import "../styles/register.css";
@@ -46,6 +47,15 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [legalDocumentId, setLegalDocumentId] = useState(null);
+
+  // A plain click shows the document in a dialog so the registration form
+  // stays in place; modified clicks keep the link's open-in-new-tab behaviour.
+  const openLegalDocument = (documentId) => (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    setLegalDocumentId(documentId);
+  };
 
   const update = (field) => (e) =>
     setForm((prev) => ({
@@ -487,11 +497,11 @@ export default function RegisterPage() {
 
               <label htmlFor="terms">
                 I agree to the{" "}
-                <Link to="/terms-of-service" target="_blank" rel="noopener noreferrer">
+                <Link to="/terms-of-service" target="_blank" rel="noopener noreferrer" onClick={openLegalDocument("terms")}>
                   Terms of Service
                 </Link>
                 {" "}and{" "}
-                <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer">
+                <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={openLegalDocument("privacy")}>
                   Privacy Policy
                 </Link>
               </label>
@@ -540,6 +550,11 @@ export default function RegisterPage() {
           © 2025 MENRO BULAN, SORSOGON
         </footer>
       </main>
+
+      <LegalDocumentDialog
+        documentId={legalDocumentId}
+        onClose={() => setLegalDocumentId(null)}
+      />
     </div>
   );
 }
