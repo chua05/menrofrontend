@@ -67,6 +67,8 @@ async function fillRequired(dialog, { name = "2019 Coastal Mangrove Planting", d
   await dialog.getByLabel("Tree Name *").selectOption("Narra");
   await dialog.getByLabel("Quantity Planted *").fill("30");
   await dialog.getByLabel("Source of Information *").fill("MENRO 2019 accomplishment report");
+  // Task 7: an Add states explicitly whether the planting was monitored before.
+  await dialog.getByRole("radio", { name: "No recorded monitoring data" }).check();
 }
 
 test("Admin form validates, derives site location, totals trees and saves a Recorded record", async ({ page }) => {

@@ -50,11 +50,21 @@ export function survivalRate(healthy, damaged, total) {
 }
 
 // The latest Admin-approved official assessment (the only results that count); pending, reviewed, returned and
-// rejected assessments are never shown as results.
+// rejected assessments are never shown as results. Approval mirrors the backend isValidatedMonitoringObservation.
+// adminDecidedAt arrives as an ISO string or a serialized Firestore Timestamp ({ _seconds } / { seconds }).
+function decidedAt(value) {
+  const seconds = value?._seconds ?? value?.seconds;
+  const time = Number.isFinite(Number(seconds)) && seconds !== undefined ? Number(seconds) * 1000 : new Date(value).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
 export function latestApprovedAssessment(lifecycle) {
   const approved = (lifecycle?.history || []).filter(entry => Number(entry?.workflowVersion) >= 2 && (entry.observationType || "official") === "official" &&
-    entry.reviewStatus === "Approved" && entry.adminDecision === "Approve")
-    .sort((a, b) => String(a.monitoredDate || "").localeCompare(String(b.monitoredDate || "")));
+    entry.reviewStatus === "Approved" && entry.adminDecision === "Approve" && Boolean(entry.adminDecidedBy) && Boolean(entry.adminDecidedAt))
+    // Latest monitoring date; on the same date, the latest Admin decision.
+    .sort((a, b) => String(a.monitoredDate || "").localeCompare(String(b.monitoredDate || "")) || decidedAt(a.adminDecidedAt) - decidedAt(b.adminDecidedAt));
   const latest = approved.at(-1);
-  return latest ? { ...latest, survivalRate: survivalRate(latest.healthyCount, latest.damagedCount, latest.totalMonitored) } : null;
+  if (!latest) return null;
+  const stored = Number(latest.survivalRate);
+  return { ...latest, survivalRate: latest.survivalRate !== undefined && latest.survivalRate !== null && Number.isFinite(stored)
+    ? stored : survivalRate(latest.healthyCount, latest.damagedCount, latest.totalMonitored) };
 }

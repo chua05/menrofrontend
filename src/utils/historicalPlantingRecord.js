@@ -41,7 +41,8 @@ export function initialHistoricalForm() {
   return {
     plantingEventName: "", originalPlantingDate: "", plantingPurpose: "", plantingPurposeDetail: "", siteId: "", organizer: "",
     treesPlanted: [emptyTreeRow()], sourceOfInformation: "", seedlingSource: "", existingReferences: [], remarks: "",
-    previousMonitoringStatus: PREVIOUS_MONITORING.NONE, previousMonitoringNotes: "",
+    // No pre-selection: the Admin states explicitly whether the planting was monitored before.
+    previousMonitoringStatus: "", previousMonitoringNotes: "",
   };
 }
 
@@ -110,7 +111,8 @@ export function treeNameChoices(speciesOptions = [], rows = [], index = 0, prese
 
 // speciesOptions: inventory species names once loaded (null while unavailable, so the server decides).
 // preservedSpecies: names already stored on the record being edited.
-export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [] } = {}) {
+// creating: Add requires an explicit Previous Monitoring choice; an edit of an older record without one is not forced.
+export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [], creating = false } = {}) {
   const errors = {};
   const add = (key, message) => { if (message) errors[key] = message; };
   add("plantingEventName", textError(form.plantingEventName, { required: true, max: HISTORICAL_LIMITS.eventName, label: "Planting event name" }));
@@ -159,9 +161,10 @@ export function validateHistoricalForm(form, { sites = [], files = [], now = new
   });
 
   add("remarks", textError(form.remarks, { max: HISTORICAL_LIMITS.remarks, label: "Remarks" }));
-  // "" only for an older record being edited that never stated it; nothing is sent then.
+  // "" on an edit means an older record that never stated it; nothing is sent then.
   const monitoringStatus = form.previousMonitoringStatus || "";
-  if (monitoringStatus && !Object.values(PREVIOUS_MONITORING).includes(monitoringStatus)) add("previousMonitoringStatus", "Select whether the planting was monitored before.");
+  if (!monitoringStatus && creating) add("previousMonitoringStatus", "Select whether the planting was monitored before it was encoded.");
+  else if (monitoringStatus && !Object.values(PREVIOUS_MONITORING).includes(monitoringStatus)) add("previousMonitoringStatus", "Select whether the planting was monitored before it was encoded.");
   else if (monitoringStatus === PREVIOUS_MONITORING.OUTSIDE_SYSTEM) {
     add("previousMonitoringNotes", textError(form.previousMonitoringNotes, { required: true, max: PREVIOUS_MONITORING_NOTES_MAX, label: "Previous monitoring notes" })
       .replace("Previous monitoring notes is required.", "Describe who monitored the planting and where the results are kept."));

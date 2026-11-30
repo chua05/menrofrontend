@@ -111,7 +111,7 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
   async function save(event, { confirmPossibleDuplicate = false } = {}) {
     event?.preventDefault(); if (saving) return;
     if (!saved) {
-      const validation = validateHistoricalForm(form, { sites, files, speciesOptions: species, preservedSpecies });
+      const validation = validateHistoricalForm(form, { sites, files, speciesOptions: species, preservedSpecies, creating: !editing });
       if (editing && !editReason.trim()) validation.editReason = "Enter the reason for this change.";
       else if (editReason.trim().length > 1000) validation.editReason = "Use at most 1000 characters.";
       setErrors(retainInvalidFieldMessages(validation, errors));
