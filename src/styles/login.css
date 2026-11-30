@@ -335,6 +335,12 @@
   text-decoration: underline;
 }
 
+.login-forgot-button[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.55;
+  cursor: default;
+}
+
 .login-input-wrap {
   position: relative;
 

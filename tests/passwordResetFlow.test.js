@@ -41,3 +41,15 @@ test("Firebase action links for password reset are routed to the reset page from
   assert.match(verify, /mode"\) === "resetPassword"/);
   assert.match(verify, /<Navigate to={`\/reset-password\?\$\{searchParams\.toString\(\)\}`} replace \/>/);
 });
+
+test("Forgot password link is disabled while sign-in is in progress and keeps the email state", () => {
+  const login = read("pages/LoginPage.jsx");
+  const link = login.match(/<Link\s+className="login-forgot-button"[\s\S]*?>\s*Forgot password\?/)?.[0] || "";
+  assert.ok(link, "Forgot password link not found");
+  assert.match(link, /aria-disabled=\{loading\}/);
+  assert.match(link, /tabIndex=\{loading \? -1 : undefined\}/);
+  assert.match(link, /onClick=\{\(event\) => \{\s*if \(loading\) event\.preventDefault\(\);\s*\}\}/);
+  assert.match(link, /state=\{\{ email: email\.trim\(\) \}\}/);
+  const css = readFileSync(new URL("../src/styles/login.css", import.meta.url), "utf8");
+  assert.match(css, /\.login-forgot-button\[aria-disabled="true"\]\s*\{[^}]*pointer-events:\s*none;[^}]*opacity:/);
+});

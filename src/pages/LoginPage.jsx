@@ -321,6 +321,11 @@ export default function LoginPage() {
                   className="login-forgot-button"
                   to="/forgot-password"
                   state={{ email: email.trim() }}
+                  aria-disabled={loading}
+                  tabIndex={loading ? -1 : undefined}
+                  onClick={(event) => {
+                    if (loading) event.preventDefault();
+                  }}
                 >
                   Forgot password?
                 </Link>
