@@ -2,12 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { FiFileText, FiMapPin, FiPlus, FiTrash2, FiUploadCloud } from "react-icons/fi";
 import ModalDialog from "./ModalDialog";
 import LoadingIndicator from "./LoadingIndicator";
+import HistoricalSurvivalMonitoringSection from "./HistoricalSurvivalMonitoringSection";
 import { historicalApi } from "../services/historicalPlantingRecordsApi";
 import { UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure } from "../utils/requestTimeout";
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import {
   DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow, treeNameChoices,
-  DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, siteLocation, totalTreesPlanted, validateHistoricalForm,
+  DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, monitoringReference, siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../utils/historicalPlantingRecord";
 
 import "../styles/official-planting.css";
@@ -86,7 +87,7 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
 
   const changed = () => { submissionKey.current = crypto.randomUUID(); setDuplicates(null); };
   const clear = (...keys) => setErrors(current => { const next = { ...current }; keys.forEach(key => delete next[key]); return next; });
-  function update(field, value) { setForm(current => ({ ...current, [field]: value })); clear(field, ...(field === "plantingPurpose" ? ["plantingPurposeDetail"] : [])); changed(); }
+  function update(field, value) { setForm(current => ({ ...current, [field]: value })); clear(field, ...(field === "plantingPurpose" ? ["plantingPurposeDetail"] : field === "previousMonitoringStatus" ? ["previousMonitoringNotes"] : [])); changed(); }
   function updateRow(list, index, field, value, errorKey) {
     setForm(current => ({ ...current, [list]: current[list].map((row, i) => i === index ? { ...row, [field]: value } : row) }));
     clear(errorKey, list); changed();
@@ -246,6 +247,11 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
             </div>
             <div className="pr-field"><label htmlFor="hpr-remarks">Remarks</label>
               <textarea id="hpr-remarks" rows={3} value={form.remarks} maxLength={HISTORICAL_LIMITS.remarks} placeholder="Notes about the planting activity or the records used" onChange={event => update("remarks", event.target.value)} {...aria("remarks")} />{feedback("remarks")}</div>
+          </fieldset>
+
+          <fieldset disabled={locked}>
+            <HistoricalSurvivalMonitoringSection form={form} reference={monitoringReference(form, { sites, files, record: saved || editing })}
+              editing={editing} update={update} aria={aria} feedback={feedback} />
           </fieldset>
 
           {editing && <fieldset disabled={locked}><div className="pr-field"><label htmlFor="hpr-edit-reason">Reason for Change *</label>

@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FiDownload, FiEye, FiFileText, FiImage, FiUploadCloud } from "react-icons/fi";
 import ModalDialog from "./ModalDialog";
 import { fetchHistoricalDocument, historicalApi } from "../services/historicalPlantingRecordsApi";
-import { historicalMonitoringStatus } from "../utils/historicalMonitoring";
+import HistoricalMonitoringSummary from "./HistoricalMonitoringSummary";
 import { UPLOAD_TIMEOUT_MS } from "../utils/requestTimeout";
 import {
-  DOCUMENT_ACCEPT, HISTORICAL_STATUS, REFERENCE_TYPE_LABELS, documentListError, formatDisplayDate, formatDisplayDateTime,
+  DOCUMENT_ACCEPT, HISTORICAL_STATUS, PREVIOUS_MONITORING, REFERENCE_TYPE_LABELS, documentListError, formatDisplayDate, formatDisplayDateTime, previousMonitoringLabel,
 } from "../utils/historicalPlantingRecord";
 import "../styles/official-planting.css";
 import "../styles/historical-planting-records.css";
@@ -71,28 +71,8 @@ function AddFiles({ record, onUploaded }) {
 
 const FIELD_LABELS = { plantingEventName: "Event name", originalPlantingDate: "Planting date", plantingPurpose: "Purpose", plantingPurposeDetail: "Purpose details",
   plantingSite: "Planting site", barangay: "Barangay", coordinates: "Coordinates", organizer: "Organizer", treesPlanted: "Trees planted",
-  totalTreesPlanted: "Total trees", sourceOfInformation: "Source of information", seedlingSource: "Seedling source", existingReferences: "References", remarks: "Remarks", recordStatus: "Status" };
-// The linked Monitoring Lifecycle (Tree Survival Monitoring stays a separate process).
-function MonitoringLink({ record }) {
-  const [lifecycle, setLifecycle] = useState(null), [error, setError] = useState("");
-  useEffect(() => {
-    if (!record.monitoringLifecycleId) return undefined;
-    let active = true;
-    historicalApi(`/monitoring/${encodeURIComponent(record.monitoringLifecycleId)}`)
-      .then(data => { if (active) setLifecycle(data); })
-      .catch(() => { if (active) setError("Monitoring status is unavailable right now."); });
-    return () => { active = false; };
-  }, [record.monitoringLifecycleId]);
-  if (!record.monitoringLifecycleId) return <p className="pr-helper-text">{record.recordStatus === HISTORICAL_STATUS.RECORDED
-    ? "No monitoring lifecycle is linked yet. It is registered when the record is next saved." : "Archived records are not monitored."}</p>;
-  return <dl className="hpr-details-grid">
-    <Field label="Monitoring ID">{record.monitoringNumber || record.monitoringLifecycleId}</Field>
-    <Field label="Monitoring Status">{lifecycle ? historicalMonitoringStatus(lifecycle) : error || "Loading…"}</Field>
-    {lifecycle && <Field label="Monitoring Period">{lifecycle.startMonitoringDate ? `${formatDisplayDate(lifecycle.startMonitoringDate)} to ${formatDisplayDate(lifecycle.monitoringEndDate)}` : ""}</Field>}
-    {lifecycle && <Field label="Latest Approved Condition">{historicalMonitoringStatus(lifecycle) === "Monitored" ? lifecycle.condition : "Not Yet Monitored"}</Field>}
-  </dl>;
-}
-
+  totalTreesPlanted: "Total trees", sourceOfInformation: "Source of information", seedlingSource: "Seedling source", existingReferences: "References", remarks: "Remarks", recordStatus: "Status",
+  previousMonitoringStatus: "Previous monitoring", previousMonitoringNotes: "Previous monitoring notes" };
 const Field = ({ label, children }) => <div className="hpr-detail"><dt>{label}</dt><dd>{children === null || children === undefined || children === "" ? "—" : children}</dd></div>;
 
 export default function HistoricalPlantingRecordDetails({ record: initial, canManage, onClose, onChanged }) {
@@ -139,7 +119,11 @@ export default function HistoricalPlantingRecordDetails({ record: initial, canMa
       {canManage && record.recordStatus === HISTORICAL_STATUS.RECORDED && <AddFiles record={record} onUploaded={next => { setRecord(next); onChanged?.(next); }} />}
 
       <h3 className="hpr-details-title">Tree Survival Monitoring</h3>
-      <MonitoringLink record={record} />
+      <dl className="hpr-details-grid">
+        <Field label="Previous Monitoring">{previousMonitoringLabel(record.previousMonitoringStatus)}</Field>
+        {record.previousMonitoringStatus === PREVIOUS_MONITORING.OUTSIDE_SYSTEM && <Field label="Previous Monitoring Notes">{record.previousMonitoringNotes}</Field>}
+      </dl>
+      <HistoricalMonitoringSummary record={record} />
       <p className="pr-helper-text">Field assessments are submitted by MENRO Staff from Survival Monitoring and count only after Admin approval.</p>
 
       <h3 className="hpr-details-title">Record History</h3>

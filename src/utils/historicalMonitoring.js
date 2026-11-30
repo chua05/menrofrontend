@@ -41,3 +41,20 @@ export const coverageLabel = (checked, quantity) => {
   if (!Number.isFinite(total) || total <= 0 || !quantity) return "";
   return total === quantity ? "Full count of the planting" : `Partial check: ${total} of ${quantity} trees`;
 };
+
+// Survival policy of the backend (monitoring.service calculateSurvivalRate): damaged-but-living trees survive.
+export function survivalRate(healthy, damaged, total) {
+  const monitored = Number(total);
+  if (!Number.isFinite(monitored) || monitored <= 0) return null;
+  return Number((((Number(healthy) + Number(damaged)) / monitored) * 100).toFixed(2));
+}
+
+// The latest Admin-approved official assessment (the only results that count); pending, reviewed, returned and
+// rejected assessments are never shown as results.
+export function latestApprovedAssessment(lifecycle) {
+  const approved = (lifecycle?.history || []).filter(entry => Number(entry?.workflowVersion) >= 2 && (entry.observationType || "official") === "official" &&
+    entry.reviewStatus === "Approved" && entry.adminDecision === "Approve")
+    .sort((a, b) => String(a.monitoredDate || "").localeCompare(String(b.monitoredDate || "")));
+  const latest = approved.at(-1);
+  return latest ? { ...latest, survivalRate: survivalRate(latest.healthyCount, latest.damagedCount, latest.totalMonitored) } : null;
+}
