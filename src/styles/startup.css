@@ -7,3 +7,4 @@
 .startup-reload-hint { visibility: hidden; animation: menro-startup-reveal 0s linear 10s forwards; }
 @keyframes menro-startup-reveal { to { visibility: visible; } }
 @media (max-width: 600px) { .startup-panel { margin: 48px 16px; padding: 24px; } }
+.menro-loading-screen .startup-panel { margin: 0; }

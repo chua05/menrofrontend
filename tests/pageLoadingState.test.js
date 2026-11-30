@@ -15,7 +15,7 @@ test("shared page loading state is the green spinner, centred without overflowin
   assert.match(indicator, /className="menro-visually-hidden">\{message\}/);
   // Default size only: an area's own height and padding win, so it keeps the size it had while loading.
   const page = styles.match(/:where\(\.menro-loading-page\)\s*\{([^}]*)\}/)[1];
-  assert.match(page, /min-height:\s*420px/);
+  assert.match(page, /min-height:\s*max\(420px,/);
   assert.match(page, /padding:\s*24px/);
   assert.match(styles, /place-items:\s*center/);
   assert.match(styles, /max-width:\s*100%/);

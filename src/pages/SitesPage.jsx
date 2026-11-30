@@ -1336,7 +1336,7 @@ export default function SitesPage() {
       : 0;
 
   return (
-    <div className="planting-sites-page" style={{ position: "relative" }}>
+    <div className="planting-sites-page" style={{ position: "relative", isolation: "isolate" }}>
       {(loading || loadError) && (
         <div role={loadError ? "alert" : undefined} style={{ position: "absolute", inset: 0, zIndex: 1000, minHeight: "420px", display: "grid", placeContent: "center", justifyItems: "center", gap: "14px", background: "#f8faf9", color: "#526159", fontSize: "13px", fontWeight: 600 }}>
           {loadError ? <span>{loadError}</span> : <LoadingIndicator message="Loading registered planting sites..." />}

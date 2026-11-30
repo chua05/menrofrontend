@@ -14,13 +14,24 @@
 
 /* Default sizes only (zero specificity): an area's own height and padding win, so it keeps the size it had. */
 :where(.menro-loading-page) {
-  min-height: 420px;
+  /* Fills the visible main content area (viewport minus topbar and page padding) so the spinner is centred in it. */
+  min-height: max(420px, calc(100dvh - var(--topbar-height, 72px) - 84px));
   padding: 24px;
 }
 
 :where(.menro-loading-section) {
   min-height: 72px;
   padding: 12px;
+}
+
+/* Before the dashboard shell exists (sign-in check): centred in the viewport, in normal flow. */
+.menro-loading-screen {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
+  padding: 16px;
 }
 
 .menro-loading.menro-loading.menro-loading-inline {
