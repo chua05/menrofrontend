@@ -7,7 +7,7 @@ import { historicalApi } from "../services/historicalPlantingRecordsApi";
 import { UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure } from "../utils/requestTimeout";
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import {
-  DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow, treeNameChoices,
+  DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow, selectedTreeChoice, treeNameChoices,
   DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, monitoringReference, siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../utils/historicalPlantingRecord";
 
@@ -63,19 +63,21 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      historicalApi("/sites"),
-      historicalApi("/historical-planting-records/options").catch(() => null),
-    ]).then(([siteRows, options]) => {
+    // Sites and options load independently: a sites failure shows the form error, while an options failure
+    // (or a malformed species list) shows the species load error with Retry.
+    const loadSites = historicalApi("/sites").then(siteRows => {
       if (!active) return;
       const list = Array.isArray(siteRows) ? siteRows : Array.isArray(siteRows?.sites) ? siteRows.sites : [];
       setSites(list.filter(site => String(site.status || "active").toLowerCase() !== "archived")
         .sort((a, b) => String(a.siteName || "").localeCompare(String(b.siteName || ""))));
+    }).catch(failure => { if (active) setError(failure.message || "Planting sites could not be loaded. Please retry."); });
+    const loadOptions = historicalApi("/historical-planting-records/options").catch(() => null).then(options => {
+      if (!active) return;
       if (Array.isArray(options?.purposes) && options.purposes.length) setPurposes(options.purposes);
       if (Array.isArray(options?.speciesCatalog)) { setSpecies(options.speciesCatalog.map(row => row.treeName).filter(Boolean)); setSpeciesFailed(false); }
       else setSpeciesFailed(true);
-    }).catch(failure => { if (active) setError(failure.message || "Planting sites could not be loaded. Please retry."); })
-      .finally(() => { if (active) setLoading(false); });
+    });
+    Promise.all([loadSites, loadOptions]).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [speciesReload]);
 
@@ -198,16 +200,16 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
               {speciesFailed && <p role="alert" className="pr-field-error">Seedling inventory species could not be loaded. {preservedSpecies.length ? "Saved trees remain available. " : ""}<button type="button" className="pr-secondary-button" onClick={() => { setLoading(true); setSpeciesReload(count => count + 1); }}>Retry</button></p>}
               {!speciesFailed && species && !species.length && !loading && <p className="pr-helper-text">No tree species are in the seedling inventory yet. Add the species to Seedling Inventory first.</p>}
               <div className="hpr-tree-rows">
-                {form.treesPlanted.map((row, index) => <div className="hpr-tree-row" key={row.key}>
+                {form.treesPlanted.map((row, index) => { const choices = treeNameChoices(species || [], form.treesPlanted, index, preservedSpecies); return <div className="hpr-tree-row" key={row.key}>
                   <div className="pr-field"><label htmlFor={`hpr-tree-${index}`}>Tree Name *</label>
-                    <select id={`hpr-tree-${index}`} value={row.treeName} onChange={event => updateRow("treesPlanted", index, "treeName", event.target.value, `treesPlanted.${index}.treeName`)} {...aria(`treesPlanted.${index}.treeName`)}>
+                    <select id={`hpr-tree-${index}`} value={selectedTreeChoice(row.treeName, choices)} onChange={event => updateRow("treesPlanted", index, "treeName", event.target.value, `treesPlanted.${index}.treeName`)} {...aria(`treesPlanted.${index}.treeName`)}>
                       <option value="">Select a tree</option>
-                      {treeNameChoices(species || [], form.treesPlanted, index, preservedSpecies).map(name => <option key={name} value={name}>{name}</option>)}
+                      {choices.map(name => <option key={name} value={name}>{name}</option>)}
                     </select>{feedback(`treesPlanted.${index}.treeName`)}</div>
                   <div className="pr-field"><label htmlFor={`hpr-qty-${index}`}>Quantity Planted *</label>
                     <input id={`hpr-qty-${index}`} type="number" inputMode="numeric" min="1" step="1" value={row.quantity} onChange={event => updateRow("treesPlanted", index, "quantity", event.target.value, `treesPlanted.${index}.quantity`)} {...aria(`treesPlanted.${index}.quantity`)} />{feedback(`treesPlanted.${index}.quantity`)}</div>
                   <button type="button" className="hpr-icon-button hpr-row-remove" disabled={form.treesPlanted.length === 1} aria-label={`Remove tree entry ${index + 1}`} onClick={() => removeRow("treesPlanted", index)}><FiTrash2 size={15} /></button>
-                </div>)}
+                </div>; })}
               </div>
               {feedback("treesPlanted")}
               <div className="hpr-tree-footer">

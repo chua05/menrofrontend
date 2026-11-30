@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canCreateHistoricalRecords, treeNameChoices, canViewHistoricalRecords, documentListError, historicalRecordBody, initialHistoricalForm,
+  canCreateHistoricalRecords, treeNameChoices, selectedTreeChoice, canViewHistoricalRecords, documentListError, historicalRecordBody, initialHistoricalForm,
   siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../src/utils/historicalPlantingRecord.js";
 
@@ -123,4 +123,13 @@ test("tree dropdown choices dedupe, hide species already used in other rows, and
   assert.deepEqual(treeNameChoices(["Narra", "Pili"], [{ treeName: "Narra" }, { treeName: "pili" }], 0, []), ["Narra"]);
   assert.deepEqual(treeNameChoices(["Narra", "Pili"], rows, 0, []), ["Narra", "Pili"]);
   assert.deepEqual(treeNameChoices([], [{ treeName: "" }], 0, []), []);
+});
+
+test("a stored tree name that differs only by case or spacing selects the canonical inventory option", () => {
+  const choices = treeNameChoices(["Narra", "Pili"], [{ treeName: "narra" }], 0, ["narra"]);
+  assert.deepEqual(choices, ["Narra", "Pili"]);
+  assert.equal(selectedTreeChoice("narra", choices), "Narra");
+  assert.equal(selectedTreeChoice("  NARRA ", choices), "Narra");
+  assert.equal(selectedTreeChoice("Mahogany", choices), "Mahogany");
+  assert.equal(selectedTreeChoice("", choices), "");
 });
