@@ -142,6 +142,6 @@ test("every chip tone class the dialog can render is styled", async () => {
   const tones = new Set(KNOWN_TYPES.map((type) => getNotificationVisual(type).tone));
   tones.add(getNotificationVisual("unknown").tone);
   for (const tone of tones) {
-    assert.match(css, new RegExp(`\.notification-chip\.tone-${tone} \{[^}]*background:[^}]*color:`), tone);
+    assert.match(css, new RegExp(String.raw`\.notification-chip\.tone-${tone} \{[^}]*background:[^}]*color:`), tone);
   }
 });
