@@ -213,3 +213,46 @@ test("reviewer checklist lists every placeholder used in the documents", () => {
     assert.ok(checklist.includes(placeholder), `checklist is missing ${placeholder}`);
   }
 });
+
+const withoutPlaceholders = (text) => text.replace(new RegExp(LEGAL_PLACEHOLDER_PATTERN.source, "g"), "");
+const sectionText = (document, pattern) =>
+  legalDocumentText({ sections: [document.sections.find((section) => pattern.test(section.heading))] });
+
+test("lawful basis is left entirely to MENRO confirmation, not asserted as fact", () => {
+  const purposes = sectionText(PRIVACY_POLICY, /purposes of data collection/i);
+  const lawful = purposes.split("\n").find((line) => /lawful basis/i.test(line));
+  assert.ok(lawful, "lawful basis line present");
+  assert.match(lawful, LEGAL_PLACEHOLDER_PATTERN);
+  const asserted = withoutPlaceholders(lawful);
+  assert.doesNotMatch(asserted, /consent|Section 1[23]|public authority|based on/i);
+  assert.doesNotMatch(withoutPlaceholders(legalDocumentText(PRIVACY_POLICY)), /public authority|processing is based on/i);
+});
+
+test("rectification names exactly the profile fields users can edit in the System", () => {
+  const rights = sectionText(PRIVACY_POLICY, /data subject rights/i);
+  assert.match(rights, /full name, contact number, sector, barangay or sector details, and profile photo/);
+  const profilePage = read("src/pages/ProfilePage.jsx");
+  assert.match(profilePage, /\/auth\/profile`, {\s*method: "PUT"/);
+  for (const field of ["fullName", "contactNumber", "userType", "userTypeDetail", "barangay", "photoURL"]) {
+    assert.match(profilePage, new RegExp(`${field}: `));
+  }
+  assert.doesNotMatch(profilePage, /JSON\.stringify\({[^}]*\b(email|username):/);
+});
+
+test("retention section makes no unimplemented anonymization claim", () => {
+  const retention = sectionText(PRIVACY_POLICY, /retention/i);
+  assert.doesNotMatch(withoutPlaceholders(retention), /anonymi[sz]|restricted form/i);
+});
+
+test("profile photo stored on the account record is disclosed", () => {
+  const account = sectionText(PRIVACY_POLICY, /account and authentication/i);
+  assert.match(account, /profile photo/i);
+});
+
+test("checklist flags Terms prohibited-activity statements that the code does not enforce", () => {
+  const checklist = read("docs/terms-privacy-review-checklist.md");
+  assert.match(checklist, /## Terms §10 prohibited-activity statements not enforced by the System/);
+  for (const pattern of [/one account per person/i, /malware/i, /another person's account or identification/i, /invitation links/i]) {
+    assert.match(checklist, pattern);
+  }
+});

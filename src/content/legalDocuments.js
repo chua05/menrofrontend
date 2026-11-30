@@ -29,7 +29,9 @@ const RETENTION_PERIOD =
 const DELETION_PROCEDURE =
   "[For MENRO confirmation: procedure and turnaround time for handling requests for access, correction, erasure, or blocking]";
 const LAWFUL_BASIS =
-  "[For MENRO confirmation: lawful basis relied on for each processing purpose, including the ordinance or mandate that authorizes the reforestation program]";
+  "[For MENRO confirmation: lawful basis relied on for each processing purpose. Draft options for review: consent given at registration; the criteria in Section 12 (personal information) of the Data Privacy Act; the criteria in Section 13 (sensitive personal information, such as government-issued ID numbers); and the ordinance or mandate that authorizes the reforestation program]";
+const PROGRAM_RECORDS_AFTER_DELETION =
+  "[For MENRO confirmation: whether planting and monitoring records that form part of official program records are kept, anonymized, or restricted after a deletion or blocking request]";
 const ELIGIBILITY_RULE =
   "[For MENRO confirmation: minimum age or guardian consent requirement for users who are minors, such as students]";
 const SECURITY_MEASURES =
@@ -267,7 +269,7 @@ export const PRIVACY_POLICY = Object.freeze({
           type: "list",
           items: [
             { term: "Sign-in", text: "accounts are managed by Google Firebase Authentication. Passwords are handled by Firebase Authentication and are not stored in the System's database. If you continue with Google, the System receives your name, email address, and profile photo link from Google; it never receives your Google password." },
-            { term: "Account record", text: "your role (Participant, Staff, or Administrator), account status (active or inactive), email verification status, and the dates your account was created, updated, and last signed in." },
+            { term: "Account record", text: "your role (Participant, Staff, or Administrator), account status (active or inactive), email verification status, the profile photo you upload on your Profile page (stored with your account record), and the dates your account was created, updated, and last signed in." },
             { term: "Emails", text: `the System sends email verification and welcome messages to your email address through an email delivery service. ${EMAIL_PROVIDER}` },
             { term: "Your browser", text: "after sign-in, your session token and profile are kept in your browser's local storage and removed when you sign out; display settings are also kept in your browser. Event guest sessions are kept in browser session storage." },
             { term: "Security records", text: "requests to the server are rate-limited using your network address, and changes to user roles and account status are logged with the Administrator who made them." },
@@ -336,7 +338,7 @@ export const PRIVACY_POLICY = Object.freeze({
             "detect and prevent misuse, duplicate submissions, and unauthorized access.",
           ],
         },
-        { type: "paragraph", text: `Lawful basis: processing is based on your consent given at registration and, where applicable, on the criteria in Section 12 (personal information) and Section 13 (sensitive personal information, such as government-issued identification numbers) of the Data Privacy Act, including processing needed for the functions of a public authority. ${LAWFUL_BASIS}` },
+        { type: "paragraph", text: `Lawful basis: ${LAWFUL_BASIS}` },
         { type: "paragraph", text: "Personal data is not sold and is not used for purposes unrelated to the reforestation program." },
       ],
     },
@@ -381,7 +383,7 @@ export const PRIVACY_POLICY = Object.freeze({
       blocks: [
         { type: "paragraph", text: "Personal data is kept only for as long as needed for the purposes in this Policy and for MENRO's public records obligations." },
         { type: "list", items: [RETENTION_PERIOD, DELETION_PROCEDURE] },
-        { type: "paragraph", text: "The System does not provide self-service account deletion. An Administrator can set an account to inactive, which stops it from being used. Requests to delete or block personal data are handled by MENRO; planting and monitoring records that form part of official program records may need to be kept in anonymized or restricted form." },
+        { type: "paragraph", text: `The System does not provide self-service account deletion. An Administrator can set an account to inactive, which stops it from being used. Requests to delete or block personal data are handled by MENRO. ${PROGRAM_RECORDS_AFTER_DELETION}` },
       ],
     },
     {
@@ -397,7 +399,7 @@ export const PRIVACY_POLICY = Object.freeze({
             { term: "Right to object", text: "to processing, including processing based on consent, subject to legal and program obligations;" },
             { term: "Right to erasure or blocking", text: "of personal data that is incomplete, outdated, false, unlawfully obtained, or no longer necessary;" },
             { term: "Right to damages", text: "for damage sustained from inaccurate, incomplete, outdated, false, unlawfully obtained, or unauthorized use of personal data;" },
-            { term: "Right to rectification", text: "of inaccurate or incomplete personal data; you can update parts of your profile in the System and ask MENRO to correct other records;" },
+            { term: "Right to rectification", text: "of inaccurate or incomplete personal data; on your Profile page you can edit your full name, contact number, sector, barangay or sector details, and profile photo; your email address, username, and other records can be corrected only by request to MENRO;" },
             { term: "Right to data portability", text: "to obtain a copy of your personal data in an electronic, commonly used format; and" },
             { term: "Right to file a complaint", text: "with the National Privacy Commission if you believe your personal data has been mishandled." },
           ],
