@@ -11,7 +11,7 @@ const existing = () => ({
   supportingDocuments: [{ documentId: "6c1a7a2e-3f0b-4b7e-9d3f-2b4a5c6d7e8f", originalName: "planting-1999.png", contentType: "image/png", sizeBytes: PNG.length, uploadedAt: "2026-11-20T02:01:00.000Z" }],
 });
 
-async function fixture(page, { records = [existing()] } = {}) {
+async function fixture(page, { records = [existing()], optionsFail = 0, sitesFail = 0 } = {}) {
   const calls = [];
   await page.route("**/*", async route => {
     const req = route.request(), url = new URL(req.url());
@@ -46,9 +46,17 @@ async function fixture(page, { records = [existing()] } = {}) {
         return ok(record);
       }
     }
+    if (key === "GET /api/historical-planting-records/options" && optionsFail > 0) {
+      optionsFail -= 1;
+      return route.fulfill({ status: 500, json: { success: false, message: "Options unavailable" } });
+    }
+    if (url.pathname === "/api/sites" && sitesFail > 0) {
+      sitesFail -= 1;
+      return route.fulfill({ status: 500, json: { success: false, message: "Planting sites could not be loaded. Please retry." } });
+    }
     let data;
     if (key === "GET /api/historical-planting-records") data = { records, nextCursor: null };
-    else if (key === "GET /api/historical-planting-records/options") data = { purposes: ["Reforestation / Mangrove / Riverbank / Slope", "Other"], speciesCatalog: [{ treeName: "Narra" }] };
+    else if (key === "GET /api/historical-planting-records/options") data = { purposes: ["Reforestation / Mangrove / Riverbank / Slope", "Other"], speciesCatalog: [{ treeName: "Bakawan" }, { treeName: "Narra" }] };
     else if (url.pathname === "/api/sites") data = [site];
     else if (url.pathname === "/api/notifications/unread-count") data = { unreadCount: 0 };
     else if (url.pathname === "/api/notifications") data = { notifications: [], unreadCount: 0, hasMore: false, nextCursor: null };
@@ -64,7 +72,7 @@ async function fillRequired(dialog, { name = "2019 Coastal Mangrove Planting", d
   await dialog.getByLabel("Original Planting Date *").fill(date);
   await dialog.getByLabel("Planting Purpose *").selectOption("Reforestation / Mangrove / Riverbank / Slope");
   await dialog.getByLabel("Planting Site *").selectOption("site-1");
-  await dialog.getByLabel("Tree Name *").fill("Narra");
+  await dialog.getByLabel("Tree Name *").selectOption("Narra");
   await dialog.getByLabel("Quantity Planted *").fill("30");
   await dialog.getByLabel("Source of Information *").fill("MENRO 2019 accomplishment report");
 }
@@ -82,7 +90,7 @@ test("Admin form validates, derives site location, totals trees and saves a Reco
   await expect(dialog.getByLabel("Barangay")).toHaveValue("Zone 1 (Poblacion)");
   await expect(dialog.getByLabel("Coordinates")).toHaveValue("12.670000, 123.870000");
   await dialog.getByRole("button", { name: "Add Tree" }).click();
-  await dialog.locator("#hpr-tree-1").fill("Bakawan");
+  await dialog.locator("#hpr-tree-1").selectOption("Bakawan");
   await dialog.locator("#hpr-qty-1").fill("20");
   await expect(dialog.locator(".hpr-total")).toContainText("50");
   await page.screenshot({ path: test.info().outputPath("admin-form.png"), fullPage: true });
@@ -204,4 +212,38 @@ test("the table and form are usable at phone width", async ({ page }) => {
   await expect(dialog.getByLabel("Planting Event Name *")).toBeVisible();
   const overflow = await page.evaluate(() => [...document.querySelectorAll(".hpr-dialog *")].some(el => el.getBoundingClientRect().right > window.innerWidth + 1));
   expect(overflow).toBe(false);
+});
+
+test("editing a record whose stored tree name differs only by case shows the inventory option selected", async ({ page }) => {
+  const record = existing();
+  record.treesPlanted = [{ treeName: "narra", quantity: 40 }];
+  await fixture(page, { records: [record] });
+  await page.goto("/admin/planting-reports?role=admin&view=historical");
+  await page.getByRole("button", { name: "Edit HPR-2026-001" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit Historical Record HPR-2026-001" });
+  await expect(dialog.getByLabel("Tree Name *")).toHaveValue("Narra");
+});
+
+test("an options failure shows the species load error with Retry, and sites still load", async ({ page }) => {
+  const api = await fixture(page, { records: [], optionsFail: 1 });
+  await page.goto("/admin/planting-reports?role=admin&view=historical");
+  await page.getByRole("button", { name: "Add Historical Record" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Historical Planting Record" });
+  await expect(dialog.getByText("Seedling inventory species could not be loaded.")).toBeVisible();
+  await expect(dialog.getByText("Planting sites could not be loaded")).toHaveCount(0);
+  await expect(dialog.getByLabel("Planting Site *").locator("option[value=site-1]")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(dialog.getByText("Seedling inventory species could not be loaded.")).toHaveCount(0);
+  await dialog.getByLabel("Tree Name *").selectOption("Narra");
+  expect(api.calls.filter(call => call.key === "GET /api/historical-planting-records/options")).toHaveLength(2);
+});
+
+test("a sites failure still loads species and keeps the sites error", async ({ page }) => {
+  await fixture(page, { records: [], sitesFail: 99 });
+  await page.goto("/admin/planting-reports?role=admin&view=historical");
+  await page.getByRole("button", { name: "Add Historical Record" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Historical Planting Record" });
+  await expect(dialog.getByText("Historical planting records are temporarily unavailable.")).toBeVisible();
+  await expect(dialog.getByText("Seedling inventory species could not be loaded.")).toHaveCount(0);
+  await dialog.getByLabel("Tree Name *").selectOption("Narra");
 });

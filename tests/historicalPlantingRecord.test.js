@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canCreateHistoricalRecords, canViewHistoricalRecords, documentListError, historicalRecordBody, initialHistoricalForm,
+  canCreateHistoricalRecords, treeNameChoices, selectedTreeChoice, canViewHistoricalRecords, documentListError, historicalRecordBody, initialHistoricalForm,
   siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../src/utils/historicalPlantingRecord.js";
 
@@ -99,4 +99,37 @@ test("edit form starts from the saved record; only Admin manages", () => {
   assert.equal(form.siteId, "site-1"); assert.equal(form.treesPlanted[0].quantity, "20");
   assert.deepEqual(form.existingReferences.map(row => [row.type, row.reference]), [["request", "REQ-2025-004"]]);
   assert.deepEqual(["admin", "staff"].map(canManageHistoricalRecords), [true, false]);
+});
+
+const inventory = ["Narra", "Bakawan", "Pili"];
+test("tree names must come from inventory when the inventory list is loaded", () => {
+  assert.deepEqual(validateHistoricalForm(valid(), { sites, now, speciesOptions: inventory }), {});
+  const errors = validateHistoricalForm(valid({ treesPlanted: [{ key: "a", treeName: "Mahogany", quantity: "3" }] }), { sites, now, speciesOptions: inventory });
+  assert.deepEqual(Object.keys(errors), ["treesPlanted.0.treeName"]);
+  // Case-insensitive match; empty inventory rejects everything new
+  assert.deepEqual(validateHistoricalForm(valid({ treesPlanted: [{ key: "a", treeName: "narra", quantity: "3" }] }), { sites, now, speciesOptions: inventory }), {});
+  assert.ok(validateHistoricalForm(valid(), { sites, now, speciesOptions: [] })["treesPlanted.0.treeName"]);
+});
+
+test("stored species not in inventory stay valid for the record being edited only", () => {
+  const form = valid({ treesPlanted: [{ key: "a", treeName: "Mahogany", quantity: "3" }] });
+  assert.deepEqual(validateHistoricalForm(form, { sites, now, speciesOptions: inventory, preservedSpecies: ["Mahogany"] }), {});
+  assert.ok(validateHistoricalForm(form, { sites, now, speciesOptions: inventory })["treesPlanted.0.treeName"]);
+});
+
+test("tree dropdown choices dedupe, hide species already used in other rows, and keep the preserved/selected value", () => {
+  const rows = [{ treeName: "Narra" }, { treeName: "" }, { treeName: "" }];
+  assert.deepEqual(treeNameChoices(["Narra", "narra", "Pili", "Bakawan"], rows, 1, ["Mahogany"]), ["Pili", "Bakawan", "Mahogany"]);
+  assert.deepEqual(treeNameChoices(["Narra", "Pili"], [{ treeName: "Narra" }, { treeName: "pili" }], 0, []), ["Narra"]);
+  assert.deepEqual(treeNameChoices(["Narra", "Pili"], rows, 0, []), ["Narra", "Pili"]);
+  assert.deepEqual(treeNameChoices([], [{ treeName: "" }], 0, []), []);
+});
+
+test("a stored tree name that differs only by case or spacing selects the canonical inventory option", () => {
+  const choices = treeNameChoices(["Narra", "Pili"], [{ treeName: "narra" }], 0, ["narra"]);
+  assert.deepEqual(choices, ["Narra", "Pili"]);
+  assert.equal(selectedTreeChoice("narra", choices), "Narra");
+  assert.equal(selectedTreeChoice("  NARRA ", choices), "Narra");
+  assert.equal(selectedTreeChoice("Mahogany", choices), "Mahogany");
+  assert.equal(selectedTreeChoice("", choices), "");
 });

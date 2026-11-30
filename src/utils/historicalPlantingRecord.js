@@ -82,7 +82,32 @@ function textError(value, { required, max, label }) {
 }
 
 // Keys match the backend fieldErrors so server and client messages land on the same fields.
-export function validateHistoricalForm(form, { sites = [], files = [], now = new Date() } = {}) {
+const nameKey = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+
+// Tree Name choices for one row: inventory species (each once) not already used by another row, plus the stored
+// species of the record being edited when inventory no longer lists it.
+export function treeNameChoices(speciesOptions = [], rows = [], index = 0, preservedSpecies = []) {
+  const usedElsewhere = new Set(rows.filter((_, i) => i !== index).map(row => nameKey(row.treeName)).filter(Boolean));
+  const seen = new Set(), choices = [];
+  for (const name of [...speciesOptions, ...preservedSpecies]) {
+    const key = nameKey(name);
+    if (!key || seen.has(key) || usedElsewhere.has(key)) continue;
+    seen.add(key); choices.push(String(name).trim().replace(/\s+/g, " "));
+  }
+  return choices;
+}
+
+// The option a row's <select> shows: the choice matching the stored name ignoring case and spacing (so a stored
+// "narra" selects the inventory "Narra"), otherwise the stored value itself.
+export function selectedTreeChoice(value, choices = []) {
+  const key = nameKey(value);
+  if (!key) return "";
+  return choices.find(choice => nameKey(choice) === key) ?? value;
+}
+
+// speciesOptions: inventory species names once loaded (null while unavailable, so the server decides).
+// preservedSpecies: names already stored on the record being edited.
+export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [] } = {}) {
   const errors = {};
   const add = (key, message) => { if (message) errors[key] = message; };
   add("plantingEventName", textError(form.plantingEventName, { required: true, max: HISTORICAL_LIMITS.eventName, label: "Planting event name" }));
@@ -104,9 +129,11 @@ export function validateHistoricalForm(form, { sites = [], files = [], now = new
   if (!rows.length) add("treesPlanted", "Add at least one tree planted.");
   if (rows.length > HISTORICAL_LIMITS.trees) add("treesPlanted", `Add at most ${HISTORICAL_LIMITS.trees} tree entries.`);
   const seen = new Set();
+  const allowedNames = Array.isArray(speciesOptions) ? new Set([...speciesOptions, ...preservedSpecies].map(nameKey)) : null;
   rows.forEach((row, index) => {
     const name = String(row.treeName || "").trim().replace(/\s+/g, " ");
-    if (!name) add(`treesPlanted.${index}.treeName`, "Enter the tree name.");
+    if (!name) add(`treesPlanted.${index}.treeName`, "Select the tree name.");
+    else if (allowedNames && !allowedNames.has(nameKey(name))) add(`treesPlanted.${index}.treeName`, "Select a tree from the seedling inventory.");
     else if (name.length > HISTORICAL_LIMITS.treeName) add(`treesPlanted.${index}.treeName`, `Use at most ${HISTORICAL_LIMITS.treeName} characters.`);
     else if (seen.has(name.toLowerCase())) add(`treesPlanted.${index}.treeName`, "This tree is already listed.");
     seen.add(name.toLowerCase());
