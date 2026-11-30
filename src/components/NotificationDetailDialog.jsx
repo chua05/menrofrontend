@@ -1,5 +1,5 @@
 import {
-  Activity, Bell, CalendarDays, CheckCircle2, ClipboardList, Copy, FileText,
+  Activity, Bell, CalendarDays, ClipboardList, Copy, FileText,
   Package, Sprout, Truck, X,
 } from "lucide-react";
 import ModalDialog from "./ModalDialog";
@@ -48,13 +48,12 @@ export default function NotificationDetailDialog({
             </div>
           </div>
 
-          <div className="notification-detail-chips">
-            <span className={`notification-chip ${notification.isRead === false ? "unread" : "read"}`}>
-              {notification.isRead === false ? "Unread" : <><CheckCircle2 size={12} aria-hidden="true" /> Read</>}
-            </span>
-            {typeLabel && <span className={`notification-chip tone-${visual.tone}`}>{typeLabel}</span>}
-            {notification.event && <span className="notification-chip"><CalendarDays size={12} aria-hidden="true" /> Event</span>}
-          </div>
+          {(typeLabel || notification.event) && (
+            <div className="notification-detail-chips">
+              {typeLabel && <span className={`notification-chip tone-${visual.tone}`}>{typeLabel}</span>}
+              {notification.event && <span className="notification-chip"><CalendarDays size={12} aria-hidden="true" /> Event</span>}
+            </div>
+          )}
 
           <div className="notification-detail-message">
             {message || <span className="notification-detail-empty">No message was provided.</span>}

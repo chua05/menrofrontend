@@ -1633,7 +1633,7 @@ input[type="search"]::-webkit-search-results-decoration {
 .notification-detail-empty { color: #8a968f; font-style: italic; }
 .notification-detail-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .notification-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid #dce6df; background: #f4f8f5; color: #4b5b52; font-size: 11px; font-weight: 700; }
-.notification-chip.unread { background: #e5f3e9; border-color: #b9dcc4; color: #087443; }
+.notification-chip.tone-info { background: #eaf4f1; border-color: #c4e0d6; color: #1f6f5c; }
 .notification-chip.tone-success { background: #e5f3e9; border-color: #b9dcc4; color: #087443; }
 .notification-chip.tone-warning { background: #fff3df; border-color: #f0d6a8; color: #b15c00; }
 .notification-chip.tone-danger { background: #feeceb; border-color: #f3c3c0; color: #c62828; }

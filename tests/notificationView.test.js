@@ -130,3 +130,18 @@ test("dialog styles keep header/footer fixed and body scrolling, and adapt on mo
   assert.match(css, /\.notification-detail-body \{[^}]*min-height: 0/);
   assert.match(css, /@media \(max-width: 520px\)[\s\S]*notification-detail-drawer/);
 });
+
+test("dialog drops the always-Read chip because opening marks the item read", async () => {
+  const dialog = await readFile(new URL("../src/components/NotificationDetailDialog.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(dialog, /notification-chip \$\{notification\.isRead/);
+  assert.doesNotMatch(dialog, /"Unread"|> Read</);
+});
+
+test("every chip tone class the dialog can render is styled", async () => {
+  const css = await readFile(new URL("../src/styles/dashboard-shell.css", import.meta.url), "utf8");
+  const tones = new Set(KNOWN_TYPES.map((type) => getNotificationVisual(type).tone));
+  tones.add(getNotificationVisual("unknown").tone);
+  for (const tone of tones) {
+    assert.match(css, new RegExp(`\.notification-chip\.tone-${tone} \{[^}]*background:[^}]*color:`), tone);
+  }
+});
