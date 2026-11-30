@@ -13,6 +13,16 @@ export const DEFAULT_PURPOSES = Object.freeze([
   "School / Community / Roadside Greening", "Replacement Planting", "Special Occasion", "Other",
 ]);
 
+// Whether the planting was monitored before it was encoded (a marker with reference notes only). Survival results are
+// recorded by MENRO Staff field assessments in Survival Monitoring and count only after Admin approval.
+export const PREVIOUS_MONITORING = Object.freeze({ NONE: "NO_RECORDED_MONITORING_DATA", OUTSIDE_SYSTEM: "MONITORED_OUTSIDE_SYSTEM" });
+export const PREVIOUS_MONITORING_LABELS = Object.freeze({
+  [PREVIOUS_MONITORING.NONE]: "No recorded monitoring data",
+  [PREVIOUS_MONITORING.OUTSIDE_SYSTEM]: "Monitored before encoding (results kept outside this system)",
+});
+export const PREVIOUS_MONITORING_NOTES_MAX = 1000;
+export const previousMonitoringLabel = status => PREVIOUS_MONITORING_LABELS[status] || "Not stated";
+
 export const REFERENCE_TYPE_LABELS = Object.freeze({ request: "Seedling Request", distribution: "Distribution" });
 
 // Historical photos predate the system, so no GPS/geo-tag is required.
@@ -31,6 +41,8 @@ export function initialHistoricalForm() {
   return {
     plantingEventName: "", originalPlantingDate: "", plantingPurpose: "", plantingPurposeDetail: "", siteId: "", organizer: "",
     treesPlanted: [emptyTreeRow()], sourceOfInformation: "", seedlingSource: "", existingReferences: [], remarks: "",
+    // No pre-selection: the Admin states explicitly whether the planting was monitored before.
+    previousMonitoringStatus: "", previousMonitoringNotes: "",
   };
 }
 
@@ -107,7 +119,8 @@ export function selectedTreeChoice(value, choices = []) {
 
 // speciesOptions: inventory species names once loaded (null while unavailable, so the server decides).
 // preservedSpecies: names already stored on the record being edited.
-export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [] } = {}) {
+// creating: Add requires an explicit Previous Monitoring choice; an edit of an older record without one is not forced.
+export function validateHistoricalForm(form, { sites = [], files = [], now = new Date(), speciesOptions = null, preservedSpecies = [], creating = false } = {}) {
   const errors = {};
   const add = (key, message) => { if (message) errors[key] = message; };
   add("plantingEventName", textError(form.plantingEventName, { required: true, max: HISTORICAL_LIMITS.eventName, label: "Planting event name" }));
@@ -156,6 +169,14 @@ export function validateHistoricalForm(form, { sites = [], files = [], now = new
   });
 
   add("remarks", textError(form.remarks, { max: HISTORICAL_LIMITS.remarks, label: "Remarks" }));
+  // "" on an edit means an older record that never stated it; nothing is sent then.
+  const monitoringStatus = form.previousMonitoringStatus || "";
+  if (!monitoringStatus && creating) add("previousMonitoringStatus", "Select whether the planting was monitored before it was encoded.");
+  else if (monitoringStatus && !Object.values(PREVIOUS_MONITORING).includes(monitoringStatus)) add("previousMonitoringStatus", "Select whether the planting was monitored before it was encoded.");
+  else if (monitoringStatus === PREVIOUS_MONITORING.OUTSIDE_SYSTEM) {
+    add("previousMonitoringNotes", textError(form.previousMonitoringNotes, { required: true, max: PREVIOUS_MONITORING_NOTES_MAX, label: "Previous monitoring notes" })
+      .replace("Previous monitoring notes is required.", "Describe who monitored the planting and where the results are kept."));
+  }
   add("documents", documentListError(files));
   return errors;
 }
@@ -175,6 +196,8 @@ export function historicalRecordBody(form, clientSubmissionId) {
     seedlingSource: trimmed(form.seedlingSource),
     existingReferences: (form.existingReferences || []).map(row => ({ type: row.type, reference: trimmed(row.reference) })),
     remarks: trimmed(form.remarks),
+    ...(form.previousMonitoringStatus ? { previousMonitoringStatus: form.previousMonitoringStatus } : {}),
+    ...(form.previousMonitoringStatus === PREVIOUS_MONITORING.OUTSIDE_SYSTEM ? { previousMonitoringNotes: trimmed(form.previousMonitoringNotes) } : {}),
     clientSubmissionId,
   };
 }
@@ -236,6 +259,32 @@ export function formFromRecord(record) {
     sourceOfInformation: record.sourceOfInformation || "", seedlingSource: record.seedlingSource || "",
     existingReferences: (record.existingReferences || []).map(row => ({ key: key(), type: row.type, reference: row.number || row.id })),
     remarks: record.remarks || "",
+    previousMonitoringStatus: record.previousMonitoringStatus || "", previousMonitoringNotes: record.previousMonitoringNotes || "",
+  };
+}
+
+// Read-only monitoring reference for the Survival Monitoring section, built from fields already on the form.
+// Eligibility mirrors the backend rule: a Recorded record with a site, a planting date and trees planted.
+export function monitoringReference(form, { sites = [], files = [], record = null } = {}) {
+  const site = sites.find(row => String(row.id) === String(form.siteId)) || null;
+  const location = siteLocation(site);
+  const species = (form.treesPlanted || []).filter(row => String(row.treeName || "").trim() && treeQuantity(row.quantity) > 0)
+    .map(row => [String(row.treeName).trim(), treeQuantity(row.quantity)]);
+  const totalPlanted = totalTreesPlanted(form.treesPlanted);
+  const saved = (record?.supportingDocuments || []).length;
+  const plural = (count, word) => `${count} file${count === 1 ? "" : "s"} ${word}`;
+  const documents = [saved && plural(saved, "attached"), files.length && plural(files.length, "selected")].filter(Boolean).join(", ") || "None";
+  const eligible = Boolean(site) && /^\d{4}-\d{2}-\d{2}$/.test(String(form.originalPlantingDate || "")) && species.length > 0 && totalPlanted > 0;
+  return {
+    recordId: record?.historicalRecordId || "Assigned when saved",
+    site: site ? `${site.siteName || site.siteId}${site.siteId && site.siteName ? ` (${site.siteId})` : ""}` : "",
+    barangay: location.barangay,
+    plantingDate: form.originalPlantingDate ? formatDisplayDate(form.originalPlantingDate) : "",
+    coordinates: site ? location.coordinates || "Not recorded for this site" : "",
+    species, totalPlanted, documents, eligible,
+    eligibility: eligible
+      ? (record?.monitoringLifecycleId ? "Linked to Tree Survival Monitoring." : "Registered for Tree Survival Monitoring as Not Yet Monitored when saved.")
+      : "Complete the planting site, original planting date and at least one tree to register this planting for monitoring.",
   };
 }
 

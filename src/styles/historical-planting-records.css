@@ -87,3 +87,7 @@
 @media (max-width: 600px) {
   .hpr-details-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Survival Monitoring Information (section 4) */
+.hpr-radio { display: flex; align-items: center; gap: 8px; font-weight: 400; margin-top: 6px; }
+.hpr-radio input { width: auto; margin: 0; }
