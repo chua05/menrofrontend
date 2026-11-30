@@ -107,7 +107,7 @@ test("real first visit: eligible report, 10% sample registration, evidence, draf
   expect(row.canCreateVisit).toBe(true);expect(row.context.sampleTarget).toBe(3);expect(row.nextScheduledDueDate).toBe(f.visitDate);
   const dialog=staff.getByRole("dialog",{name:"Monitor Planted Trees"});
   await dialog.getByRole("combobox",{name:"Verified Planting Report *",exact:true}).selectOption(`ready:${f.cohortId}`);
-  const expected={"Planting Report ID":f.reportNumber,"Planting Date":f.visitDate,"Verification Status":"Approved","Verified Planted Quantity":"25",
+  const expected={"Planting Report ID":f.reportNumber,"Planting Date":f.visitDate,"Verification Status":"Verified","Verified Planted Quantity":"25",
    "Species and Quantities":fromReport?/^Narra/:"Narra: 25 planted","Automatic 10% Sample Target":"3","Sample Registration Status":"Not Started","Registered Sample Tree Count":"0",
    "Monitoring Visit Number":"1","Current Monitoring Status":"First Visit Available"};
   for(const [label,value] of Object.entries(expected))await expect(shellValue(dialog,label)).toHaveText(value);

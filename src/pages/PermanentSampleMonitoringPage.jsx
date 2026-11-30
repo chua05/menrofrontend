@@ -3,7 +3,7 @@ import { authenticatedFetch } from "../services/authenticatedApi";
 import SecureCameraCapture from "../components/SecureCameraCapture";
 import ModalDialog from "../components/ModalDialog";
 import PermanentSampleVisitForm, { PermanentSampleVisitShell } from "../components/PermanentSampleVisitForm";
-import { assessmentErrors, DATE_INVALID, errorsAfterChange, firstInvalidField, hasCurrentEvidence, keepUnsavedEdits, PHOTO_REQUIRED, PHOTO_UNVERIFIED, serverFieldErrors } from "../utils/sampleMonitoringForm";
+import { assessmentErrors, DATE_INVALID, errorsAfterChange, firstInvalidField, hasCurrentEvidence, keepUnsavedEdits, PHOTO_REQUIRED, PHOTO_UNVERIFIED, serverFieldErrors, visitChoiceLabel } from "../utils/sampleMonitoringForm";
 import { withDeadline, RequestTimeoutError, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS, UPLOAD_TIMEOUT_MS } from "../utils/requestTimeout";
 import "../styles/permanent-sample-monitoring-form.css";
 import MonitoringInformationPanel from "../components/MonitoringInformationPanel";
@@ -775,7 +775,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
               {page.visits.map((visit) => (
                 <li key={visit.id}>
                   {embedded ? <button type="button" className="psm-visit-choice" onClick={() => open(visit.id)}>
-                    {`Visit ${visit.visitDate || ""} · ${statusLabel(visit.status)} · ${visit.progress.completed}/${visit.progress.total} assessed`}
+                    {`${visitChoiceLabel(visit)} · ${statusLabel(visit.status)} · ${visit.progress.completed}/${visit.progress.total} assessed`}
                   </button> : <>
                   <button type="button" onClick={() => open(visit.id)}>
                     {visit.id}
@@ -864,8 +864,8 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
         </> : <>
         <div className="psm-body">
         <label className="psm-field"><span className="psm-label">Verified Planting Report *</span><select value={detail.id} disabled={saving || Boolean(unconfirmed)} onChange={event => { const value = event.target.value; if (value.startsWith("pending:")) choosePendingReport(value.slice(8)); else if (value.startsWith("ready:")) chooseEligible(value.slice(6)); else open(value); }}>{(page?.visits || [detail]).map(row => <option key={row.id} value={row.id}>{row.id === detail.id && detail.visitContext?.reportNumber
-          ? `${detail.visitContext.reportNumber} · ${detail.visitContext.siteName || "Planting site"} · Visit ${row.visitDate || ""}`
-          : `Visit ${row.visitDate || row.id} · ${statusLabel(row.status)}`}</option>)}{embedded && userRole === "staff" && eligibleOptions}{pendingOptions(pendingBesideVisits)}</select></label>
+          ? `${detail.visitContext.reportNumber} · ${detail.visitContext.siteName || "Planting site"} · ${visitChoiceLabel(row)}`
+          : `${visitChoiceLabel(row)} · ${statusLabel(row.status)}`}</option>)}{embedded && userRole === "staff" && eligibleOptions}{pendingOptions(pendingBesideVisits)}</select></label>
         {error && <p role="alert" className="psm-error" ref={errorRef}>{error}</p>}
         {savedNotice && <p role="status" className="psm-success">{savedNotice}</p>}
         {unconfirmed ? <button type="button" disabled={saving} onClick={reconcile}>Check saved outcome</button> : <button type="button" className="psm-reload" aria-busy={loading || undefined} disabled={saving || reviewing || loading} onClick={() => open(detail.id, true)}><RotateCw size={14} aria-hidden="true" /> Reload visit</button>}

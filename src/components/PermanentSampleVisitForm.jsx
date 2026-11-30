@@ -8,6 +8,8 @@ import { scheduleStatusLabel } from "../utils/sampleVisitReadiness";
 const shown = value => value === null || value === undefined || value === "" ? "Not available" : String(value);
 const definitions = { Healthy: "Living tree in good condition.", Damaged: "Living tree with observed damage.", Dead: "Confirmed dead by field assessment.", "Needs Rechecking": "Condition is not yet confirmed." };
 const PENDING_SCHEDULE = "Pending Official Schedule";
+// One Verification Status mapping for the pre-visit shell and the open form: an approved or completed planting report is verified.
+const verificationLabel = value => ["Approved", "Completed"].includes(value) ? "Verified" : value;
 const PLAN_STATUS = { NOT_STARTED: "Not Started", FIRST_VISIT_AVAILABLE: "First Visit Available", DUE: "Due", DRAFT: "Draft", SCHEDULED: "Scheduled", AVAILABLE: "Available", OVERDUE: "Overdue", PENDING_ADMIN_APPROVAL: "Pending Admin Review", RETURNED: "Returned for Correction", APPROVED: "Approved", REJECTED: "Rejected" };
 const CONFIRMED = new Set(["Healthy", "Damaged", "Dead"]);
 // Read-only views (Admin review, submitted or approved visits) show only the server state; nothing there is "Unsaved".
@@ -53,7 +55,7 @@ export function PermanentSampleVisitShell({ describedBy, report = null, firstVis
     "Planting Site Name": context.site?.siteName || report.siteName,
     "Barangay / Address": [context.site?.barangay, context.site?.address].filter(Boolean).join(" · "),
     "Planting Date": context.plantingDate,
-    "Verification Status": context.verificationStatus,
+    "Verification Status": verificationLabel(context.verificationStatus),
     "Verified Planted Quantity": context.verifiedPlantedQuantity,
     "Automatic 10% Sample Target": context.sampleTarget,
     "Sample Registration Status": statusText(context.sampleRegistrationStatus),
@@ -64,7 +66,7 @@ export function PermanentSampleVisitShell({ describedBy, report = null, firstVis
     "Planting Report ID": report.reportNumber || "Not available",
     "Planting Site Name": report.siteName || "Not available",
     "Barangay / Address": report.barangay || "Not available",
-    "Verification Status": report.verificationStatus || "Verified",
+    "Verification Status": verificationLabel(report.verificationStatus) || "Verified",
     "Planting Date": report.plantingDate || "Not available",
     "Verified Planted Quantity": report.verifiedPlantedQuantity ?? "Not available",
     "Automatic 10% Sample Target": cohort ? cohort.approvedSampleTarget ?? "Not approved" : noCohort,
@@ -155,6 +157,8 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
   const sample=context?.samples?.find(row=>row.sampleId===active?.sampleId);
   const server=detail.sampleAssessments?.find(row=>row.sampleId===active?.sampleId), pending=active && pendingFor(active.sampleId);
   const previous=sample?.previous || sample?.baseline;
+  // The visit the previous reference came from (not the latest approved visit), or the approved baseline.
+  const previousVisitNumber=sample?.previous?.visitId?context?.treeTimeline?.[active.sampleId]?.find(entry=>entry.visitId===sample.previous.visitId)?.visitNumber:previous?"Baseline":null;
   const locked=Boolean(active?.inheritedConfirmedDead);
   const photoMissing=row=>Boolean(detail.schedulePolicyVersion||detail.registersBaseline)&&Boolean(row?.condition)&&!hasCurrentEvidence(row);
   const savedOf=sampleId=>detail.sampleAssessments?.find(row=>row.sampleId===sampleId);
@@ -178,7 +182,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     const props={id, value:active[field], disabled:saving||readOnly||locked, "aria-invalid":Boolean(message), "aria-describedby":message?`${id}-error`:undefined,
       onChange:event=>onChange(active.sampleId,field,event.target.value)};
     return <div className="psm-field" data-validation-field={`${active.sampleId}.${field}`}><label htmlFor={id}>{caption}</label>
-      {kind==="textarea"?<textarea {...props} maxLength={1000} rows={3}/>:<input {...props} type="number" min="0" step="any"/>}
+      {kind==="textarea"?<textarea {...props} maxLength={1000} rows={3}/>:<input {...props} type="number" step="any" inputMode="decimal" placeholder="Greater than 0"/>}
       {message&&<small role="alert" className="psm-field-error" id={`${id}-error`}>{message}</small>}</div>;
   };
   return <>
@@ -187,7 +191,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     <section className="psm-section"><h3>1. Verified Planting Site Information</h3>
       {detail.registersBaseline&&<p className="psm-baseline-banner">Visit 1 — Baseline registration. Tree IDs and the 10% sample remain provisional until Admin approval.</p>}
       <dl className="psm-info"><Reference label="Planting Report ID" value={context?.reportNumber||context?.plantingReportId}/><Reference label="Planting Site Name" value={context?.siteName}/>
-        <Reference label="Barangay / Address" value={context?.barangay}/><Reference label="Verification Status" value={context?.reportStatus==="Completed"?"Verified":context?.reportStatus}/>
+        <Reference label="Barangay" value={context?.barangay}/><Reference label="Verification Status" value={verificationLabel(context?.reportStatus)}/>
         <Reference label="Planting Date" value={context?.plantingDate}/><Reference label="Verified Planted Quantity" value={context?.verifiedPlantedQuantity}/>
         <Reference label="Automatic 10% Sample Target" value={context?.sampleTarget??context?.approvedSampleTarget}/><Reference label="Sample Registration Status" value={PLAN_STATUS[context?.planStatus] || context?.planStatus}/>
         <Reference label="Registered Sample Tree Count" value={context?.registeredSampleTrees??assessments.length}/>
@@ -197,7 +201,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     </section>
     <section className="psm-section"><h3>2. Monitoring Summary &amp; Automatic Schedule</h3><dl className="psm-info">
       <Reference label="Start Monitoring Date" value={detail.registersBaseline?["APPROVED","PENDING_ADMIN_APPROVAL"].includes(detail.status)&&detail.dateMonitored?`${detail.dateMonitored}${detail.status==="APPROVED"?"":" (Pending Admin Review)"}`:"—":context?.schedule?.startMonitoringDate||PENDING_SCHEDULE}/>
-      <Reference label="Scheduled Due Date" value={detail.registersBaseline?"Not fixed for Visit 1":detail.scheduledDueDate||context?.schedule?.nextMonitoringDate||PENDING_SCHEDULE}/>
+      <Reference label="Scheduled Due Date" value={detail.registersBaseline?"Not fixed for Visit 1":detail.scheduledDueDate||context?.schedule?.scheduledDueDate||PENDING_SCHEDULE}/>
       <Reference label="Monitoring Visit Number" value={detail.visitNumber||context?.schedule?.visitNumber||"Not assigned"}/><Reference label="Schedule Status" value={scheduleLabel(detail, context)}/></dl>
       <div className="psm-field" data-validation-field="dateMonitored"><label htmlFor="sample-date-monitored">Date Monitored *</label><input id="sample-date-monitored" type="date" required min={detail.openingDate||undefined} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Manila",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())} value={dateMonitored} disabled={saving||readOnly} aria-invalid={Boolean(errors.dateMonitored)} aria-describedby={errors.dateMonitored?"sample-date-monitored-error":undefined} onChange={event=>onDateMonitored(event.target.value)}/>{errors.dateMonitored&&<small role="alert" className="psm-field-error" id="sample-date-monitored-error">{errors.dateMonitored}</small>}<span className="psm-hint">Actual day of the field assessment{detail.openingDate?`, from ${detail.openingDate} to today`:", up to today"}.</span></div>
       <p className="psm-note"><strong>Automatic Schedule:</strong> {detail.registersBaseline?"Visit 2 will be due one calendar month after the approved Visit 1 assessment date.":"The next visit is due three calendar months after this visit's scheduled due date, even when this visit is recorded late."}</p>
@@ -225,7 +229,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     </section>
     {!active&&<section id="sample-active-assessment" hidden /> }
     {active&&<section className="psm-section" id="sample-active-assessment"><h3>5. Individual Tree Assessment</h3><fieldset className="psm-tree" key={active.sampleId}><legend>{active.sampleId}</legend>
-      <div className="psm-previous"><h4>Previous Assessment Reference</h4>{previous?<dl className="psm-info"><Reference label="Previous Visit Number" value={context?.treeTimeline?.[active.sampleId]?.at(-1)?.visitNumber}/><Reference label="Previous Assessment Date" value={previous.assessedOn||previous.date}/><Reference label="Previous Condition" value={previous.condition}/>
+      <div className="psm-previous"><h4>Previous Assessment Reference</h4>{previous?<dl className="psm-info"><Reference label="Previous Visit Number" value={previousVisitNumber}/><Reference label="Previous Assessment Date" value={previous.assessedOn||previous.date}/><Reference label="Previous Condition" value={previous.condition}/>
         <Reference label="Previous Height (cm)" value={previous.heightCentimeters}/><Reference label="Previous Stem Diameter (mm)" value={previous.stemDiameterMillimeters ?? (previous.diameterCentimeters == null ? null : Number(previous.diameterCentimeters)*10)}/>
         <Reference label="Previous Remarks" value={previous.remarks}/><Reference label="Registered GPS" value={sample?.latitude!=null&&sample?.longitude!=null?`${sample.latitude}, ${sample.longitude}`:null}/></dl>
         :<p>{detail.registersBaseline?"Baseline Registration — this first visit establishes the initial permanent-sample measurements and evidence.":"No previous approved assessment is available."}</p>}</div>

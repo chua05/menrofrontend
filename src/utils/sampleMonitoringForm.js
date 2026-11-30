@@ -100,3 +100,11 @@ export function sampleProgress(rows) {
   return { healthy, damaged, dead, rechecking, living: healthy+damaged, assessed: healthy+damaged+dead+rechecking,
     total: rows.length, notAssessed: rows.length-healthy-damaged-dead-rechecking };
 }
+// Visit choice label: the visit number with its labelled date. Visit 1 has no fixed due date, so it shows its Date Monitored once saved.
+export function visitChoiceLabel(visit = {}) {
+  const number = visit.visitNumber ? `Visit ${visit.visitNumber}` : "Visit";
+  if (Number(visit.visitNumber) === 1) return visit.dateMonitored ? `${number} · Monitored ${visit.dateMonitored}` : number;
+  const due = visit.scheduledDueDate || visit.visitDate;
+  if (!visit.visitNumber) return due ? `Visit due ${due}` : number;
+  return due ? `${number} · Due ${due}` : number;
+}

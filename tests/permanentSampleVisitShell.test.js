@@ -31,7 +31,7 @@ test("D-5: the pre-visit shell renders every Section 1 field from the readiness 
   assert.equal(rows.get("Planting Site Name"), "Bical Riverside");
   assert.equal(rows.get("Barangay / Address"), "Bical · Purok 3");
   assert.equal(rows.get("Planting Date"), "2026-11-24");
-  assert.equal(rows.get("Verification Status"), "Approved");
+  assert.equal(rows.get("Verification Status"), "Verified");
   assert.equal(rows.get("Verified Planted Quantity"), "25");
   assert.equal(rows.get("Species and Quantities"), "Narra: 25 planted");
   assert.equal(rows.get("Automatic 10% Sample Target"), "3");
@@ -147,4 +147,62 @@ test("D-A: the saved Reason for Rechecking is displayed in the form", () => {
   const reason = findAll(tree, node => node.type === "textarea" && node.props.id === "sample-TREE-A-recheckReason")[0];
   assert.ok(reason, "the Reason for Rechecking field is rendered");
   assert.equal(reason.props.value, "Tag could not be confirmed");
+});
+
+// Task 6 (Monitor Planted Trees audit): the open form shows the visit's own due date and the true previous visit.
+const laterVisit = (overrides = {}) => ({ ...detail, visitNumber: 3, ...overrides,
+  visitContext: { ...detail.visitContext, schedule: { visitNumber: 3, scheduledDueDate: "2027-03-24", startMonitoringDate: "2027-03-24", nextMonitoringDate: "2027-06-24" }, ...(overrides.visitContext || {}) } });
+
+test("Task 6 D1: Scheduled Due Date is the visit's own due date, never the next visit's date", () => {
+  const legacy = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit() }), keep), "2.")));
+  assert.equal(legacy.get("Scheduled Due Date"), "2027-03-24");
+  const stored = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit({ scheduledDueDate: "2027-03-20" }) }), keep), "2.")));
+  assert.equal(stored.get("Scheduled Due Date"), "2027-03-20");
+  const baseline = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit({ registersBaseline: true }) }), keep), "2.")));
+  assert.equal(baseline.get("Scheduled Due Date"), "Not fixed for Visit 1");
+});
+
+test("Task 6 D2: Previous Visit Number names the visit the previous reference came from", () => {
+  const timeline = { "TREE-A": [{ visitId: "V1", visitNumber: 1, condition: "Healthy" }, { visitId: "V2", visitNumber: 2, condition: "Healthy" }, { visitId: "V3", visitNumber: 3, condition: "Healthy" }] };
+  const previousFrom = (sample) => new Map(definitions(expand(PermanentSampleVisitForm({ ...formProps(undefined), readOnly: true,
+    detail: laterVisit({ status: "APPROVED", visitContext: { ...laterVisit().visitContext, treeTimeline: timeline, samples: [{ sampleId: "TREE-A", species: "Narra", ...sample }] } }) }), keep)));
+  // Viewing approved Visit 3 after later approvals: its previous reference is Visit 2, not the latest approved visit.
+  assert.equal(previousFrom({ previous: { visitId: "V2", condition: "Healthy", heightCentimeters: 40 } }).get("Previous Visit Number"), "2");
+  assert.equal(previousFrom({ baseline: { condition: "Healthy", heightCentimeters: 30 } }).get("Previous Visit Number"), "Baseline");
+});
+
+test("Task 6 P2: measurement inputs state that values must be greater than 0", () => {
+  const tree = expand(PermanentSampleVisitForm({ ...formProps(undefined), assessments: [{ ...formProps(undefined).assessments[0], condition: "Healthy" }] }), keep);
+  for (const id of ["sample-TREE-A-heightCentimeters", "sample-TREE-A-stemDiameterMillimeters"]) {
+    const input = findAll(tree, node => node.type === "input" && node.props.id === id)[0];
+    assert.equal(input.props.placeholder, "Greater than 0", id);
+    assert.equal(input.props.inputMode, "decimal", id);
+  }
+});
+
+// Task 6 follow-up: one Verification Status mapping for the shell and the open form; honest labels and native constraints.
+test("Task 6 follow-up: Verification Status uses the same mapping in the shell and the open form", () => {
+  for (const status of ["Approved", "Completed"]) {
+    const shell = new Map(definitions(section(expand(PermanentSampleVisitShell({ describedBy: "reason", report: readinessRow({ verificationStatus: status }) }), keep), "1.")));
+    assert.equal(shell.get("Verification Status"), "Verified", `shell ${status}`);
+    const form = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, reportStatus: status } } }), keep), "1.")));
+    assert.equal(form.get("Verification Status"), "Verified", `form ${status}`);
+  }
+  const other = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, reportStatus: "Partially Verified" } } }), keep), "1.")));
+  assert.equal(other.get("Verification Status"), "Partially Verified");
+});
+
+test("Task 6 follow-up: the open form labels the barangay as Barangay, since no address is supplied", () => {
+  const rows = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, barangay: "Bical" } } }), keep), "1.")));
+  assert.equal(rows.get("Barangay"), "Bical");
+  assert.equal(rows.has("Barangay / Address"), false);
+});
+
+test("Task 6 follow-up: measurement inputs carry no native minimum of 0 that contradicts 'Greater than 0'", () => {
+  const tree = expand(PermanentSampleVisitForm({ ...formProps(undefined), assessments: [{ ...formProps(undefined).assessments[0], condition: "Healthy" }] }), keep);
+  for (const id of ["sample-TREE-A-heightCentimeters", "sample-TREE-A-stemDiameterMillimeters"]) {
+    const input = findAll(tree, node => node.type === "input" && node.props.id === id)[0];
+    assert.equal(input.props.min, undefined, id);
+    assert.equal(input.props.step, "any", id);
+  }
 });

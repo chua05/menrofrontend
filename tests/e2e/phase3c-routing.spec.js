@@ -1593,7 +1593,7 @@ test("a MON-tracked verified report without a cohort is visible in the Staff for
   await expect(pending).toContainText("Monitoring for this report is not open yet. Contact the MENRO Admin if it should be monitored now.");
   await expect(pending).toContainText("This report already has a monitoring record");
   await expect(pending).not.toContainText(/re-?approve|re-?create|resubmit|Awaiting First Monitoring Visit/i);
-  for (const [label, value] of [["Planting Report ID", "RPT-2026-201"], ["Planting Site Name", "RPT-2026-201 Site"], ["Planting Date", "2026-10-01"], ["Verification Status", "Approved"],
+  for (const [label, value] of [["Planting Report ID", "RPT-2026-201"], ["Planting Site Name", "RPT-2026-201 Site"], ["Planting Date", "2026-10-01"], ["Verification Status", "Verified"],
     ["Verified Planted Quantity", "20"], ["Species and Quantities", "Narra"], ["Sample Registration Status", "Not available yet"]]) await expect(shellValue(dialog, label)).toHaveText(value);
   await expectNothingRecordable(dialog);
   // Table rows, counts and KPIs are exactly as before the form was opened.
