@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Activity, Bell, CalendarDays, ChevronDown, Copy, FileText,
+  Activity, Bell, CalendarDays, ChevronDown, FileText,
   LogOut, MapPin, Menu, Package, Search, Sprout, UserRound, X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../firebase/config";
 import { authenticatedFetch } from "../services/authenticatedApi";
-import { getNotificationPath, publishNotifications } from "../utils/notificationRoutes";
+import { publishNotifications } from "../utils/notificationRoutes";
 import {
   mergeNotificationPages,
   notificationEmptyMessage,
 } from "../utils/notificationList";
 import LoadingIndicator from "../components/LoadingIndicator";
+import NotificationDetailDialog from "../components/NotificationDetailDialog";
+import { formatNotificationDate } from "../utils/notificationView";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -76,10 +78,7 @@ function getSearchTypeLabel(type) {
   return type;
 }
 
-function timestampText(value) {
-  const seconds = value?.seconds ?? value?._seconds;
-  return seconds != null ? new Date(seconds * 1000).toLocaleString("en-PH") : "—";
-}
+const timestampText = formatNotificationDate;
 
 export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebarExpanded = false }) {
   const { currentUser, userRole, logout } = useAuth();
@@ -97,6 +96,7 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState(null);
   const [guestLink, setGuestLink] = useState("");
+  const [guestLinkLoading, setGuestLinkLoading] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -111,7 +111,6 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
   const notificationRef = useRef(null);
   const profileRef = useRef(null);
   const searchRef = useRef(null);
-  const notificationCloseRef = useRef(null);
   const notificationRequestRef = useRef({ inFlight: false, controller: null });
 
   useEffect(() => {
@@ -189,19 +188,6 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
       controller.abort();
     };
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (!selectedNotification) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setSelectedNotification(null);
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    notificationCloseRef.current?.focus();
-
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [selectedNotification]);
 
   const loadNotifications = useCallback(async ({ cursor = null, append = false, background = false } = {}) => {
     if (!currentUser?.uid || notificationRequestRef.current.inFlight) return;
@@ -329,6 +315,7 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
     setGuestLink("");
     setCopyMessage("");
     if (item.hasGuestInvitation && item.relatedEventId && userRole === "participant") {
+      setGuestLinkLoading(true);
       try {
         const token = await auth.currentUser?.getIdToken();
         const response = await fetch(`${API_BASE_URL}/guest-events/invitation/${encodeURIComponent(item.relatedEventId)}`, {
@@ -340,6 +327,8 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
         }
       } catch {
         // Notification details remain usable when an invitation has expired.
+      } finally {
+        setGuestLinkLoading(false);
       }
     }
   }
@@ -815,78 +804,19 @@ export default function Topbar({ onToggleSidebar, sidebarDocked = false, sidebar
       )}
 
       {selectedNotification && (
-        <div className="notification-detail-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedNotification(null);
-        }}>
-          <section className={`notification-detail-drawer notification-detail-${selectedNotification.type || "info"}`} role="dialog" aria-modal="true" aria-labelledby="notification-detail-title">
-            <div className="notification-detail-head">
-              <h2 id="notification-detail-title">Notification Details</h2>
-              <button ref={notificationCloseRef} type="button" onClick={() => setSelectedNotification(null)} aria-label="Close notification details"><X size={20} /></button>
-            </div>
-            <div className="notification-detail-body">
-              <div className="notification-detail-summary">
-                <span className="notification-detail-icon"><Bell size={20} /></span>
-                <div>
-                  <h3>{selectedNotification.title}</h3>
-                  <span>{timestampText(selectedNotification.createdAt)}</span>
-                </div>
-              </div>
-
-              <div className="notification-detail-message">{selectedNotification.message}</div>
-
-              {(selectedNotification.requestNumber || selectedNotification.reportNumber || selectedNotification.relatedRecordId) && (
-                <section className="notification-detail-section">
-                  <h4>Related Record</h4>
-                  <div className="notification-record-field">
-                    <FileText size={16} />
-                    <strong>{selectedNotification.requestNumber || selectedNotification.reportNumber || selectedNotification.relatedRecordId}</strong>
-                  </div>
-                </section>
-              )}
-
-              {(selectedNotification.reason || selectedNotification.returnedAt || selectedNotification.details || selectedNotification.event) && (
-                <section className="notification-detail-section">
-                  <h4>Details</h4>
-                  <dl>
-                    {selectedNotification.reason && <div><dt>Reason</dt><dd>{selectedNotification.reason}</dd></div>}
-                    {selectedNotification.returnedAt && <div><dt>Returned</dt><dd>{timestampText(selectedNotification.returnedAt)}</dd></div>}
-                    {selectedNotification.details?.reviewedByName && <div><dt>Reviewed By</dt><dd>{selectedNotification.details.reviewedByName}</dd></div>}
-                    {selectedNotification.details?.requesterName && <div><dt>Requester</dt><dd>{selectedNotification.details.requesterName}</dd></div>}
-                    {selectedNotification.details?.approvedAt && <div><dt>Approved</dt><dd>{timestampText(selectedNotification.details.approvedAt)}</dd></div>}
-                    {selectedNotification.details?.rejectedAt && <div><dt>Decision Date</dt><dd>{timestampText(selectedNotification.details.rejectedAt)}</dd></div>}
-                    {selectedNotification.details?.releasedAt && <div><dt>Released</dt><dd>{timestampText(selectedNotification.details.releasedAt)}</dd></div>}
-                    {selectedNotification.details?.availableQuantity !== undefined && <div><dt>Available Stock</dt><dd>{selectedNotification.details.availableQuantity} seedlings</dd></div>}
-                    {selectedNotification.details?.lowStockThreshold !== undefined && <div><dt>Low-stock Threshold</dt><dd>{selectedNotification.details.lowStockThreshold} seedlings</dd></div>}
-                    {selectedNotification.event && <div><dt>Event</dt><dd>{selectedNotification.event.name || selectedNotification.event.id}<br />{selectedNotification.event.date || ""}{selectedNotification.event.location ? ` · ${selectedNotification.event.location}` : ""}</dd></div>}
-                  </dl>
-                  {selectedNotification.details?.releasedItems?.length > 0 && (
-                    <div className="notification-released-items">
-                      <strong>Seedlings Released</strong>
-                      {selectedNotification.details.releasedItems.map((item) => (
-                        <div key={item.inventoryId || item.species}>
-                          <span>{item.species || "Seedling"}</span>
-                          <strong>{item.releasedQuantity} seedlings</strong>
-                          {item.shortReleaseReason && <small>{item.shortReleaseReason}</small>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {guestLink && <div className="notification-guest-link"><label htmlFor="notification-guest-url">Guest Invitation Link</label><input id="notification-guest-url" readOnly value={guestLink} /><button type="button" onClick={copyGuestLink}><Copy size={15} /> Copy</button></div>}
-              {copyMessage && <p className="notification-copy-message" role="status">{copyMessage}</p>}
-            </div>
-            <div className="notification-detail-actions">
-              {getNotificationPath(selectedNotification, userRole) && <button type="button" onClick={() => {
-                const path = getNotificationPath(selectedNotification, userRole);
-                setSelectedNotification(null);
-                navigate(path);
-              }}>{selectedNotification?.relatedRecordType === "sampleMonitoringInformation" && userRole === "participant" ? "Answer This" : "Open Related Record"}</button>}
-              <button type="button" onClick={() => setSelectedNotification(null)}>Close</button>
-            </div>
-          </section>
-        </div>
+        <NotificationDetailDialog
+          notification={selectedNotification}
+          role={userRole}
+          guestLink={guestLink}
+          guestLinkLoading={guestLinkLoading}
+          copyMessage={copyMessage}
+          onCopyGuestLink={copyGuestLink}
+          onOpenRecord={(path) => {
+            setSelectedNotification(null);
+            navigate(path);
+          }}
+          onClose={() => setSelectedNotification(null)}
+        />
       )}
     </header>
   );
