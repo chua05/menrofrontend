@@ -19,6 +19,7 @@ import {
 
 import { useAuth } from "../context/AuthContext";
 import PageLoadingState from "../components/PageLoadingState";
+import LoadingIndicator from "../components/LoadingIndicator";
 import { useToast } from "../context/ToastContext";
 import { auth } from "../firebase/config";
 import { formatDisplayId } from "../utils/displayId";
@@ -811,19 +812,7 @@ export default function UsersPage() {
           </table>
         </div>
 
-        {loading && (
-          <div className="ru-empty-state">
-            <div className="ru-empty-icon">
-              <RefreshCcw size={31} strokeWidth={1.6} />
-            </div>
-
-            <h2>Loading users...</h2>
-
-            <p>
-              Retrieving registered accounts from the MENRO system.
-            </p>
-          </div>
-        )}
+        {loading && <LoadingIndicator className="ru-empty-state" message="Loading users..." />}
 
         {!loading && filteredUsers.length === 0 && (
           <div className="ru-empty-state">
