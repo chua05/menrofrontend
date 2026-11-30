@@ -31,7 +31,7 @@ test("D-5: the pre-visit shell renders every Section 1 field from the readiness 
   assert.equal(rows.get("Planting Site Name"), "Bical Riverside");
   assert.equal(rows.get("Barangay / Address"), "Bical · Purok 3");
   assert.equal(rows.get("Planting Date"), "2026-11-24");
-  assert.equal(rows.get("Verification Status"), "Approved");
+  assert.equal(rows.get("Verification Status"), "Verified");
   assert.equal(rows.get("Verified Planted Quantity"), "25");
   assert.equal(rows.get("Species and Quantities"), "Narra: 25 planted");
   assert.equal(rows.get("Automatic 10% Sample Target"), "3");
@@ -177,5 +177,32 @@ test("Task 6 P2: measurement inputs state that values must be greater than 0", (
     const input = findAll(tree, node => node.type === "input" && node.props.id === id)[0];
     assert.equal(input.props.placeholder, "Greater than 0", id);
     assert.equal(input.props.inputMode, "decimal", id);
+  }
+});
+
+// Task 6 follow-up: one Verification Status mapping for the shell and the open form; honest labels and native constraints.
+test("Task 6 follow-up: Verification Status uses the same mapping in the shell and the open form", () => {
+  for (const status of ["Approved", "Completed"]) {
+    const shell = new Map(definitions(section(expand(PermanentSampleVisitShell({ describedBy: "reason", report: readinessRow({ verificationStatus: status }) }), keep), "1.")));
+    assert.equal(shell.get("Verification Status"), "Verified", `shell ${status}`);
+    const form = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, reportStatus: status } } }), keep), "1.")));
+    assert.equal(form.get("Verification Status"), "Verified", `form ${status}`);
+  }
+  const other = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, reportStatus: "Partially Verified" } } }), keep), "1.")));
+  assert.equal(other.get("Verification Status"), "Partially Verified");
+});
+
+test("Task 6 follow-up: the open form labels the barangay as Barangay, since no address is supplied", () => {
+  const rows = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: { ...detail, visitContext: { ...detail.visitContext, barangay: "Bical" } } }), keep), "1.")));
+  assert.equal(rows.get("Barangay"), "Bical");
+  assert.equal(rows.has("Barangay / Address"), false);
+});
+
+test("Task 6 follow-up: measurement inputs carry no native minimum of 0 that contradicts 'Greater than 0'", () => {
+  const tree = expand(PermanentSampleVisitForm({ ...formProps(undefined), assessments: [{ ...formProps(undefined).assessments[0], condition: "Healthy" }] }), keep);
+  for (const id of ["sample-TREE-A-heightCentimeters", "sample-TREE-A-stemDiameterMillimeters"]) {
+    const input = findAll(tree, node => node.type === "input" && node.props.id === id)[0];
+    assert.equal(input.props.min, undefined, id);
+    assert.equal(input.props.step, "any", id);
   }
 });

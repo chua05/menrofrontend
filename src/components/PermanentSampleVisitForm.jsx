@@ -8,6 +8,8 @@ import { scheduleStatusLabel } from "../utils/sampleVisitReadiness";
 const shown = value => value === null || value === undefined || value === "" ? "Not available" : String(value);
 const definitions = { Healthy: "Living tree in good condition.", Damaged: "Living tree with observed damage.", Dead: "Confirmed dead by field assessment.", "Needs Rechecking": "Condition is not yet confirmed." };
 const PENDING_SCHEDULE = "Pending Official Schedule";
+// One Verification Status mapping for the pre-visit shell and the open form: an approved or completed planting report is verified.
+const verificationLabel = value => ["Approved", "Completed"].includes(value) ? "Verified" : value;
 const PLAN_STATUS = { NOT_STARTED: "Not Started", FIRST_VISIT_AVAILABLE: "First Visit Available", DUE: "Due", DRAFT: "Draft", SCHEDULED: "Scheduled", AVAILABLE: "Available", OVERDUE: "Overdue", PENDING_ADMIN_APPROVAL: "Pending Admin Review", RETURNED: "Returned for Correction", APPROVED: "Approved", REJECTED: "Rejected" };
 const CONFIRMED = new Set(["Healthy", "Damaged", "Dead"]);
 // Read-only views (Admin review, submitted or approved visits) show only the server state; nothing there is "Unsaved".
@@ -53,7 +55,7 @@ export function PermanentSampleVisitShell({ describedBy, report = null, firstVis
     "Planting Site Name": context.site?.siteName || report.siteName,
     "Barangay / Address": [context.site?.barangay, context.site?.address].filter(Boolean).join(" · "),
     "Planting Date": context.plantingDate,
-    "Verification Status": context.verificationStatus,
+    "Verification Status": verificationLabel(context.verificationStatus),
     "Verified Planted Quantity": context.verifiedPlantedQuantity,
     "Automatic 10% Sample Target": context.sampleTarget,
     "Sample Registration Status": statusText(context.sampleRegistrationStatus),
@@ -64,7 +66,7 @@ export function PermanentSampleVisitShell({ describedBy, report = null, firstVis
     "Planting Report ID": report.reportNumber || "Not available",
     "Planting Site Name": report.siteName || "Not available",
     "Barangay / Address": report.barangay || "Not available",
-    "Verification Status": report.verificationStatus || "Verified",
+    "Verification Status": verificationLabel(report.verificationStatus) || "Verified",
     "Planting Date": report.plantingDate || "Not available",
     "Verified Planted Quantity": report.verifiedPlantedQuantity ?? "Not available",
     "Automatic 10% Sample Target": cohort ? cohort.approvedSampleTarget ?? "Not approved" : noCohort,
@@ -180,7 +182,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     const props={id, value:active[field], disabled:saving||readOnly||locked, "aria-invalid":Boolean(message), "aria-describedby":message?`${id}-error`:undefined,
       onChange:event=>onChange(active.sampleId,field,event.target.value)};
     return <div className="psm-field" data-validation-field={`${active.sampleId}.${field}`}><label htmlFor={id}>{caption}</label>
-      {kind==="textarea"?<textarea {...props} maxLength={1000} rows={3}/>:<input {...props} type="number" min="0" step="any" inputMode="decimal" placeholder="Greater than 0"/>}
+      {kind==="textarea"?<textarea {...props} maxLength={1000} rows={3}/>:<input {...props} type="number" step="any" inputMode="decimal" placeholder="Greater than 0"/>}
       {message&&<small role="alert" className="psm-field-error" id={`${id}-error`}>{message}</small>}</div>;
   };
   return <>
@@ -189,7 +191,7 @@ export default function PermanentSampleVisitForm({ detail, assessments, activeTr
     <section className="psm-section"><h3>1. Verified Planting Site Information</h3>
       {detail.registersBaseline&&<p className="psm-baseline-banner">Visit 1 — Baseline registration. Tree IDs and the 10% sample remain provisional until Admin approval.</p>}
       <dl className="psm-info"><Reference label="Planting Report ID" value={context?.reportNumber||context?.plantingReportId}/><Reference label="Planting Site Name" value={context?.siteName}/>
-        <Reference label="Barangay / Address" value={context?.barangay}/><Reference label="Verification Status" value={context?.reportStatus==="Completed"?"Verified":context?.reportStatus}/>
+        <Reference label="Barangay" value={context?.barangay}/><Reference label="Verification Status" value={verificationLabel(context?.reportStatus)}/>
         <Reference label="Planting Date" value={context?.plantingDate}/><Reference label="Verified Planted Quantity" value={context?.verifiedPlantedQuantity}/>
         <Reference label="Automatic 10% Sample Target" value={context?.sampleTarget??context?.approvedSampleTarget}/><Reference label="Sample Registration Status" value={PLAN_STATUS[context?.planStatus] || context?.planStatus}/>
         <Reference label="Registered Sample Tree Count" value={context?.registeredSampleTrees??assessments.length}/>
