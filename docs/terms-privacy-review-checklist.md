@@ -50,6 +50,9 @@ These are described from the code but depend on how production is configured:
 - [ ] Request letters require the private cloud bucket (`menrobackend/src/config/requestLetterStorage.js`). Confirm request-letter storage is enabled in production.
 - [ ] Identification number encryption keys are configured and managed by MENRO (`menrobackend/src/services/requestIdentification.service.js`).
 - [ ] Event guest invitation links and their expiry are acceptable as a way to collect guest names and contact numbers.
+- [ ] **Switch Account device list** (Privacy §2, "Accounts on this device"): each signed-in account's identifier, name, email, profile photo link, and last-used time stay in the browser's local storage after sign-out (`menro_remembered_accounts_v1`, `src/utils/rememberedAccounts.js`) until removed through Switch Account → Remove Account or cleared with browser data. They are visible to the next user on shared devices. Confirm this is acceptable and whether shared office devices need guidance.
+- [ ] Password-reset emails are sent by Google Firebase Authentication (`src/services/passwordReset.js`), not the System's email delivery service. Confirm the Firebase email template and sender.
+- [ ] Historical planting records (organizer, remarks, previous monitoring notes) are free text and may name the people or organizations that planted or monitored the trees. Confirm encoders are guided on what to record.
 
 ## Known gaps to decide on (not changed in this task)
 

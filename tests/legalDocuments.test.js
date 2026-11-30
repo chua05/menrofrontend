@@ -256,3 +256,31 @@ test("checklist flags Terms prohibited-activity statements that the code does no
     assert.match(checklist, pattern);
   }
 });
+
+test("browser storage and the device account list are described as implemented", () => {
+  const account = sectionText(PRIVACY_POLICY, /account and authentication/i);
+  assert.doesNotMatch(account, /local storage and removed when you sign out/i);
+  assert.match(account, /browser storage/i);
+  assert.match(account, /Switch Account/);
+  assert.match(account, /remains on the device after you sign out/i);
+  assert.match(account, /Remove Account/);
+  assert.match(account, /shared device/i);
+});
+
+test("password-reset emails sent through Firebase Authentication are disclosed", () => {
+  const account = sectionText(PRIVACY_POLICY, /account and authentication/i);
+  assert.match(account, /password-reset emails?[^.]*Firebase Authentication/i);
+});
+
+test("free-text historical record notes that may name people or organizations are disclosed", () => {
+  const records = sectionText(PRIVACY_POLICY, /planting and survival monitoring records/i);
+  assert.match(records, /historical planting records/i);
+  assert.match(records, /previous monitoring notes/i);
+  assert.match(records, /name of the person or organization/i);
+});
+
+test("checklist asks reviewers to confirm the device account list disclosure", () => {
+  const checklist = read("docs/terms-privacy-review-checklist.md");
+  assert.match(checklist, /Switch Account/);
+  assert.match(checklist, /shared devices?/i);
+});

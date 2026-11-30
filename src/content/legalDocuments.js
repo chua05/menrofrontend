@@ -270,8 +270,9 @@ export const PRIVACY_POLICY = Object.freeze({
           items: [
             { term: "Sign-in", text: "accounts are managed by Google Firebase Authentication. Passwords are handled by Firebase Authentication and are not stored in the System's database. If you continue with Google, the System receives your name, email address, and profile photo link from Google; it never receives your Google password." },
             { term: "Account record", text: "your role (Participant, Staff, or Administrator), account status (active or inactive), email verification status, the profile photo you upload on your Profile page (stored with your account record), and the dates your account was created, updated, and last signed in." },
-            { term: "Emails", text: `the System sends email verification and welcome messages to your email address through an email delivery service. ${EMAIL_PROVIDER}` },
-            { term: "Your browser", text: "after sign-in, your session token and profile are kept in your browser's local storage and removed when you sign out; display settings are also kept in your browser. Event guest sessions are kept in browser session storage." },
+            { term: "Emails", text: `the System sends email verification and welcome messages to your email address through an email delivery service. ${EMAIL_PROVIDER} If you use "Forgot password?", the password-reset email is sent by Google Firebase Authentication.` },
+            { term: "Your browser", text: "after sign-in, your session token and profile are kept in your browser storage and removed when you sign out; display settings are also kept in your browser. Event guest sessions are kept in browser session storage." },
+            { term: "Accounts on this device", text: "so you can use Switch Account, the browser also keeps a list of accounts that have signed in on it: each account's identifier, name, email address, profile photo link, and when it was last used. The list never contains passwords or sign-in tokens. It remains on the device after you sign out, and anyone using the same browser can see it, until you remove an account through Switch Account and Remove Account or clear your browser data. On a shared device, remove your account from the list when you finish." },
             { term: "Security records", text: "requests to the server are rate-limited using your network address, and changes to user roles and account status are logged with the Administrator who made them." },
           ],
         },
@@ -319,7 +320,7 @@ export const PRIVACY_POLICY = Object.freeze({
       id: "monitoring-records",
       heading: "6. Planting and Survival Monitoring Records",
       blocks: [
-        { type: "paragraph", text: "The System keeps records of planting contributions (species, quantity, planting date, event, site, and evidence), planting report status and review remarks, and survival monitoring observations (healthy, damaged, and dead tree counts, survival rate, condition, photo, location, and review history). Each record is linked to the participant or guest who submitted it and to the MENRO personnel who reviewed it. The System also creates in-app notifications about your requests, events, reports, and monitoring schedules." },
+        { type: "paragraph", text: "The System keeps records of planting contributions (species, quantity, planting date, event, site, and evidence), planting report status and review remarks, and survival monitoring observations (healthy, damaged, and dead tree counts, survival rate, condition, photo, location, and review history). MENRO personnel may also encode historical planting records of plantings made before the System; their free-text fields, such as the organizer, remarks, and previous monitoring notes, may contain the name of the person or organization that planted or monitored the trees. Each record is linked to the participant or guest who submitted it and to the MENRO personnel who reviewed it. The System also creates in-app notifications about your requests, events, reports, and monitoring schedules." },
       ],
     },
     {
