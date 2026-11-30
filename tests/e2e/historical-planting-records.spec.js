@@ -48,7 +48,7 @@ async function fixture(page, { records = [existing()] } = {}) {
     }
     let data;
     if (key === "GET /api/historical-planting-records") data = { records, nextCursor: null };
-    else if (key === "GET /api/historical-planting-records/options") data = { purposes: ["Reforestation / Mangrove / Riverbank / Slope", "Other"], speciesCatalog: [{ treeName: "Narra" }] };
+    else if (key === "GET /api/historical-planting-records/options") data = { purposes: ["Reforestation / Mangrove / Riverbank / Slope", "Other"], speciesCatalog: [{ treeName: "Bakawan" }, { treeName: "Narra" }] };
     else if (url.pathname === "/api/sites") data = [site];
     else if (url.pathname === "/api/notifications/unread-count") data = { unreadCount: 0 };
     else if (url.pathname === "/api/notifications") data = { notifications: [], unreadCount: 0, hasMore: false, nextCursor: null };
@@ -64,7 +64,7 @@ async function fillRequired(dialog, { name = "2019 Coastal Mangrove Planting", d
   await dialog.getByLabel("Original Planting Date *").fill(date);
   await dialog.getByLabel("Planting Purpose *").selectOption("Reforestation / Mangrove / Riverbank / Slope");
   await dialog.getByLabel("Planting Site *").selectOption("site-1");
-  await dialog.getByLabel("Tree Name *").fill("Narra");
+  await dialog.getByLabel("Tree Name *").selectOption("Narra");
   await dialog.getByLabel("Quantity Planted *").fill("30");
   await dialog.getByLabel("Source of Information *").fill("MENRO 2019 accomplishment report");
 }
@@ -82,7 +82,7 @@ test("Admin form validates, derives site location, totals trees and saves a Reco
   await expect(dialog.getByLabel("Barangay")).toHaveValue("Zone 1 (Poblacion)");
   await expect(dialog.getByLabel("Coordinates")).toHaveValue("12.670000, 123.870000");
   await dialog.getByRole("button", { name: "Add Tree" }).click();
-  await dialog.locator("#hpr-tree-1").fill("Bakawan");
+  await dialog.locator("#hpr-tree-1").selectOption("Bakawan");
   await dialog.locator("#hpr-qty-1").fill("20");
   await expect(dialog.locator(".hpr-total")).toContainText("50");
   await page.screenshot({ path: test.info().outputPath("admin-form.png"), fullPage: true });

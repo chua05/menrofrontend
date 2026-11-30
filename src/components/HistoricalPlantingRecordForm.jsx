@@ -6,7 +6,7 @@ import { historicalApi } from "../services/historicalPlantingRecordsApi";
 import { UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure } from "../utils/requestTimeout";
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
 import {
-  DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow,
+  DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow, treeNameChoices,
   DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../utils/historicalPlantingRecord";
 
@@ -48,7 +48,10 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
   // { code, rows } after MENRO reports an exact or possible duplicate for the entered planting.
   const [duplicates, setDuplicates] = useState(null);
   const [files, setFiles] = useState([]);
-  const [sites, setSites] = useState([]), [purposes, setPurposes] = useState(DEFAULT_PURPOSES), [species, setSpecies] = useState([]);
+  const [sites, setSites] = useState([]), [purposes, setPurposes] = useState(DEFAULT_PURPOSES), [species, setSpecies] = useState(null);
+  const [speciesFailed, setSpeciesFailed] = useState(false), [speciesReload, setSpeciesReload] = useState(0);
+  // Species already stored on the record being edited stay selectable even if inventory no longer lists them.
+  const preservedSpecies = useMemo(() => (editing?.treesPlanted || []).map(row => row.treeName).filter(Boolean), [editing]);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({}), [error, setError] = useState("");
   // Once the record is saved only the document upload can be retried; the record is never sent twice.
@@ -56,7 +59,6 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
   const root = useRef(null), errorRef = useRef(null);
   // Reused for retries of the same data so MENRO answers with the saved record instead of a duplicate.
   const submissionKey = useRef(crypto.randomUUID());
-  const speciesListId = useId();
 
   useEffect(() => {
     let active = true;
@@ -69,11 +71,12 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
       setSites(list.filter(site => String(site.status || "active").toLowerCase() !== "archived")
         .sort((a, b) => String(a.siteName || "").localeCompare(String(b.siteName || ""))));
       if (Array.isArray(options?.purposes) && options.purposes.length) setPurposes(options.purposes);
-      if (Array.isArray(options?.speciesCatalog)) setSpecies(options.speciesCatalog.map(row => row.treeName).filter(Boolean));
+      if (Array.isArray(options?.speciesCatalog)) { setSpecies(options.speciesCatalog.map(row => row.treeName).filter(Boolean)); setSpeciesFailed(false); }
+      else setSpeciesFailed(true);
     }).catch(failure => { if (active) setError(failure.message || "Planting sites could not be loaded. Please retry."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [speciesReload]);
 
   useEffect(() => { if (error) errorRef.current?.scrollIntoView?.({ block: "nearest" }); }, [error]);
 
@@ -107,7 +110,7 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
   async function save(event, { confirmPossibleDuplicate = false } = {}) {
     event?.preventDefault(); if (saving) return;
     if (!saved) {
-      const validation = validateHistoricalForm(form, { sites, files });
+      const validation = validateHistoricalForm(form, { sites, files, speciesOptions: species, preservedSpecies });
       if (editing && !editReason.trim()) validation.editReason = "Enter the reason for this change.";
       else if (editReason.trim().length > 1000) validation.editReason = "Use at most 1000 characters.";
       setErrors(retainInvalidFieldMessages(validation, errors));
@@ -191,11 +194,15 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
 
             <section className="pr-section hpr-section" aria-labelledby="hpr-section-trees">
               <div className="pr-section-header"><h3 id="hpr-section-trees">2. Trees Planted</h3></div>
-              <datalist id={speciesListId}>{species.map(name => <option key={name} value={name} />)}</datalist>
+              {speciesFailed && <p role="alert" className="pr-field-error">Seedling inventory species could not be loaded. {preservedSpecies.length ? "Saved trees remain available. " : ""}<button type="button" className="pr-secondary-button" onClick={() => { setLoading(true); setSpeciesReload(count => count + 1); }}>Retry</button></p>}
+              {!speciesFailed && species && !species.length && !loading && <p className="pr-helper-text">No tree species are in the seedling inventory yet. Add the species to Seedling Inventory first.</p>}
               <div className="hpr-tree-rows">
                 {form.treesPlanted.map((row, index) => <div className="hpr-tree-row" key={row.key}>
                   <div className="pr-field"><label htmlFor={`hpr-tree-${index}`}>Tree Name *</label>
-                    <input id={`hpr-tree-${index}`} list={speciesListId} value={row.treeName} maxLength={HISTORICAL_LIMITS.treeName} placeholder="e.g. Narra" onChange={event => updateRow("treesPlanted", index, "treeName", event.target.value, `treesPlanted.${index}.treeName`)} {...aria(`treesPlanted.${index}.treeName`)} />{feedback(`treesPlanted.${index}.treeName`)}</div>
+                    <select id={`hpr-tree-${index}`} value={row.treeName} onChange={event => updateRow("treesPlanted", index, "treeName", event.target.value, `treesPlanted.${index}.treeName`)} {...aria(`treesPlanted.${index}.treeName`)}>
+                      <option value="">Select a tree</option>
+                      {treeNameChoices(species || [], form.treesPlanted, index, preservedSpecies).map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>{feedback(`treesPlanted.${index}.treeName`)}</div>
                   <div className="pr-field"><label htmlFor={`hpr-qty-${index}`}>Quantity Planted *</label>
                     <input id={`hpr-qty-${index}`} type="number" inputMode="numeric" min="1" step="1" value={row.quantity} onChange={event => updateRow("treesPlanted", index, "quantity", event.target.value, `treesPlanted.${index}.quantity`)} {...aria(`treesPlanted.${index}.quantity`)} />{feedback(`treesPlanted.${index}.quantity`)}</div>
                   <button type="button" className="hpr-icon-button hpr-row-remove" disabled={form.treesPlanted.length === 1} aria-label={`Remove tree entry ${index + 1}`} onClick={() => removeRow("treesPlanted", index)}><FiTrash2 size={15} /></button>
