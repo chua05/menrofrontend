@@ -38,6 +38,26 @@ export function createAuthRequestScope() {
         throw sessionEndedError();
       }
     },
+    // For helpers that read tokens themselves: remember the session (and the
+    // uid, bound on first check if the session was still restoring) so a
+    // retry or a late response is never applied to a different account.
+    begin(getUid) {
+      const sessionSignal = controller.signal;
+      let uid = getUid() || null;
+      const request = {
+        get uid() { return uid; },
+        isActive() {
+          if (sessionSignal.aborted || sessionSignal !== controller.signal) return false;
+          const currentUid = getUid() || null;
+          if (uid === null) uid = currentUid;
+          return currentUid !== null && currentUid === uid;
+        },
+        assertActive() {
+          if (!request.isActive()) throw sessionEndedError();
+        },
+      };
+      return request;
+    },
     abortAll() {
       const previous = controller;
       controller = new AbortController();

@@ -26,6 +26,7 @@ import { auth } from "../firebase/config";
 import { formatDisplayId } from "../utils/displayId";
 import { getEventStatus, getEventStatusClass } from "../utils/eventStatus";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
+import { beginAccountRequest } from "../services/authenticatedApi";
 
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/event-calendar.css";
@@ -342,6 +343,7 @@ export default function EventSchedulePage() {
     options = {},
     allowRetry = true
   ) {
+    const accountRequest = beginAccountRequest();
     const token =
       await getAuthToken(false);
 
@@ -350,6 +352,8 @@ export default function EventSchedulePage() {
         "Your session has expired. Please sign in again."
       );
     }
+
+    accountRequest.assertActive();
 
     const buildHeaders = (
       authToken
@@ -382,8 +386,10 @@ export default function EventSchedulePage() {
       response.status === 401 &&
       allowRetry
     ) {
+      accountRequest.assertActive();
       const refreshedToken =
         await getAuthToken(true);
+      accountRequest.assertActive();
 
       if (!refreshedToken) {
         throw new Error(
@@ -403,6 +409,7 @@ export default function EventSchedulePage() {
       );
     }
 
+    accountRequest.assertActive();
     let payload;
 
     try {

@@ -39,6 +39,7 @@ import { buildSearchIndex, matchesSearch } from "../utils/recordSearch";
 import { plantingSiteSearchFields } from "../utils/tableSearchFields";
 import "../styles/planting-sites.css";
 import LoadingIndicator from "../components/LoadingIndicator";
+import { beginAccountRequest } from "../services/authenticatedApi";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -366,6 +367,7 @@ export default function SitesPage() {
   }
 
   async function apiRequest(path, options = {}, allowRetry = true) {
+    const accountRequest = beginAccountRequest();
     const token = await getAuthToken(false);
 
     if (!token) {
@@ -373,6 +375,8 @@ export default function SitesPage() {
         "Your session has expired. Please sign in again."
       );
     }
+
+    accountRequest.assertActive();
 
     const buildHeaders = (authToken) => ({
       Authorization: `Bearer ${authToken}`,
@@ -388,7 +392,9 @@ export default function SitesPage() {
     });
 
     if (response.status === 401 && allowRetry) {
+      accountRequest.assertActive();
       const refreshedToken = await getAuthToken(true);
+      accountRequest.assertActive();
 
       if (!refreshedToken) {
         throw new Error(
@@ -402,6 +408,7 @@ export default function SitesPage() {
       });
     }
 
+    accountRequest.assertActive();
     let payload;
 
     try {

@@ -131,6 +131,12 @@ export function abortAuthenticatedRequests() {
   requestScope.abortAll();
 }
 
+// Raw fetch helpers that read their own tokens call this when a request
+// starts and `assertActive()` before a retry and before using the response.
+export function beginAccountRequest() {
+  return requestScope.begin(() => auth.currentUser?.uid);
+}
+
 // Bounded: restoring the session or refreshing the ID token can stall offline.
 export async function getAuthToken(forceRefresh = false) {
   return withDeadline((async () => {

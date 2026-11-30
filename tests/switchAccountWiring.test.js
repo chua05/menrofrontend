@@ -57,3 +57,42 @@ test("login form prefills from router state and never logs the email", async () 
   // Log calls may mention "Email sign in" but must never include the address itself.
   assert.doesNotMatch(source, /console\.[a-z]+\([^)]*\b(email|normalizedEmail|switchRequest)\b\s*[,)]/);
 });
+
+const RAW_API_PAGES = [
+  "src/pages/PlantingPage.jsx",
+  "src/pages/SitesPage.jsx",
+  "src/pages/SeedlingsPage.jsx",
+  "src/pages/EventSchedulePage.jsx",
+  "src/pages/MonitoringPage.jsx",
+];
+
+for (const page of RAW_API_PAGES) {
+  test(`${page} binds its raw apiRequest (and its 401 retry) to the starting account`, async () => {
+    const source = await read(page);
+    const start = source.indexOf("function apiRequest(");
+    assert.ok(start > 0, "apiRequest helper present");
+    const body = source.slice(start, start + 4000);
+    assert.match(body, /const accountRequest = beginAccountRequest\(\);[\s\S]*?getAuthToken\(false\)[\s\S]*?accountRequest\.assertActive\(\)/);
+    // Retry only for the account that started the request.
+    assert.match(body, /status === 401 &&\s*allowRetry[\s\S]{0,40}\)\s*\{\s*accountRequest\.assertActive\(\);[\s\S]*?getAuthToken\(\s*true\s*\)[\s\S]*?accountRequest\.assertActive\(\);/);
+    // A response that arrives after the account changed is ignored.
+    assert.match(body, /accountRequest\.assertActive\(\);\s*\n\s*let payload;/);
+  });
+}
+
+test("planting pending submissions are keyed by the account that started them", async () => {
+  const page = await read("src/pages/PlantingPage.jsx");
+  assert.match(page, /function updatePendingOfficialSubmission\(value, ownerUid\)/);
+  assert.match(page, /const submissionUid = auth\.currentUser\?\.uid \|\| currentUser\?\.uid \|\| "";/);
+  assert.match(page, /contributorId: submissionUid/);
+  assert.doesNotMatch(page, /contributorId: auth\.currentUser/);
+  const form = await read("src/components/StaffPlantingReportForm.jsx");
+  assert.match(form, /const ownerUid = currentUser\?\.uid \|\| "";/);
+  assert.doesNotMatch(form, /onPendingChange\((null|\{)(?![^;]*ownerUid)/);
+});
+
+test("login strips the route message and the switch prefill in one history update", async () => {
+  const source = await read("src/pages/LoginPage.jsx");
+  assert.match(source, /delete preservedState\.message;\s*delete preservedState\.switchAccount;/);
+  assert.equal((source.match(/const preservedState = /g) || []).length, 1);
+});

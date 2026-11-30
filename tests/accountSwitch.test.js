@@ -182,3 +182,37 @@ test("request scope refuses to send a request started for a previous account", (
   assert.throws(() => scope.assertActive(started), { name: "AbortError" });
   assert.doesNotThrow(() => scope.assertActive(scope.current()));
 });
+
+test("an account request stays valid while the same account is signed in", () => {
+  const scope = createAuthRequestScope();
+  let uid = "a";
+  const request = scope.begin(() => uid);
+  assert.equal(request.uid, "a");
+  assert.equal(request.isActive(), true);
+  assert.doesNotThrow(() => request.assertActive());
+});
+
+test("an account request is refused after the session ends or the account changes", () => {
+  const scope = createAuthRequestScope();
+  let uid = "a";
+  const ended = scope.begin(() => uid);
+  scope.abortAll();
+  assert.equal(ended.isActive(), false);
+  assert.throws(() => ended.assertActive(), { name: "AbortError" });
+
+  const switched = scope.begin(() => uid);
+  uid = "b";
+  assert.equal(switched.isActive(), false);
+  assert.throws(() => switched.assertActive(), { name: "AbortError" });
+});
+
+test("an account request started before the session restored binds to the first signed-in uid", () => {
+  const scope = createAuthRequestScope();
+  let uid = null;
+  const request = scope.begin(() => uid);
+  uid = "a";
+  assert.doesNotThrow(() => request.assertActive());
+  assert.equal(request.uid, "a");
+  uid = "b";
+  assert.throws(() => request.assertActive(), { name: "AbortError" });
+});

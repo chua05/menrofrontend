@@ -100,10 +100,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     const message = location.state?.message;
-    if (!message) return;
-    showSuccess(message, { dedupeKey: `login-route:${message}` });
+    if (!message && !location.state?.switchAccount) return;
+    if (message) showSuccess(message, { dedupeKey: `login-route:${message}` });
+    // One history update drops both the shown message and the read switch
+    // prefill, keeping any other state (e.g. "from").
     const preservedState = { ...location.state };
     delete preservedState.message;
+    delete preservedState.switchAccount;
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: Object.keys(preservedState).length ? preservedState : null,
@@ -113,17 +116,6 @@ export default function LoginPage() {
   useEffect(() => {
     clearPendingSwitchRequest();
   }, []);
-
-  useEffect(() => {
-    if (!location.state?.switchAccount) return;
-    // Drop the prefill from history state once it has been read.
-    const preservedState = { ...location.state };
-    delete preservedState.switchAccount;
-    navigate(`${location.pathname}${location.search}`, {
-      replace: true,
-      state: Object.keys(preservedState).length ? preservedState : null,
-    });
-  }, [location.pathname, location.search, location.state, navigate]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return undefined;

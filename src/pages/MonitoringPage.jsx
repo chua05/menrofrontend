@@ -1,6 +1,6 @@
 import PermanentSampleMonitoringPage from "./PermanentSampleMonitoringPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { authenticatedFetch } from "../services/authenticatedApi";
+import { authenticatedFetch, beginAccountRequest } from "../services/authenticatedApi";
 import { monitoringApiErrorMessage } from "../utils/monitoringApiError";
 import { withDeadline, RequestTimeoutError, READ_TIMEOUT_MS } from "../utils/requestTimeout";
 import { resolveVerifiedPlantingCohortEnabled } from "../utils/verifiedPlantingCohort";
@@ -368,6 +368,7 @@ async function apiRequest(
   options = {},
   allowRetry = true
 ) {
+  const accountRequest = beginAccountRequest();
   const token =
     await getAuthToken(false);
 
@@ -376,6 +377,8 @@ async function apiRequest(
       "Your session has expired. Please sign in again."
     );
   }
+
+  accountRequest.assertActive();
 
   const buildHeaders = (
     authToken
@@ -408,8 +411,10 @@ async function apiRequest(
     response.status === 401 &&
     allowRetry
   ) {
+    accountRequest.assertActive();
     const refreshedToken =
       await getAuthToken(true);
+    accountRequest.assertActive();
 
     if (!refreshedToken) {
       throw new Error(
@@ -429,6 +434,7 @@ async function apiRequest(
     );
   }
 
+  accountRequest.assertActive();
   let payload;
 
   try {
