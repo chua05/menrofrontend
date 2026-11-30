@@ -69,3 +69,10 @@ test("backend refusals map to their Tree ID and field; form-wide refusals do not
   assert.deepEqual(serverFieldErrors({ code: "VISIT_NOT_OPEN", message: "Opens later." }, rows), { dateMonitored: "Opens later." });
   for (const error of [{ status: 409 }, { status: 403, code: "X" }, { code: "CONFIRMED_DEAD_LOCKED", sampleId: "a" }]) assert.deepEqual(serverFieldErrors(error, rows), {});
 });
+import { visitChoiceLabel } from "../src/utils/sampleMonitoringForm.js";
+test("Task 6 P1: a visit choice names the visit number and labels its date",()=>{
+  assert.equal(visitChoiceLabel({visitNumber:2,scheduledDueDate:"2027-01-24",visitDate:"2027-01-24"}),"Visit 2 · Due 2027-01-24");
+  assert.equal(visitChoiceLabel({visitNumber:1,visitDate:"2026-11-24"}),"Visit 1");
+  assert.equal(visitChoiceLabel({visitNumber:1,visitDate:"2026-11-24",dateMonitored:"2026-11-20"}),"Visit 1 · Monitored 2026-11-20");
+  assert.equal(visitChoiceLabel({visitDate:"2026-11-01"}),"Visit due 2026-11-01");
+});

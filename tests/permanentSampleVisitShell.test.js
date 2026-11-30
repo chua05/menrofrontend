@@ -148,3 +148,34 @@ test("D-A: the saved Reason for Rechecking is displayed in the form", () => {
   assert.ok(reason, "the Reason for Rechecking field is rendered");
   assert.equal(reason.props.value, "Tag could not be confirmed");
 });
+
+// Task 6 (Monitor Planted Trees audit): the open form shows the visit's own due date and the true previous visit.
+const laterVisit = (overrides = {}) => ({ ...detail, visitNumber: 3, ...overrides,
+  visitContext: { ...detail.visitContext, schedule: { visitNumber: 3, scheduledDueDate: "2027-03-24", startMonitoringDate: "2027-03-24", nextMonitoringDate: "2027-06-24" }, ...(overrides.visitContext || {}) } });
+
+test("Task 6 D1: Scheduled Due Date is the visit's own due date, never the next visit's date", () => {
+  const legacy = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit() }), keep), "2.")));
+  assert.equal(legacy.get("Scheduled Due Date"), "2027-03-24");
+  const stored = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit({ scheduledDueDate: "2027-03-20" }) }), keep), "2.")));
+  assert.equal(stored.get("Scheduled Due Date"), "2027-03-20");
+  const baseline = new Map(definitions(section(expand(PermanentSampleVisitForm({ ...formProps(undefined), detail: laterVisit({ registersBaseline: true }) }), keep), "2.")));
+  assert.equal(baseline.get("Scheduled Due Date"), "Not fixed for Visit 1");
+});
+
+test("Task 6 D2: Previous Visit Number names the visit the previous reference came from", () => {
+  const timeline = { "TREE-A": [{ visitId: "V1", visitNumber: 1, condition: "Healthy" }, { visitId: "V2", visitNumber: 2, condition: "Healthy" }, { visitId: "V3", visitNumber: 3, condition: "Healthy" }] };
+  const previousFrom = (sample) => new Map(definitions(expand(PermanentSampleVisitForm({ ...formProps(undefined), readOnly: true,
+    detail: laterVisit({ status: "APPROVED", visitContext: { ...laterVisit().visitContext, treeTimeline: timeline, samples: [{ sampleId: "TREE-A", species: "Narra", ...sample }] } }) }), keep)));
+  // Viewing approved Visit 3 after later approvals: its previous reference is Visit 2, not the latest approved visit.
+  assert.equal(previousFrom({ previous: { visitId: "V2", condition: "Healthy", heightCentimeters: 40 } }).get("Previous Visit Number"), "2");
+  assert.equal(previousFrom({ baseline: { condition: "Healthy", heightCentimeters: 30 } }).get("Previous Visit Number"), "Baseline");
+});
+
+test("Task 6 P2: measurement inputs state that values must be greater than 0", () => {
+  const tree = expand(PermanentSampleVisitForm({ ...formProps(undefined), assessments: [{ ...formProps(undefined).assessments[0], condition: "Healthy" }] }), keep);
+  for (const id of ["sample-TREE-A-heightCentimeters", "sample-TREE-A-stemDiameterMillimeters"]) {
+    const input = findAll(tree, node => node.type === "input" && node.props.id === id)[0];
+    assert.equal(input.props.placeholder, "Greater than 0", id);
+    assert.equal(input.props.inputMode, "decimal", id);
+  }
+});
