@@ -38,6 +38,7 @@ import {
   getPhilippineProvinces,
   getBarangaysForLocation,
 } from "../utils/philippineLocations";
+import { hydrateRequestAddress, requestAddressErrors, requestAddressPayload } from "../utils/requestAddress";
 import {
   canNavigateToStep,
   EXACT_AREA_CHOICES,
@@ -407,10 +408,7 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
     () => getMunicipalitiesForProvince(form.addressProvince),
     [form.addressProvince],
   );
-  const addressBarangays = getBarangaysForLocation(
-    form.addressProvince === "Other" ? form.addressProvinceOther : form.addressProvince,
-    form.addressMunicipality === "Other" ? form.addressMunicipalityOther : form.addressMunicipality,
-  );
+  const addressBarangays = getBarangaysForLocation(form.addressProvince, form.addressMunicipality);
   const siteOptions = useMemo(
     () =>
       sites.filter(
@@ -456,7 +454,8 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
         ...(key === "sector" ? REQUESTER_DETAIL_RESET : {}),
         ...(key === "requestingAs" ? { organizationName: "" } : {}),
         ...(key === "addressProvince"
-          ? { addressProvinceOther: "", addressMunicipality: "", addressMunicipalityOther: "", addressBarangay: "" }
+          // A custom province has no dataset municipalities, so its municipality is custom too.
+          ? { addressProvinceOther: "", addressMunicipality: value === "Other" ? "Other" : "", addressMunicipalityOther: "", addressBarangay: "" }
           : {}),
         ...(key === "addressMunicipality"
           ? { addressMunicipalityOther: "", addressBarangay: "" }
@@ -497,8 +496,6 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
           ? { exactArea: "" }
           : {}),
         ...(key === "purpose" && !isOtherPurpose(value) ? { purposeOther: "" } : {}),
-        ...(key === "addressProvinceOther" ? { addressMunicipality: "", addressMunicipalityOther: "", addressBarangay: "" } : {}),
-        ...(key === "addressMunicipalityOther" ? { addressBarangay: "" } : {}),
         ...(clearPurpose ? { purpose: "", purposeOther: "" } : {}),
         ...(requestTypeChanged
           ? {
@@ -592,8 +589,7 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
             startTime: request.workflow?.startTime || request.eventProposal?.proposedStartTime || "",
             endTime: request.workflow?.endTime || request.eventProposal?.proposedEndTime || "",
             participants: request.workflow?.participants || request.eventProposal?.expectedParticipants || "",
-            addressProvince: request.workflow?.addressProvince || "Sorsogon",
-            addressMunicipality: request.workflow?.addressMunicipality || "Bulan",
+            ...hydrateRequestAddress(request.workflow || {}),
             fullName: request.participantName || profile.fullName,
             contactNumber: request.contactNumber || profile.contactNumber,
             requestLetter: request.requestLetter?.storageStatus
@@ -631,13 +627,7 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
       need("fullName", "Please enter your full name.");
       need("sector", "Please select a sector.");
       if (!isValidPhilippineContactNumber(form.contactNumber)) e.contactNumber = INVALID_CONTACT_NUMBER_MESSAGE;
-      need("addressProvince", "Please select a province.");
-      if (form.addressProvince === "Other")
-        need("addressProvinceOther", "Please enter a province name.");
-      need("addressMunicipality", "Please select a municipality or city.");
-      if (form.addressMunicipality === "Other")
-        need("addressMunicipalityOther", "Please enter a municipality or city name.");
-      if (!addressBarangays.includes(form.addressBarangay)) e.addressBarangay = "Select a barangay belonging to the selected municipality.";
+      Object.assign(e, requestAddressErrors(form));
       need("street", "Please enter your street, purok, or sitio.");
       if (form.sector === "School / Student") need("requestingAs", "Select how you are requesting.");
       if (requesterDetail) need(requesterDetail.key, `Enter the ${requesterDetail.label}.`);
@@ -814,11 +804,6 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
       ...form,
       requestContractVersion: 2,
       effectiveRequestType: requestType,
-      addressProvince: form.addressProvince === "Other"
-        ? form.addressProvinceOther.trim() : form.addressProvince,
-      addressMunicipality: form.addressMunicipality === "Other"
-        ? form.addressMunicipalityOther.trim() : form.addressMunicipality,
-      addressBarangay: form.addressBarangay.trim(),
       street: form.street.trim(),
       ...(form.siteMode === "proposed"
         ? {
@@ -853,6 +838,7 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
     delete workflow.idNumber;
     delete workflow.addressProvinceOther;
     delete workflow.addressMunicipalityOther;
+    Object.assign(workflow, requestAddressPayload(form));
     const payload = {
       ...(walkIn ? { clientSubmissionId: submissionId.current, citizen: { fullName: form.fullName, contactNumber: form.contactNumber, assistedByName: assistedByName.trim() } } : {}),
       items,
@@ -1120,12 +1106,18 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
                     </Field>
                   )}
                 </div>
-                <Field fieldKey="addressBarangay" label="Barangay *" error={errors.addressBarangay}>
-                  <select value={form.addressBarangay} onChange={event => put("addressBarangay", event.target.value)} disabled={!addressBarangays.length}>
-                    <option value="">{addressBarangays.length ? "Select barangay" : "Select a supported province and municipality first"}</option>
-                    {addressBarangays.map(name => <option key={name} value={name}>{name}</option>)}
-                  </select>
-                </Field>
+                {form.addressMunicipality === "Other" ? (
+                  <Field fieldKey="addressBarangay" label="Specify Barangay *" error={errors.addressBarangay}>
+                    <input value={form.addressBarangay} onChange={event => put("addressBarangay", event.target.value)} placeholder="Enter your barangay" />
+                  </Field>
+                ) : (
+                  <Field fieldKey="addressBarangay" label="Barangay *" error={errors.addressBarangay}>
+                    <select value={form.addressBarangay} onChange={event => put("addressBarangay", event.target.value)} disabled={!addressBarangays.length}>
+                      <option value="">{addressBarangays.length ? "Select barangay" : "Select a supported province and municipality first"}</option>
+                      {addressBarangays.map(name => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </Field>
+                )}
                 <Field fieldKey="street" label="Street / Purok / Sitio *" error={errors.street}>
                   <input
                     value={form.street}
