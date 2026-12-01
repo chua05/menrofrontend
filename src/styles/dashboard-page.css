@@ -584,6 +584,11 @@
   border-right: 0;
 }
 
+/* Admin/Staff strip: three figures (the survival rate is the KPI card above). */
+.activity-summary.has-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .activity-summary span {
   color: #68756d;
   font-size: 11px;
@@ -1469,7 +1474,8 @@
 
 @media (max-width: 430px) {
 
-  .activity-summary {
+  .activity-summary,
+  .activity-summary.has-three {
     grid-template-columns: 1fr;
   }
 

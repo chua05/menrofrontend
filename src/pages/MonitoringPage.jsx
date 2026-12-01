@@ -36,7 +36,6 @@ import {
   FiPlus,
   FiRefreshCw,
   FiSearch,
-  FiTrendingUp,
   FiX,
 } from "react-icons/fi";
 import {
@@ -60,7 +59,7 @@ import { formatDisplayId } from "../utils/displayId";
 import { canResubmitObservation, canStaffReviewObservation, isOwnPendingObservation } from "../utils/monitoringObservationPermissions";
 import * as exifr from "exifr";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
-import { monitoringSampleQuery, monitoringSurvivalView } from "../utils/monitoringSampleView";
+import { monitoringKpiView, monitoringSampleQuery, monitoringSurvivalView } from "../utils/monitoringSampleView";
 import { formatRate } from "../utils/survivalFormat";
 import { monitoringResults } from "../utils/monitoringResults";
 import "../styles/survival-monitoring.css";
@@ -1176,9 +1175,16 @@ export default function MonitoringPage() {
     sampleError: !isParticipant && sampleResultsError,
     filtered: Boolean(sampleQuery),
     official: { ...summary, survivalRate: loadError ? null : summary.survivalRate, trend: trendData },
-    coverage: isParticipant || !sampleCurrent ? null : sampleState.coverage,
     trendRange,
-  }), [isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange, sampleState.coverage]);
+  }), [isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
+  // Lifecycles whose latest submission still awaits review (Pending Review, or Reviewed and awaiting Admin approval).
+  const pendingRecords = useMemo(() => (loadError ? null : visibleRecords.filter((record) =>
+    ["Pending Review", "Reviewed"].includes(record.results?.provisional?.status)).length), [visibleRecords, loadError]);
+  const kpiCards = useMemo(() => monitoringKpiView({
+    survival: survivalView, sample: isParticipant ? null : sampleResults,
+    coverage: sampleCurrent ? sampleState.coverage : null, coverageLoading: !isParticipant && !sampleCurrent,
+    sampleLoading: !isParticipant && !sampleCurrent, pendingRecords,
+  }), [survivalView, isParticipant, sampleResults, sampleCurrent, sampleState.coverage, pendingRecords]);
   const survivalTrendEmpty = survivalView.mode === "official" ? !hasMonitoringHistory : !survivalView.trend.some((row) => row.survivalRate !== null);
 
   const hasGps = form.latitude !== "" && form.longitude !== "";
@@ -1730,10 +1736,7 @@ export default function MonitoringPage() {
 
       {/* KPI CARDS */}
       <KpiGrid label="Survival monitoring summary">
-        <KpiCard title="Approved Full Cohorts" value={loadError ? "—" : summary.totalRecords} description="Official observations" tone="total" />
-        <KpiCard title="Total Trees Monitored" value={loadError ? "—" : summary.totalTreesMonitored} description="Admin-approved full cohorts" tone="blue" />
-        <KpiCard title={survivalView.kpi.title} value={survivalView.kpi.value} description={survivalView.kpi.description} tone="green" />
-        <KpiCard title="Total Trees Lost" value={loadError ? "—" : summary.dead} description="Approved full-cohort records" tone="red" />
+        {kpiCards.map((card) => <KpiCard key={card.title} title={card.title} value={card.value} description={card.description} tone={card.tone} />)}
       </KpiGrid>
 
       {/* FILTERS */}
@@ -1954,7 +1957,7 @@ export default function MonitoringPage() {
                 <div className="sm-volume-progress">
                   <div className="sm-volume-top">
                     <span>
-                      {row.count} ({row.percent}%)
+                      {row.count} {row.count === 1 ? "tree" : "trees"}
                     </span>
                     <strong>{row.percent}%</strong>
                   </div>
@@ -1968,30 +1971,6 @@ export default function MonitoringPage() {
               </div>
             ))}
 
-            <div className="sm-volume-row sm-survival-row">
-              <div className="sm-volume-label">
-                <div className="sm-survival-icon">
-                  <FiTrendingUp size={16} />
-                </div>
-                <div>
-                  <strong>{survivalView.survivalLabel}</strong>
-                  <small>{survivalView.mode === "sample" ? "Healthy and damaged (living) sample trees" : "Overall percentage"}</small>
-                </div>
-              </div>
-
-              <div className="sm-volume-progress">
-                <div className="sm-volume-top">
-                  <span>{formatRate(survivalView.survivalRate)}</span>
-                  <strong>{formatRate(survivalView.survivalRate)}</strong>
-                </div>
-                <div className="sm-progress-track">
-                  <div
-                    className="sm-progress-fill sm-fill-survival"
-                    style={{ width: `${survivalView.survivalRate ?? 0}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       </div>

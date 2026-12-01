@@ -1126,15 +1126,6 @@ export default function MapVisualizationPage() {
               </strong>
             </div>
 
-            <div className="mv-summary-row">
-              <span>
-                Overall Sample Survival
-              </span>
-
-              <strong>
-                {formatRate(sampleSurvival.rate)}
-              </strong>
-            </div>
 
             <div className="mv-summary-row">
               <span>

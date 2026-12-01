@@ -596,24 +596,6 @@ function getSurvivalRate(record) {
   return null;
 }
 
-function getMonitoringCounts(record) {
-  if (Array.isArray(record?.history)) {
-    const latest = latestValidatedMonitoringObservation(record);
-    return latest && isFullCohortMonitoringObservation(latest, record)
-      ? getMonitoringCounts({ ...latest, __validatedMonitoringObservation: true })
-      : { surviving: 0, total: 0 };
-  }
-  if (!record?.__validatedMonitoringObservation &&
-      !isValidatedMonitoringObservation(record, record)) {
-    return { surviving: 0, total: 0 };
-  }
-  const healthy = Number(record?.healthyCount ?? record?.healthy ?? 0) || 0;
-  const damaged = Number(record?.damagedCount ?? record?.damaged ?? 0) || 0;
-  const dead = Number(record?.deadCount ?? record?.dead ?? 0) || 0;
-  const total = Number(record?.totalMonitored ?? record?.totalChecked) || healthy + damaged + dead;
-  return { surviving: healthy + damaged, total };
-}
-
 function getRequestStatus(record) {
   return normalizeStatus(
     record?.status ||
@@ -1824,18 +1806,6 @@ export default function DashboardPage() {
           0
         );
 
-      const monitoringCounts = dashboardMonitoring.reduce((total, record) => {
-        const counts = getMonitoringCounts(record);
-        return {
-          surviving: total.surviving + counts.surviving,
-          total: total.total + counts.total,
-        };
-      }, { surviving: 0, total: 0 });
-
-      const survivalRate = monitoringCounts.total > 0
-        ? Math.round((monitoringCounts.surviving / monitoringCounts.total) * 100)
-        : null;
-
       const participantCount =
         users.filter(
           (user) => {
@@ -1857,7 +1827,6 @@ export default function DashboardPage() {
         totalStock,
         totalDistributed,
         totalPlanted,
-        survivalRate,
         totalUsers: users.length,
         participants:
           participantCount,
@@ -1883,7 +1852,6 @@ export default function DashboardPage() {
       };
     }, [
       dashboardDistributions,
-      dashboardMonitoring,
       dashboardReports,
       dashboardRequests,
       barangay,
@@ -2588,7 +2556,7 @@ export default function DashboardPage() {
               )}
           </>
 
-          <div className="activity-summary">
+          <div className={`activity-summary${isParticipant ? "" : " has-three"}`}>
             {isParticipant ? (
               <>
                 <div>
@@ -2644,17 +2612,6 @@ export default function DashboardPage() {
 
                   <strong>
                     {analyticsFigures.totalPlanted === null ? "—" : analyticsFigures.totalPlanted.toLocaleString()}
-                  </strong>
-                </div>
-
-                <div>
-                  <span>
-                    Overall Sample
-                    Survival Rate
-                  </span>
-
-                  <strong className="green">
-                    {survivalCard.value}
                   </strong>
                 </div>
 

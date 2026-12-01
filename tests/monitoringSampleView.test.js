@@ -2,7 +2,7 @@
 // falls back to official full-cohort figures only when there are no approved sample results. Nothing is made up.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { monitoringSampleQuery, monitoringSurvivalView } from "../src/utils/monitoringSampleView.js";
+import { monitoringKpiView, monitoringSampleQuery, monitoringSurvivalView } from "../src/utils/monitoringSampleView.js";
 
 const sample = {
   summary: { survivalRate: 90, totalSampleTrees: 10, monitoredCohorts: 1, cohortsAwaitingRechecking: 0, approvedVisits: 1, latestApprovedMonitoringDate: "2026-11-26" },
@@ -112,4 +112,28 @@ test("coverage and pending-only results are reported with the survival KPI", () 
   assert.equal(view.mode, "official");
   assert.equal(view.kpi.description, "Admin-approved full cohorts · sample results awaiting Admin approval");
   assert.equal(view.trendTitle, "Official Full-Cohort Survival Trend");
+});
+
+test("Survival Monitoring KPIs: sample rate, coverage, assessed sample trees and awaiting approval", () => {
+  const counted = { ...sample, summary: { ...sample.summary, assessedSampleTrees: 10, survivingSampleTrees: 9, pendingVisits: 2 } };
+  const survival = monitoringSurvivalView({ sample: counted, official, trendRange: "6" });
+  const cards = monitoringKpiView({ survival, sample: counted, coverage: { eligiblePlantings: 12, monitoredPlantings: 1, rate: 8.33 }, pendingRecords: 1 });
+  assert.deepEqual(cards.map((card) => [card.title, card.value, card.description]), [
+    ["Overall Sample Survival Rate", "90.00%", "9 of 10 assessed sample trees alive · official full-cohort survival 82.00%"],
+    ["Monitoring Coverage", "8.33%", "1 of 12 eligible planting records"],
+    ["Assessed Sample Trees", "10", "In complete Admin-approved visits"],
+    ["Awaiting Approval", "3", "Submitted results not yet approved by Admin"],
+  ]);
+});
+
+test("Survival Monitoring KPIs while loading or without sample analytics never show invented zeros", () => {
+  const loading = monitoringKpiView({ survival: monitoringSurvivalView({ sample: null, sampleLoading: true, official }), sample: null, coverage: null, coverageLoading: true, pendingRecords: 0 });
+  assert.deepEqual(loading.slice(1).map((card) => card.value), ["—", "—", "—"]);
+  const disabled = { available: false, unavailableReason: "disabled", summary: { survivalRate: null, totalSampleTrees: 0 }, conditions: [], trend: [] };
+  const off = monitoringKpiView({ survival: monitoringSurvivalView({ sample: disabled, official }), sample: disabled, coverage: null, pendingRecords: 2 });
+  assert.deepEqual(off.map((card) => [card.value, card.description]).slice(1), [
+    ["—", "Coverage data unavailable"],
+    ["—", "Sample monitoring analytics are not enabled"],
+    ["2", "Submitted results not yet approved by Admin"],
+  ]);
 });

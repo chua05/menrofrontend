@@ -4,7 +4,8 @@
 // rate is a dash and a month without results is a gap: never 0%.
 
 const known = (value) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
-import { formatRate, sampleTreesContext } from "./survivalFormat.js";
+import { coverageView, formatRate, sampleTreesContext } from "./survivalFormat.js";
+import { SAMPLE_UNAVAILABLE_NOTES, sampleAvailability } from "./dashboardAnalytics.js";
 
 const percent = formatRate;
 const LOADING = "Loading approved sample monitoring results…";
@@ -91,4 +92,30 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
     emptyMessage: "No survival monitoring records have been submitted yet.",
     trend: official?.trend || [],
   };
+}
+
+// The four Survival Monitoring KPI cards: Overall Sample Survival Rate (with the official full-cohort figure in its note),
+// Monitoring Coverage, Assessed Sample Trees and Awaiting Approval. Unknown values are a dash, never 0.
+// pendingRecords: lifecycles whose latest submission awaits review (aggregate monitoring records).
+export function monitoringKpiView({ survival, sample, coverage, coverageLoading = false, sampleLoading = false, pendingRecords = 0 }) {
+  const availability = sample ? sampleAvailability({ permanentSample: sample }) : null;
+  const summary = sample?.summary || {};
+  const coverageCard = coverageLoading ? { value: "—", note: "Loading monitoring coverage…" } : coverageView(coverage);
+  let assessed;
+  if (!sample) assessed = { value: "—", description: sampleLoading || survival?.mode === "loading" ? LOADING : SAMPLE_UNAVAILABLE_NOTES.unavailable };
+  else if (availability !== "available") assessed = { value: "—", description: SAMPLE_UNAVAILABLE_NOTES[availability] };
+  else {
+    const awaiting = known(summary.cohortsAwaitingRechecking) ?? 0;
+    assessed = { value: String(known(summary.assessedSampleTrees) ?? known(summary.totalSampleTrees) ?? 0),
+      description: `In complete Admin-approved visits${awaiting > 0 ? ` · ${awaiting} ${awaiting === 1 ? "planting" : "plantings"} awaiting rechecking` : ""}` };
+  }
+  const samplePending = sample && availability === "available" ? known(summary.pendingVisits) ?? 0 : 0;
+  const pendingKnown = pendingRecords !== null && (Boolean(sample) || !(sampleLoading || survival?.mode === "loading"));
+  return [
+    { title: survival.kpi.title, value: survival.kpi.value, description: survival.kpi.description, tone: "green" },
+    { title: "Monitoring Coverage", value: coverageCard.value, description: coverageCard.note, tone: "blue" },
+    { title: "Assessed Sample Trees", value: assessed.value, description: assessed.description, tone: "total" },
+    { title: "Awaiting Approval", value: pendingKnown ? String(pendingRecords + samplePending) : "—",
+      description: "Submitted results not yet approved by Admin", tone: "orange" },
+  ];
 }
