@@ -33,7 +33,7 @@ const SITE_CONDITIONS = [
 ];
 // The filter also reaches each permanent-sample tree's latest condition, which can be Needs Rechecking.
 const CONDITION_OPTIONS = [...SITE_CONDITIONS.slice(0, 3), "Needs Rechecking", "Not Yet Monitored"];
-const EMPTY_TREE_DATA = { trees: [], pendingTrees: [], locationUnavailable: 0, available: null, unavailableReason: null };
+const EMPTY_TREE_DATA = { trees: [], pendingTrees: [], treesWithoutLocation: [], locationUnavailable: 0, available: null, unavailableReason: null };
 
 
 function normalizeText(value) {
@@ -240,6 +240,8 @@ export default function MapVisualizationPage() {
   const [treeError, setTreeError] = useState("");
 
   const [plantingSites, setPlantingSites] = useState([]);
+  // Verified trees planted per site from the analytics service, so the map uses the same rule as Analytics and Dashboard.
+  const [analyticsPlanted, setAnalyticsPlanted] = useState(() => new Map());
   const [sitesLoading, setSitesLoading] = useState(true);
   const [sitesError, setSitesError] = useState("");
 
@@ -268,6 +270,8 @@ export default function MapVisualizationPage() {
           trees: payload.data.trees,
           pendingTrees: Array.isArray(payload.data.pendingTrees) ? payload.data.pendingTrees : [],
           locationUnavailable: Number(payload.data.locationUnavailable) || 0,
+          // Approved trees with no saved GPS: not drawn, but part of the survival figures (as in Analytics).
+          treesWithoutLocation: Array.isArray(payload.data.treesWithoutLocation) ? payload.data.treesWithoutLocation : [],
           // false when permanent-sample analytics are switched off or unreadable: shown as such, never as 0 trees.
           available: payload.data.available !== false,
           unavailableReason: payload.data.unavailableReason || null,
@@ -287,6 +291,11 @@ export default function MapVisualizationPage() {
       if (!token) throw new Error("Your session has expired. Please sign in again.");
       // Tree markers load beside the site records; a failure there never removes the planting sites.
       const treesLoaded = loadTreeMarkers(token);
+      // Per-site verified planting (analytics rules); without it the map falls back to summing verified reports.
+      const plantedLoaded = fetch(`${API_BASE_URL}/analytics/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+        .then((payload) => setAnalyticsPlanted(new Map((payload?.data?.siteMap || []).map((row) => [row.id, Number(row.planted) || 0]))))
+        .catch((error) => console.error("Unable to load verified planting per site:", error));
       const paths = ["/sites", "/planting-reports", "/monitoring"];
       const responses = await Promise.all(paths.map((path) => fetch(`${API_BASE_URL}${path}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -298,7 +307,7 @@ export default function MapVisualizationPage() {
       setPlantingSites(payloads[0].data);
       setPlantingReports(payloads[1].data);
       setMonitoringRecords(payloads[2].data);
-      await treesLoaded;
+      await Promise.all([treesLoaded, plantedLoaded]);
     } catch (error) {
       console.error("Unable to load map planting sites:", error);
       setSitesError("Unable to load current map records.");
@@ -425,7 +434,7 @@ export default function MapVisualizationPage() {
         );
 
       // The backend's verified planted total (analytics rules); summing reports here is only for an older backend.
-      const verifiedPlanted = Number(site?.verifiedPlanted);
+      const verifiedPlanted = analyticsPlanted.has(site.id) ? analyticsPlanted.get(site.id) : Number(site?.verifiedPlanted);
       const treesPlanted = Number.isFinite(verifiedPlanted)
         ? verifiedPlanted
         : relatedReports.reduce(
@@ -446,7 +455,7 @@ export default function MapVisualizationPage() {
         getLatestMonitoringCondition(
           relatedMonitoring
             .map((record) => approvedResultOf(record))
-            .filter(Boolean)
+            .filter((approved) => approved?.fullCount)
             .map((approved) => ({ monitoredDate: approved.date, healthy: approved.healthy, damaged: approved.damaged, dead: approved.dead }))
         );
 
@@ -493,6 +502,7 @@ export default function MapVisualizationPage() {
     activeSites,
     verifiedReports,
     activeMonitoringRecords,
+    analyticsPlanted,
   ]);
 
   // Approved markers first; Pending Review markers are drawn but never counted as approved.
@@ -617,7 +627,11 @@ export default function MapVisualizationPage() {
     return totals.totalChecked > 0 ? Number(((totals.surviving / totals.totalChecked) * 100).toFixed(2)) : null;
   }, [filteredSites]);
   // Overall Sample Survival Rate of the filtered approved, complete permanent-sample trees (as in Analytics).
-  const sampleSurvival = useMemo(() => sampleTreeSurvival(filteredTrees), [filteredTrees]);
+  // Place and species filters only: the condition filter chooses which markers are drawn, not the survival rate.
+  const survivalTrees = useMemo(() => filterMapTrees([...treeData.trees, ...treeData.treesWithoutLocation], {
+    barangay: barangayFilter, site: siteFilter, species: speciesFilter,
+  }), [treeData, barangayFilter, siteFilter, speciesFilter]);
+  const sampleSurvival = useMemo(() => sampleTreeSurvival(survivalTrees), [survivalTrees]);
   const survivalKpiNote = sampleSurvival.assessed > 0
     ? `${sampleSurvival.surviving} of ${sampleSurvival.assessed} assessed sample trees alive`
     : officialSurvivalRate !== null ? `Official full-cohort survival ${formatRate(officialSurvivalRate)}` : "Not yet monitored";
@@ -771,9 +785,9 @@ export default function MapVisualizationPage() {
 
       <KpiGrid label="Map summary">
         <KpiCard title="Planting Sites" value={formatNumber(filteredSites.length)} description="Registered sites" tone="total" />
-        <KpiCard title="Trees Planted" value={formatNumber(totalTreesPlanted)} description="Verified reports" tone="green" />
+        <KpiCard title="Trees Planted" value={formatNumber(totalTreesPlanted)} description="Verified planting at the shown sites" tone="green" />
         <KpiCard title="Overall Sample Survival Rate" value={formatRate(sampleSurvival.rate)} description={survivalKpiNote} tone="green" />
-        <KpiCard title="Barangays Covered" value={formatNumber(barangaysCovered)} description="With planting sites" tone="blue" />
+        <KpiCard title="Barangays with Registered Sites" value={formatNumber(barangaysCovered)} description="Barangays of the shown planting sites" tone="blue" />
         <KpiCard title="Active Sites" value={formatNumber(activeSites.length)} description="Currently active" tone="orange" />
       </KpiGrid>
 
@@ -1102,7 +1116,7 @@ export default function MapVisualizationPage() {
 
             <div className="mv-summary-row">
               <span>
-                Barangays Covered
+                Barangays with Registered Sites
               </span>
 
               <strong>
@@ -1266,7 +1280,7 @@ export default function MapVisualizationPage() {
                 </span>
 
                 <strong>
-                  {formatRate(sampleTreeSurvival(filteredTrees.filter((tree) => treeOnSite(tree, selectedSite))).rate)}
+                  {formatRate(sampleTreeSurvival(survivalTrees.filter((tree) => treeOnSite(tree, selectedSite))).rate)}
                 </strong>
               </div>
 

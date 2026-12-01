@@ -7,6 +7,7 @@ import { authenticatedFetch } from "../services/authenticatedApi";
 import { sampleAnalyticsEnabled } from "../utils/permanentSampleFeatures";
 import { SAMPLE_UNAVAILABLE_NOTES, distributionTrendState, sampleAvailability } from "../utils/dashboardAnalytics";
 import { coverageView, formatRate, sampleTreesContext } from "../utils/survivalFormat";
+import { chartPeriodLabel, kpiPeriodLabel } from "../utils/analyticsScope";
 import AnalyticsSitesMap from "../components/analytics/AnalyticsSitesMap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/reforestation-analytics.css";
@@ -95,6 +96,9 @@ export default function ReforestationAnalyticsPage() {
   const distributionState = distributionTrendState(analytics);
   const sampleState = sampleAvailability(analytics);
   const coverage = coverageView(analytics.monitoringCoverage);
+  // Scope of the figures on screen (the filters the server answered), so all-time KPIs and six-month charts are not confused.
+  const kpiScope = kpiPeriodLabel(analytics.meta?.filters || {});
+  const withPeriod = (text, trend) => { const period = chartPeriodLabel(trend); return period ? `${text} · ${period}` : text; };
   const sampleNote = sampleState === "available" ? NO_SAMPLE_RESULTS : SAMPLE_UNAVAILABLE_NOTES[sampleState];
   const plantingTrend = analytics.plantingTrend || [];
   const survivalTrend = sample.trend || [];
@@ -116,11 +120,11 @@ export default function ReforestationAnalyticsPage() {
     </header>
     {loadError && <div className="ra-error-banner" role="alert"><FiAlertCircle />{loadError}</div>}
     <KpiGrid label="Analytics summary" className="ra-kpis">
-      <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description="Actual released quantity" />
-      <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description="Verified reports and historical records" />
+      <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description={`Actual released quantity · ${kpiScope}`} />
+      <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description={`Verified planting reports · ${kpiScope}`} />
       <KpiCard tone="green" title="Overall Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState !== "available" ? sampleNote : sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleSummary.pendingVisits ? "Awaiting Admin approval" : sampleNote) : sampleTreesContext(sampleSummary, analytics.permanentSample?.scope)} />
-      <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description="Approved planting reports" />
-      <KpiCard tone="total" title="Barangays Covered" value={formatNumber(summary.barangaysCovered)} description="With verified planting activity" />
+      <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description={`Approved planting reports · ${kpiScope}`} />
+      <KpiCard tone="total" title="Barangays with Verified Planting" value={formatNumber(summary.barangaysCovered)} description={`Verified planting activity · ${kpiScope}`} />
       <KpiCard tone="blue" title="Monitoring Coverage" value={coverage.value} description={coverage.note} />
     </KpiGrid>
     <div className="ra-filter-card" role="search" aria-label="Analytics filters">
@@ -133,14 +137,14 @@ export default function ReforestationAnalyticsPage() {
       {updating && <p className="ra-updating" role="status">Updating analytics…</p>}
     </div>
     <div className="ra-chart-grid ra-chart-grid-top">
-      <ChartCard title="Monthly Seedling Distribution" subtitle="Released seedlings per month (actual distribution records)" empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
+      <ChartCard title="Monthly Seedling Distribution" subtitle={withPeriod("Released seedlings per month (actual distribution records)", distributionTrend)} empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
         : distributionState === "empty" && (filtered ? "No seedlings were released for the selected filters in this period." : "No seedlings were released in this period.")}>
         {distributionState === "data" && <MonthlyBars data={distributionTrend} label="Seedlings Released" />}
       </ChartCard>
-      <ChartCard title="Monthly Verified Trees Planted" subtitle="Verified trees planted per month of planting (approved planting reports and historical records)" empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
+      <ChartCard title="Monthly Verified Trees Planted" subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
         {hasCounts(plantingTrend) && <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />}
       </ChartCard>
-      <ChartCard title="Sample Survival Rate Trend" subtitle="Permanent sample survival by month monitored (Admin-approved visits)" empty={!hasSurvival && (sampleState === "available" ? "No complete Admin-approved sample monitoring results for the selected filters." : `${sampleNote}.`)}>
+      <ChartCard title="Sample Survival Rate Trend" subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState === "available" ? "No complete Admin-approved sample monitoring results for the selected filters." : `${sampleNote}.`)}>
         {/* A month without complete approved sample results stays a gap: it is not 0 %. */}
         {hasSurvival && <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><LineChart data={survivalTrend} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} /><Tooltip content={<SurvivalTooltip />} /><Line type="linear" dataKey="rate" stroke="#238b45" strokeWidth={2.5} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer>}
       </ChartCard>
