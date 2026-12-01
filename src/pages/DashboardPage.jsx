@@ -2107,7 +2107,7 @@ export default function DashboardPage() {
     },
     {
       id: "survival",
-      // Permanent-sample results of Admin-approved Monitor Planted Trees visits; official full-cohort survival is in the note.
+      // Permanent-sample results of Admin-approved Monitor Planted Trees visits; the note gives the trees and coverage (or the official full-cohort rate without coverage data).
       label: survivalCard.label,
       value: survivalCard.value,
       tone: "green",

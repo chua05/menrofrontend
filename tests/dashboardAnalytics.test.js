@@ -109,12 +109,12 @@ test("survival card: the rate comes with its trees and coverage; pending-only re
     permanentSample: { available: true, scope: "all", summary: { survivalRate: 90, survivingSampleTrees: 9, assessedSampleTrees: 10, totalSampleTrees: 10 } },
     monitoringCoverage: { eligiblePlantings: 12, monitoredPlantings: 1, rate: 8.33 } };
   assert.deepEqual(survivalCardView(full), { label: "Overall Sample Survival Rate", value: "90.00%",
-    note: "9 of 10 assessed sample trees alive · 1 of 12 plantings monitored" },
+    note: "9 of 10 assessed sample trees alive · 1 of 12 eligible plantings monitored" },
     "short enough for the dashboard card; the official full-cohort rate is labelled in the activity chart");
   const pending = { summary: { sampleSurvivalRate: null, overallSurvivalRate: null },
     permanentSample: { available: true, summary: { survivalRate: null, totalSampleTrees: 0, pendingVisits: 2 } },
     monitoringCoverage: { eligiblePlantings: 4, monitoredPlantings: 0, rate: 0 } };
-  assert.deepEqual([survivalCardView(pending).value, survivalCardView(pending).note], ["—", "Awaiting Admin approval · 0 of 4 plantings monitored"]);
+  assert.deepEqual([survivalCardView(pending).value, survivalCardView(pending).note], ["—", "Awaiting Admin approval · 0 of 4 eligible plantings monitored"]);
   const allDead = { ...full, summary: { sampleSurvivalRate: 0, overallSurvivalRate: null },
     permanentSample: { available: true, summary: { survivalRate: 0, survivingSampleTrees: 0, assessedSampleTrees: 10 } } };
   assert.equal(survivalCardView(allDead).value, "0.00%", "a confirmed all-dead result is a genuine 0.00%");

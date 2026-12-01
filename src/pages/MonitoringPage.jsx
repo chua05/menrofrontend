@@ -2061,10 +2061,12 @@ export default function MonitoringPage() {
                           // The approved condition; a newer unapproved submission is named here and in the record details.
                           {...(!view && record.results?.provisional ? {
                             title: `Approved condition. Latest submission: ${record.results.provisional.status} (provisional)`,
-                            "aria-label": `${condition}. Latest submission: ${record.results.provisional.status}, provisional`,
                           } : {})}
                         >
                           {condition}
+                          {!view && record.results?.provisional && (
+                            <span className="menro-visually-hidden">{`. Latest submission: ${record.results.provisional.status}, provisional`}</span>
+                          )}
                         </span>
                         {view?.latest && <span className="sm-site-sub">{view.latest}</span>}
                       </td>
