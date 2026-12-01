@@ -40,6 +40,8 @@ import { plantingSiteSearchFields } from "../utils/tableSearchFields";
 import "../styles/planting-sites.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 import { beginAccountRequest } from "../services/authenticatedApi";
+import { applySiteCondition, siteConditionsFrom } from "../utils/siteConditions";
+import { formatRate } from "../utils/survivalFormat";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -284,6 +286,9 @@ export default function SitesPage() {
 
   const [selectedSite, setSelectedSite] = useState(null);
   const [detailsSite, setDetailsSite] = useState(null);
+  // Admin/Staff: each site's condition and survival from approved monitoring (analytics siteMap). Participants keep the
+  // stored site fields, since program analytics are restricted to Admin and Staff.
+  const [siteConditions, setSiteConditions] = useState(() => new Map());
   const [detailsError, setDetailsError] = useState("");
 
   const [activeDetailTab, setActiveDetailTab] =
@@ -312,13 +317,14 @@ export default function SitesPage() {
     useState("all");
 
   // One search index per loaded site (IDs, name, barangay, location, status, condition, capacity).
-  const siteSearchIndexes = useMemo(() => new Map(sites.map((site) => [
+  const conditionedSites = useMemo(() => sites.map((site) => applySiteCondition(site, siteConditions)), [sites, siteConditions]);
+  const siteSearchIndexes = useMemo(() => new Map(conditionedSites.map((site) => [
     site,
     buildSearchIndex(plantingSiteSearchFields(site)),
-  ])), [sites]);
+  ])), [conditionedSites]);
 
   const filteredSites = useMemo(() => {
-    return sites.filter((site) => {
+    return conditionedSites.filter((site) => {
       const matchesQuery = matchesSearch(siteSearchIndexes.get(site), search);
 
       const status = getSiteStatus(site);
@@ -342,7 +348,7 @@ export default function SitesPage() {
       );
     });
   }, [
-    sites,
+    conditionedSites,
     siteSearchIndexes,
     search,
     statusFilter,
@@ -428,6 +434,16 @@ export default function SitesPage() {
     return payload;
   }
 
+  async function loadSiteConditions() {
+    try {
+      const response = await apiRequest("/analytics/dashboard");
+      setSiteConditions(siteConditionsFrom(response.data));
+    } catch (error) {
+      // The stored fields stay visible; the page still works without the analytics service.
+      console.error("Approved site conditions unavailable:", error);
+    }
+  }
+
   async function loadSites() {
     const loadSeq = ++sitesLoadSeq.current;
     const response = await apiRequest("/sites");
@@ -477,6 +493,9 @@ export default function SitesPage() {
         loadSites(),
         canManage
           ? loadArchivedSites()
+          : Promise.resolve(),
+        canManage
+          ? loadSiteConditions()
           : Promise.resolve(),
       ]);
     } catch (error) {
@@ -1532,7 +1551,7 @@ export default function SitesPage() {
                   style={{
                     background:
                       getConditionColor(
-                        selectedSite.treeCondition ||
+                        applySiteCondition(selectedSite, siteConditions).treeCondition ||
                           "Not Yet Monitored"
                       ),
                   }}
@@ -1611,7 +1630,7 @@ export default function SitesPage() {
                 "information" && (
                 <SiteInformation
                   site={
-                    selectedSite
+                    applySiteCondition(selectedSite, siteConditions)
                   }
                   status={
                     selectedStatus
@@ -1698,7 +1717,7 @@ export default function SitesPage() {
             <div className="ps-modal-body">
               {detailsError && <p role="alert">{detailsError}</p>}
               <SiteInformation
-                site={detailsSite}
+                site={applySiteCondition(detailsSite, siteConditions)}
                 status={getSiteStatus(detailsSite)}
                 utilization={getUtilization(detailsSite)}
                 available={getAvailableCapacity(detailsSite)}
@@ -2635,7 +2654,7 @@ function SiteInformation({
           value={
             site.survivalRate == null
               ? "Not yet available"
-              : `${site.survivalRate}%`
+              : formatRate(site.survivalRate)
           }
         />
 

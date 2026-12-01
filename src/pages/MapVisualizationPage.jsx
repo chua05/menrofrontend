@@ -17,6 +17,8 @@ import { drawSiteOverlay } from "../components/map/siteOverlayLayer";
 import { SiteCenterKey, TreeKey, UtilizationSwatch } from "../components/map/MapLegendKeys";
 import { UTILIZATION_LEGEND, siteUtilization } from "../utils/siteUtilization";
 import { filterMapTrees, siteHasMatchingTree, treeOnSite } from "../utils/mapTrees";
+import { approvedFullCohortTotals, approvedResultOf, sampleTreeSurvival } from "../utils/mapSurvival";
+import { formatRate } from "../utils/survivalFormat";
 import "../styles/map-visualization.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 
@@ -113,28 +115,6 @@ function getMonitoringSiteName(record) {
     record?.siteName ||
       record?.plantingSiteName
   );
-}
-
-function getMonitoringTotals(record) {
-  const history = Array.isArray(record?.history) ? record.history : [];
-  if (history.length > 0) return getMonitoringTotals(history[history.length - 1]);
-  const healthy = Number(record?.healthyCount ?? record?.healthy) || 0;
-  const damaged = Number(record?.damagedCount ?? record?.damaged) || 0;
-  const dead = Number(record?.deadCount ?? record?.dead) || 0;
-
-  let totalChecked = Number(record?.totalMonitored ?? record?.totalChecked) || 0;
-
-  if (totalChecked <= 0) {
-    totalChecked = healthy + damaged + dead;
-  }
-
-  return {
-    healthy,
-    damaged,
-    dead,
-    totalChecked,
-    surviving: healthy + damaged,
-  };
 }
 
 function getSiteId(site) {
@@ -461,57 +441,18 @@ export default function MapVisualizationPage() {
       const utilizationStatus = siteUtilization({ maximumCapacity: capacity, verifiedPlanted: treesPlanted });
       const utilization = utilizationStatus.percent;
 
+      // Site condition and survival from approved results only; a newer unapproved submission never changes them.
       const condition =
         getLatestMonitoringCondition(
           relatedMonitoring
+            .map((record) => approvedResultOf(record))
+            .filter(Boolean)
+            .map((approved) => ({ monitoredDate: approved.date, healthy: approved.healthy, damaged: approved.damaged, dead: approved.dead }))
         );
 
-      const monitoringTotals =
-        relatedMonitoring.reduce(
-          (total, record) => {
-            const current =
-              getMonitoringTotals(record);
-
-            return {
-              healthy:
-                total.healthy +
-                current.healthy,
-
-              damaged:
-                total.damaged +
-                current.damaged,
-
-              dead:
-                total.dead +
-                current.dead,
-
-              surviving:
-                total.surviving +
-                current.surviving,
-
-              totalChecked:
-                total.totalChecked +
-                current.totalChecked,
-            };
-          },
-          {
-            healthy: 0,
-            damaged: 0,
-            dead: 0,
-            surviving: 0,
-            totalChecked: 0,
-          }
-        );
-
-      const survivalRate =
-        monitoringTotals.totalChecked > 0
-          ? Math.round(
-              (
-                monitoringTotals.surviving /
-                monitoringTotals.totalChecked
-              ) * 100
-            )
-          : 0;
+      const monitoringTotals = approvedFullCohortTotals(relatedMonitoring);
+      // Official full-cohort survival of this site; null (shown as "—") when not yet monitored, never 0%.
+      const survivalRate = monitoringTotals.rate;
 
       const species = [
         ...new Set(
@@ -667,36 +608,19 @@ export default function MapVisualizationPage() {
     );
   }, [filteredSites]);
 
-  const overallSurvivalRate = useMemo(() => {
-    const totals =
-      filteredSites.reduce(
-        (total, site) => ({
-          surviving:
-            total.surviving +
-            site.monitoringTotals
-              .surviving,
-
-          totalChecked:
-            total.totalChecked +
-            site.monitoringTotals
-              .totalChecked,
-        }),
-        {
-          surviving: 0,
-          totalChecked: 0,
-        }
-      );
-
-    if (totals.totalChecked <= 0) {
-      return 0;
-    }
-
-    return Math.round(
-      (totals.surviving /
-        totals.totalChecked) *
-        100
-    );
+  // Official full-cohort survival of the filtered sites (approved full counts only).
+  const officialSurvivalRate = useMemo(() => {
+    const totals = filteredSites.reduce((total, site) => ({
+      surviving: total.surviving + site.monitoringTotals.surviving,
+      totalChecked: total.totalChecked + site.monitoringTotals.totalChecked,
+    }), { surviving: 0, totalChecked: 0 });
+    return totals.totalChecked > 0 ? Number(((totals.surviving / totals.totalChecked) * 100).toFixed(2)) : null;
   }, [filteredSites]);
+  // Overall Sample Survival Rate of the filtered approved, complete permanent-sample trees (as in Analytics).
+  const sampleSurvival = useMemo(() => sampleTreeSurvival(filteredTrees), [filteredTrees]);
+  const survivalKpiNote = sampleSurvival.assessed > 0
+    ? `${sampleSurvival.surviving} of ${sampleSurvival.assessed} assessed sample trees alive`
+    : officialSurvivalRate !== null ? `Official full-cohort survival ${formatRate(officialSurvivalRate)}` : "Not yet monitored";
 
   const barangaysCovered = useMemo(() => {
     return new Set(
@@ -848,7 +772,7 @@ export default function MapVisualizationPage() {
       <KpiGrid label="Map summary">
         <KpiCard title="Planting Sites" value={formatNumber(filteredSites.length)} description="Registered sites" tone="total" />
         <KpiCard title="Trees Planted" value={formatNumber(totalTreesPlanted)} description="Verified reports" tone="green" />
-        <KpiCard title="Overall Survival Rate" value={`${overallSurvivalRate}%`} description="Monitoring records" tone="green" />
+        <KpiCard title="Overall Sample Survival Rate" value={formatRate(sampleSurvival.rate)} description={survivalKpiNote} tone="green" />
         <KpiCard title="Barangays Covered" value={formatNumber(barangaysCovered)} description="With planting sites" tone="blue" />
         <KpiCard title="Active Sites" value={formatNumber(activeSites.length)} description="Currently active" tone="orange" />
       </KpiGrid>
@@ -1190,11 +1114,11 @@ export default function MapVisualizationPage() {
 
             <div className="mv-summary-row">
               <span>
-                Overall Survival
+                Overall Sample Survival
               </span>
 
               <strong>
-                {overallSurvivalRate}%
+                {formatRate(sampleSurvival.rate)}
               </strong>
             </div>
 
@@ -1328,14 +1252,21 @@ export default function MapVisualizationPage() {
 
               <div className="mv-summary-row">
                 <span>
-                  Survival Rate
+                  Official Full-Cohort Survival
                 </span>
 
                 <strong>
-                  {
-                    selectedSite.survivalRate
-                  }
-                  %
+                  {selectedSite.survivalRate === null ? "Not Yet Monitored" : formatRate(selectedSite.survivalRate)}
+                </strong>
+              </div>
+
+              <div className="mv-summary-row">
+                <span>
+                  Sample Survival (Approved)
+                </span>
+
+                <strong>
+                  {formatRate(sampleTreeSurvival(filteredTrees.filter((tree) => treeOnSite(tree, selectedSite))).rate)}
                 </strong>
               </div>
 

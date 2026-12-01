@@ -62,6 +62,7 @@ import * as exifr from "exifr";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import { monitoringSampleQuery, monitoringSurvivalView } from "../utils/monitoringSampleView";
 import { formatRate } from "../utils/survivalFormat";
+import { monitoringResults } from "../utils/monitoringResults";
 import "../styles/survival-monitoring.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 import PageLoadingState from "../components/PageLoadingState";
@@ -265,6 +266,8 @@ function todayInManila() {
 
 function normalizeMonitoringRecord(record) {
   const history = Array.isArray(record?.history) ? record.history : [];
+  // Latest approved result and, kept apart, a newer unapproved submission (provisional).
+  const results = monitoringResults({ ...record, history });
   const latest = history.length > 0 ? history[history.length - 1] : null;
   const healthy = Number(
     latest?.healthyCount ?? record?.healthyCount ??
@@ -340,6 +343,9 @@ function normalizeMonitoringRecord(record) {
         dead,
         totalChecked
       ),
+    // The official current condition comes from the latest approved result, never from an unapproved submission.
+    ...(history.length > 0 ? { condition: results.condition } : {}),
+    results,
     reviewStatus:
       record?.reviewStatus || "Pending",
     archived:
@@ -2074,6 +2080,7 @@ export default function MonitoringPage() {
                           {condition}
                         </span>
                         {view?.latest && <span className="sm-site-sub">{view.latest}</span>}
+                        {!view && record.results?.provisional && <span className="sm-site-sub">Latest submission: {record.results.provisional.status} (provisional)</span>}
                       </td>
                       <td>
                         <div
@@ -2793,14 +2800,40 @@ export default function MonitoringPage() {
 
               {selectedRecord.history?.length > 0 && (
                 <section className="sm-detail-section">
-                  <h3>Latest Monitoring Summary</h3>
+                  <h3>Latest Approved Result</h3>
+                  {selectedRecord.results?.approved ? (
+                    <>
+                      <div className="sm-detail-summary-grid">
+                        <div><span>Healthy</span><strong>{selectedRecord.results.approved.healthy}</strong></div>
+                        <div><span>Damaged</span><strong>{selectedRecord.results.approved.damaged}</strong></div>
+                        <div><span>Dead</span><strong>{selectedRecord.results.approved.dead}</strong></div>
+                        <div className="is-survival"><span>Survival Rate</span><strong>{selectedRecord.results.approved.fullCount ? formatRate(selectedRecord.results.approved.survivalRate) : "—"}</strong></div>
+                      </div>
+                      <p className="sm-site-sub">
+                        {formatDate(selectedRecord.results.approved.date)} · {selectedRecord.results.approved.fullCount
+                          ? `${selectedRecord.results.approved.total} trees counted`
+                          : `Partial check of ${selectedRecord.results.approved.total} trees — not a final survival rate`}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="sm-site-sub">No approved monitoring result yet.</p>
+                  )}
+                </section>
+              )}
 
+              {selectedRecord.results?.provisional && (
+                <section className="sm-detail-section">
+                  <h3>Latest Submission — {selectedRecord.results.provisional.status}</h3>
                   <div className="sm-detail-summary-grid">
-                    <div><span>Healthy</span><strong>{selectedRecord.healthy}</strong></div>
-                    <div><span>Damaged</span><strong>{selectedRecord.damaged}</strong></div>
-                    <div><span>Dead</span><strong>{selectedRecord.dead}</strong></div>
-                    <div className="is-survival"><span>Survival Rate</span><strong>{selectedRecord.survivalRate}%</strong></div>
+                    <div><span>Healthy</span><strong>{selectedRecord.results.provisional.healthy}</strong></div>
+                    <div><span>Damaged</span><strong>{selectedRecord.results.provisional.damaged}</strong></div>
+                    <div><span>Dead</span><strong>{selectedRecord.results.provisional.dead}</strong></div>
+                    <div className="is-survival"><span>Survival Rate</span><strong>{selectedRecord.results.provisional.fullCount ? formatRate(selectedRecord.results.provisional.survivalRate) : "—"}</strong></div>
                   </div>
+                  <p className="sm-site-sub">
+                    {formatDate(selectedRecord.results.provisional.date)} · Provisional: not included in official survival figures
+                    {selectedRecord.results.provisional.fullCount ? "" : ` · partial check of ${selectedRecord.results.provisional.total} trees`}
+                  </p>
                 </section>
               )}
 
