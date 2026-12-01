@@ -45,6 +45,7 @@ import { BULAN_BARANGAYS } from "../utils/userTypes";
 import { drawSiteOverlay } from "../components/map/siteOverlayLayer";
 import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, survivalCardView } from "../utils/dashboardAnalytics";
 import { formatRate } from "../utils/survivalFormat";
+import { applySiteCondition, siteConditionsFrom } from "../utils/siteConditions";
 import { MAP_MAX_ZOOM, addBasemap } from "../components/map/basemap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/dashboard-page.css";
@@ -1933,7 +1934,9 @@ export default function DashboardPage() {
 
   // Admin/Staff: the analytics trends (planting month, release month, official survival). Participants: their own records.
   const analyticsFigures = useMemo(() => managementFigures(analytics), [analytics]);
-  const survivalCard = useMemo(() => survivalCardView(analytics), [analytics]);
+  // Until analytics arrive the card says it is loading (as the other analytics cards do), not "unavailable".
+  const survivalCard = useMemo(() => (analytics ? survivalCardView(analytics)
+    : { label: "Overall Sample Survival Rate", value: "—", note: analyticsUnavailable ? "Analytics unavailable" : "Loading…" }), [analytics, analyticsUnavailable]);
   const barangaySurvival = useMemo(() => barangaySurvivalView(analytics), [analytics]);
   const monthlyActivity =
     useMemo(
@@ -1982,6 +1985,7 @@ export default function DashboardPage() {
       ]
     );
 
+  const approvedSiteConditions = useMemo(() => siteConditionsFrom(analytics), [analytics]);
   const topSites = useMemo(
     () =>
       filteredSites
@@ -2019,9 +2023,10 @@ export default function DashboardPage() {
             treesPlanted,
             capacity,
             utilization,
+            // Admin/Staff: the approved condition from analytics (as on Planting Sites), not the stored placeholder.
             condition:
               getSiteCondition(
-                site,
+                applySiteCondition(site, approvedSiteConditions),
                 dashboardMonitoring
               ),
           };
@@ -2036,6 +2041,7 @@ export default function DashboardPage() {
       filteredSites,
       dashboardMonitoring,
       dashboardReports,
+      approvedSiteConditions,
     ]
   );
 

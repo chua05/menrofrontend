@@ -44,7 +44,7 @@ export function survivalCardView(analytics) {
   const sampleSummary = analytics.permanentSample?.summary || {};
   const coverage = analytics.monitoringCoverage;
   const eligible = known(coverage?.eligiblePlantings) ?? 0;
-  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} eligible planting records monitored` : "";
+  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} plantings monitored` : "";
   const officialPart = figures.officialSurvivalRate === null
     ? "official full-cohort survival not yet available"
     : `official full-cohort survival ${formatRate(figures.officialSurvivalRate)}`;
@@ -56,7 +56,8 @@ export function survivalCardView(analytics) {
     const parts = [reason, coveragePart, figures.officialSurvivalRate === null ? "" : officialPart];
     return { label, value: "—", note: parts.filter(Boolean).join(" · ") };
   }
-  const parts = [sampleTreesContext(sampleSummary, analytics.permanentSample?.scope), coveragePart, officialPart];
+  // Kept to two short parts on the dashboard card; the official full-cohort rate is labelled in the activity chart.
+  const parts = [sampleTreesContext(sampleSummary, analytics.permanentSample?.scope), coveragePart || officialPart];
   return { label, value: formatRate(figures.sampleSurvivalRate), note: parts.filter(Boolean).join(" · ") };
 }
 
