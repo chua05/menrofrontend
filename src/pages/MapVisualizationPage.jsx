@@ -242,6 +242,8 @@ export default function MapVisualizationPage() {
   const [plantingSites, setPlantingSites] = useState([]);
   // Verified trees planted per site from the analytics service, so the map uses the same rule as Analytics and Dashboard.
   const [analyticsPlanted, setAnalyticsPlanted] = useState(() => new Map());
+  // The analytics dashboard is heavy: it is read on load and on Refresh Map, and at most every five minutes otherwise.
+  const plantedRequest = useRef({ sequence: 0, loadedAt: 0 });
   const [sitesLoading, setSitesLoading] = useState(true);
   const [sitesError, setSitesError] = useState("");
 
@@ -257,7 +259,7 @@ export default function MapVisualizationPage() {
 
   const [selectedSite, setSelectedSite] = useState(null);
 
-  const refreshData = async () => {
+  const refreshData = async ({ force = false } = {}) => {
     // Admin-approved permanent-sample trees (and, kept apart, trees of visits awaiting Admin review).
     const loadTreeMarkers = async (token) => {
       try {
@@ -291,11 +293,24 @@ export default function MapVisualizationPage() {
       if (!token) throw new Error("Your session has expired. Please sign in again.");
       // Tree markers load beside the site records; a failure there never removes the planting sites.
       const treesLoaded = loadTreeMarkers(token);
-      // Per-site verified planting (analytics rules); without it the map falls back to summing verified reports.
-      const plantedLoaded = fetch(`${API_BASE_URL}/analytics/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-        .then((payload) => setAnalyticsPlanted(new Map((payload?.data?.siteMap || []).map((row) => [row.id, Number(row.planted) || 0]))))
-        .catch((error) => console.error("Unable to load verified planting per site:", error));
+      // Per-site verified planting (analytics rules); without it the map falls back to summing verified reports. It does
+      // not hold the map's loading state, and an older answer never replaces a newer one.
+      const planted = plantedRequest.current;
+      if (force || Date.now() - planted.loadedAt >= 5 * 60_000) {
+        const sequence = ++planted.sequence;
+        planted.loadedAt = Date.now();
+        fetch(`${API_BASE_URL}/analytics/dashboard`, { headers: { Authorization: `Bearer ${token}` } })
+          .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+          .then((payload) => {
+            if (sequence === plantedRequest.current.sequence) {
+              setAnalyticsPlanted(new Map((payload?.data?.siteMap || []).map((row) => [row.id, Number(row.planted) || 0])));
+            }
+          })
+          .catch((error) => {
+            planted.loadedAt = 0;
+            console.error("Unable to load verified planting per site:", error);
+          });
+      }
       const paths = ["/sites", "/planting-reports", "/monitoring"];
       const responses = await Promise.all(paths.map((path) => fetch(`${API_BASE_URL}${path}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -307,7 +322,7 @@ export default function MapVisualizationPage() {
       setPlantingSites(payloads[0].data);
       setPlantingReports(payloads[1].data);
       setMonitoringRecords(payloads[2].data);
-      await Promise.all([treesLoaded, plantedLoaded]);
+      await treesLoaded;
     } catch (error) {
       console.error("Unable to load map planting sites:", error);
       setSitesError("Unable to load current map records.");
@@ -319,7 +334,7 @@ export default function MapVisualizationPage() {
   useEffect(() => {
     // Initial backend synchronization; the same action powers Refresh Map.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refreshData();
+    void refreshData({ force: true });
   }, []);
 
   useEffect(() => {
@@ -433,7 +448,8 @@ export default function MapVisualizationPage() {
           }
         );
 
-      // The backend's verified planted total (analytics rules); summing reports here is only for an older backend.
+      // Verified planting from the analytics service (same rule as Analytics); until it arrives, or if it is unavailable,
+      // the map sums the site's verified reports.
       const verifiedPlanted = analyticsPlanted.has(site.id) ? analyticsPlanted.get(site.id) : Number(site?.verifiedPlanted);
       const treesPlanted = Number.isFinite(verifiedPlanted)
         ? verifiedPlanted
@@ -916,7 +932,7 @@ export default function MapVisualizationPage() {
           <button
             type="button"
             className="mv-secondary-button"
-            onClick={refreshData}
+            onClick={() => refreshData({ force: true })}
           >
             <FiRefreshCw size={14} />
             Refresh Map
