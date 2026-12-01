@@ -1165,22 +1165,22 @@ export default function MonitoringPage() {
     }));
   }, [visibleRecords, trendRange]);
 
-  const hasMonitoringHistory = visibleRecords.some((record) => (record.history || []).length > 0);
 
+  // Lifecycles whose latest submission still awaits review, in the same Site/Species scope as the sample results.
+  const pendingRecords = useMemo(() => (loadError ? null : visibleRecords.filter((record) =>
+    (siteFilter === "All" || record.siteName === siteFilter) && (speciesFilter === "All" || record.species === speciesFilter) &&
+    record.results?.provisional?.awaitingReview).length), [visibleRecords, loadError, siteFilter, speciesFilter]);
   // Survival KPI, condition summary and trend: approved sample results when there are any (Staff/Admin), otherwise the
   // official full-cohort figures, each labelled for what it is.
   const survivalView = useMemo(() => monitoringSurvivalView({
-    hasSubmissions: hasMonitoringHistory,
+    hasPending: (pendingRecords ?? 0) > 0,
     sample: isParticipant ? null : sampleResults,
     sampleLoading: !isParticipant && !sampleCurrent,
     sampleError: !isParticipant && sampleResultsError,
     filtered: Boolean(sampleQuery),
     official: { ...summary, survivalRate: loadError ? null : summary.survivalRate, trend: trendData },
     trendRange,
-  }), [hasMonitoringHistory, isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
-  // Lifecycles whose latest submission still awaits review (Pending Review, or Reviewed and awaiting Admin approval).
-  const pendingRecords = useMemo(() => (loadError ? null : visibleRecords.filter((record) =>
-    ["Pending Review", "Reviewed"].includes(record.results?.provisional?.status)).length), [visibleRecords, loadError]);
+  }), [pendingRecords, isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
   const kpiCards = useMemo(() => monitoringKpiView({
     survival: survivalView, sample: isParticipant ? null : sampleResults,
     coverage: sampleCurrent ? sampleState.coverage : null, coverageLoading: !isParticipant && !sampleCurrent,
@@ -2515,9 +2515,9 @@ export default function MonitoringPage() {
                       <div><span>Verified Planted Trees</span><strong>{preview.verifiedQuantity}</strong></div>
                       <div><span>Total Trees Checked</span><strong>{preview.totalChecked}</strong></div>
                       <div><span>Unassessed Trees</span><strong>{preview.unassessed}</strong></div>
-                      <div><span>Observation Coverage</span><strong>{Math.round(preview.coverageRate * 100) / 100}%</strong></div>
-                      <div><span>Observation Survival Rate</span><strong>{preview.validCounts ? `${Math.round(preview.survivalRate * 100) / 100}%` : "Complete valid tree counts"}</strong></div>
-                      <div><span>Observation Mortality Rate</span><strong>{preview.validCounts ? `${Math.round(preview.mortalityRate * 100) / 100}%` : "Complete valid tree counts"}</strong></div>
+                      <div><span>Observation Coverage</span><strong>{formatRate(preview.coverageRate)}</strong></div>
+                      <div><span>Observation Survival Rate</span><strong>{preview.validCounts ? formatRate(preview.survivalRate) : "Complete valid tree counts"}</strong></div>
+                      <div><span>Observation Mortality Rate</span><strong>{preview.validCounts ? formatRate(preview.mortalityRate) : "Complete valid tree counts"}</strong></div>
                       <div><span>Assessment Type</span><strong>{preview.assessmentType}</strong></div>
                     </div>
                   )}
@@ -2906,8 +2906,8 @@ export default function MonitoringPage() {
                           <div><span>Date Monitored</span><strong>{formatDate(entry.monitoredDate)}</strong></div>
                           <div><span>Healthy / Damaged / Dead</span><strong>{entry.healthyCount || 0} / {entry.damagedCount || 0} / {entry.deadCount || 0}</strong></div>
                           <div><span>Total Trees Checked</span><strong>{entry.totalMonitored ?? ((entry.healthyCount || 0) + (entry.damagedCount || 0) + (entry.deadCount || 0))}</strong></div>
-                          <div><span>Survival Rate</span><strong>{entry.survivalRate ?? 0}%</strong></div>
-                          <div><span>Mortality Rate</span><strong>{entry.mortalityRate ?? 0}%</strong></div>
+                          <div><span>Survival Rate</span><strong>{formatRate(entry.survivalRate)}</strong></div>
+                          <div><span>Mortality Rate</span><strong>{formatRate(entry.mortalityRate)}</strong></div>
                           <div><span>Coverage</span><strong>{entry.isFullCohortAssessment === true ? "Full cohort" : entry.isFullCohortAssessment === false ? "Partial observation" : "Legacy observation"}</strong></div>
                           <div><span>Workflow Status</span><strong>{entry.reviewStatus || "Legacy observation"}</strong></div>
                           <div><span>Observation ID</span><strong>{entry.id || "Legacy observation"}</strong></div>

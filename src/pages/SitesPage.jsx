@@ -2650,7 +2650,7 @@ function SiteInformation({
         />
 
         <InfoRow
-          label="Survival Rate"
+          label="Official Full-Cohort Survival Rate"
           value={
             site.survivalRate == null
               ? "Not yet available"

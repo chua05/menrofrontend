@@ -32,6 +32,10 @@ function statusOf(entry) {
   return STATUS_LABELS[raw.toLowerCase()] || raw || "Pending Review";
 }
 
+// Still waiting for a review decision (not returned, rejected or invalid); early observations included.
+const AWAITING = new Set(["", "pending", "pending review", "reviewed", "needs review", "passed automated check", "flagged"]);
+const awaitingReview = (entry) => AWAITING.has(String(entry.reviewStatus || entry.staffReviewStatus || entry.verificationStatus || "").trim().toLowerCase());
+
 const dateOf = (entry) => String(entry.monitoredDate || entry.monitoringDate || entry.date || "").slice(0, 10);
 // A record without a history list keeps one observation on the record itself (older records), as the backend reads it.
 const historyOf = (lifecycle) => (Array.isArray(lifecycle.history) ? lifecycle.history
@@ -47,6 +51,6 @@ export function monitoringResults(lifecycle = {}) {
   const approvedEntry = history.filter((entry) => isOfficialMonitoringObservation(entry, lifecycle)).at(-1) || null;
   const latest = history.at(-1);
   const approved = approvedEntry ? resultOf(approvedEntry, lifecycle) : null;
-  const provisional = latest !== approvedEntry ? { ...resultOf(latest, lifecycle), status: statusOf(latest) } : null;
+  const provisional = latest !== approvedEntry ? { ...resultOf(latest, lifecycle), status: statusOf(latest), awaitingReview: awaitingReview(latest) } : null;
   return { approved, provisional, condition: approved ? approved.condition : "Not Yet Monitored" };
 }

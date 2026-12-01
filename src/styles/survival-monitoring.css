@@ -451,30 +451,6 @@
   background: #7c8ba1;
 }
 
-.sm-survival-row {
-  margin-top: 4px;
-  padding: 12px 10px;
-  border: none;
-  border-radius: 8px;
-  background: #f3faf5;
-}
-
-.sm-survival-icon {
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  background: #dff3e6;
-  color: #138a4b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.sm-fill-survival {
-  background: #168c4b;
-}
-
 /* =========================================================
    RECORDS TABLE
    ========================================================= */

@@ -1,6 +1,6 @@
 // The period each analytics figure covers. KPIs cover all time unless a date range is selected; the monthly charts
 // cover the months the analytics service returned (the last six months by default, or the selected range).
-const dateLabel = (value) => {
+export const dateLabel = (value) => {
   const [year, month, day] = String(value || "").split("-").map(Number);
   if (!year || !month || !day) return "";
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })

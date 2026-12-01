@@ -38,13 +38,16 @@ function keepRange(rows, trendRange) {
 // sample: analytics permanentSample for the current filters (or null when not loaded); sampleLoading while it loads;
 // sampleError when loading it failed; filtered when Site or Species filters are applied; official: { survivalRate, healthy, damaged, dead,
 // healthyPercent, damagedPercent, deadPercent, trend:[{month, survivalRate}] } from approved full-cohort records.
-// hasSubmissions: monitoring entries exist (any status), to explain an empty official trend honestly.
-export function monitoringSurvivalView({ hasSubmissions = false, ...options }) {
+// hasPending: submissions still await review, to explain an empty official trend honestly. An approved official rate
+// outside the trend's range means the period, not the program, has no approved results.
+export function monitoringSurvivalView({ hasPending = false, ...options }) {
   const view = buildSurvivalView(options);
   const points = view.trend.filter((row) => row.survivalRate !== null && row.survivalRate !== undefined);
   const trendEmpty = points.length === 0;
-  const emptyMessage = view.mode === "official" && trendEmpty && hasSubmissions
-    ? "No approved survival monitoring yet — submitted results are awaiting review." : view.emptyMessage;
+  const approvedElsewhere = known(options.official?.survivalRate) !== null;
+  const emptyMessage = view.mode !== "official" || !trendEmpty ? view.emptyMessage
+    : approvedElsewhere ? "No approved survival monitoring in the selected period."
+      : hasPending ? "No approved survival monitoring yet — submitted results are awaiting review." : view.emptyMessage;
   return { ...view, emptyMessage, trendEmpty,
     trendNote: points.length === 1 ? "Only one approved monitoring period so far, so a trend cannot be established yet." : "" };
 }
@@ -125,7 +128,8 @@ export function monitoringKpiView({ survival, sample, coverage, coverageLoading 
       description: `In complete Admin-approved visits${awaiting > 0 ? ` · ${awaiting} ${awaiting === 1 ? "planting" : "plantings"} awaiting rechecking` : ""}` };
   }
   const samplePending = sample && availability === "available" ? known(summary.pendingVisits) ?? 0 : 0;
-  const pendingKnown = pendingRecords !== null && (Boolean(sample) || !(sampleLoading || survival?.mode === "loading"));
+  // Unknown while sample results load, or when they failed to load.
+  const pendingKnown = pendingRecords !== null && Boolean(sample);
   return [
     { title: survival.kpi.title, value: survival.kpi.value, description: survival.kpi.description, tone: "green" },
     { title: "Monitoring Coverage", value: coverageCard.value, description: coverageCard.note, tone: "blue" },

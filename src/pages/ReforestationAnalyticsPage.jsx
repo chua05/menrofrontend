@@ -7,7 +7,7 @@ import { authenticatedFetch } from "../services/authenticatedApi";
 import { sampleAnalyticsEnabled } from "../utils/permanentSampleFeatures";
 import { SAMPLE_UNAVAILABLE_NOTES, distributionTrendState, sampleAvailability } from "../utils/dashboardAnalytics";
 import { coverageView, formatRate, sampleTreesContext } from "../utils/survivalFormat";
-import { chartPeriodLabel, kpiPeriodLabel } from "../utils/analyticsScope";
+import { chartPeriodLabel, dateLabel, kpiPeriodLabel } from "../utils/analyticsScope";
 import AnalyticsSitesMap from "../components/analytics/AnalyticsSitesMap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/reforestation-analytics.css";
@@ -33,10 +33,12 @@ const share = (part, total) => total > 0 ? `${Math.round((Number(part || 0) / to
 function EmptyRing({ value = "0" }) {
   return <div className="ra-donut-chart ra-zero-ring-wrap"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={[{ value: 1 }]} dataKey="value" innerRadius="68%" outerRadius="100%" isAnimationActive={false}><Cell fill="#e5e9e7" /></Pie></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{value}</strong><span>Sample Trees</span></div></div>;
 }
-function ChartCard({ title, subtitle, empty, children }) {
+function ChartCard({ title, subtitle, empty, note, children }) {
   return <section className="ra-chart-card"><div className="ra-card-heading"><h2>{title}</h2><p>{subtitle}</p></div>
-    <div className="ra-chart-area">{children}{empty && <div className="ra-chart-empty" role="status"><FiBarChart2 aria-hidden="true" /><strong>{empty}</strong></div>}</div></section>;
+    <div className="ra-chart-area">{children}{empty && <div className="ra-chart-empty" role="status"><FiBarChart2 aria-hidden="true" /><strong>{empty}</strong></div>}</div>
+    {note && <p className="ra-neutral-empty" role="note">{note}</p>}</section>;
 }
+const manilaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 function MonthlyBars({ data, label, color = "#2f9e57" }) {
   return <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis allowDecimals={false} domain={[0, "auto"]} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [formatNumber(value), label]} /><Bar dataKey="count" fill={color} radius={[5, 5, 0, 0]} maxBarSize={44} /></BarChart></ResponsiveContainer>;
 }
@@ -105,7 +107,9 @@ export default function ReforestationAnalyticsPage() {
   // Scope of the figures on screen (the filters the server answered), so all-time KPIs and six-month charts are not confused.
   const kpiScope = kpiPeriodLabel(analytics.meta?.filters || {});
   // Coverage counts plantings in the range monitored by its end date (or today), so it is stated "as of" that date.
-  const coverageScope = analytics.meta?.filters?.dateTo ? `as of ${kpiPeriodLabel({ dateTo: analytics.meta.filters.dateTo }).replace("Up to ", "")}` : "to date";
+  // The backend uses the earlier of Date To and today (Asia/Manila).
+  const coverageDateTo = analytics.meta?.filters?.dateTo || "";
+  const coverageScope = coverageDateTo && coverageDateTo < manilaToday() ? `as of ${dateLabel(coverageDateTo)}` : "to date";
   const withPeriod = (text, trend) => { const period = chartPeriodLabel(trend); return period ? `${text} · ${period}` : text; };
   const sampleNote = sampleState === "available" ? NO_SAMPLE_RESULTS : SAMPLE_UNAVAILABLE_NOTES[sampleState];
   const plantingTrend = analytics.plantingTrend || [];
@@ -154,12 +158,11 @@ export default function ReforestationAnalyticsPage() {
       <ChartCard title="Monthly Verified Trees Planted" subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && (filtered ? "No verified planting records match the selected filters in this period." : "No verified planting was recorded in this period.")}>
         <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />
       </ChartCard>
-      <ChartCard title="Sample Survival Rate Trend" subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState !== "available" ? `${sampleNote}.`
+      <ChartCard title="Sample Survival Rate Trend" note={survivalPoints === 1 ? "Only one approved monitoring period so far, so a trend cannot be established yet." : ""} subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState !== "available" ? `${sampleNote}.`
         : sampleSummary.pendingVisits ? "Submitted sample results are awaiting Admin approval."
           : "No complete Admin-approved sample monitoring results for the selected filters.")}>
         {/* A month without complete approved sample results stays a gap: it is not 0 %. */}
         <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><LineChart data={survivalTrend} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} /><Tooltip content={<SurvivalTooltip />} /><Line type="linear" dataKey="rate" stroke="#238b45" strokeWidth={2.5} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer>
-        {survivalPoints === 1 && <p className="ra-chart-message" role="note">Only one approved monitoring period so far, so a trend cannot be established yet.</p>}
       </ChartCard>
     </div>
     <div className="ra-detail-grid">

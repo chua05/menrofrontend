@@ -148,13 +148,20 @@ test("empty summary rows show no percentage instead of 0%", () => {
 
 test("trend states: no approved points (with or without submissions) and a single approved point", () => {
   const empty = { ...official, trend: [{ month: "Oct 2026", survivalRate: null }] };
-  const withSubmissions = monitoringSurvivalView({ sample: null, official: empty, hasSubmissions: true, trendRange: "6" });
+  const withSubmissions = monitoringSurvivalView({ sample: null, official: { ...empty, survivalRate: null }, hasPending: true, trendRange: "6" });
   assert.equal(withSubmissions.trendEmpty, true);
   assert.equal(withSubmissions.emptyMessage, "No approved survival monitoring yet — submitted results are awaiting review.");
-  assert.equal(monitoringSurvivalView({ sample: null, official: empty, trendRange: "6" }).emptyMessage, "No survival monitoring records have been submitted yet.");
+  const olderApproved = monitoringSurvivalView({ sample: null, official: empty, hasPending: true, trendRange: "6" });
+  assert.equal(olderApproved.emptyMessage, "No approved survival monitoring in the selected period.", "an approved rate exists outside the range");
+  assert.equal(monitoringSurvivalView({ sample: null, official: { ...empty, survivalRate: null }, trendRange: "6" }).emptyMessage, "No survival monitoring records have been submitted yet.");
   const one = monitoringSurvivalView({ sample, official, trendRange: "6" });
   assert.equal(one.trendEmpty, false);
   assert.equal(one.trendNote, "Only one approved monitoring period so far, so a trend cannot be established yet.");
   const two = monitoringSurvivalView({ sample: null, official: { ...official, trend: [{ month: "Oct 2026", survivalRate: 82 }, { month: "Nov 2026", survivalRate: 80 }] }, trendRange: "6" });
   assert.equal(two.trendNote, "");
+});
+
+test("Awaiting Approval is unknown when sample results failed to load", () => {
+  const cards = monitoringKpiView({ survival: monitoringSurvivalView({ sample: null, sampleError: true, official }), sample: null, coverage: null, pendingRecords: 2 });
+  assert.equal(cards[3].value, "—");
 });

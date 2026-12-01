@@ -23,7 +23,7 @@ test("a newer pending submission is provisional and does not replace the approve
   assert.equal(view.approved.survivalRate, 90);
   assert.equal(view.condition, "Damaged", "the official condition stays the approved one");
   assert.deepEqual(view.provisional, { date: "2026-11-20", healthy: 0, damaged: 0, dead: 10, total: 10, fullCount: true, survivalRate: 0,
-    condition: "Dead", status: "Pending Review" });
+    condition: "Dead", status: "Pending Review", awaitingReview: true });
 });
 
 test("pending-only and returned submissions: no approved result", () => {
@@ -66,4 +66,15 @@ test("a record without a history list is read as one observation", () => {
   assert.equal(view.approved, null);
   assert.equal(view.condition, "Not Yet Monitored", "an unapproved record-level result is not the official condition");
   assert.equal(view.provisional.status, "Pending Review");
+});
+
+test("provisional results say whether they still await review", () => {
+  const pending = monitoringResults(lifecycle([{ ...approved, reviewStatus: "Pending Review" }]));
+  assert.equal(pending.provisional.awaitingReview, true);
+  const earlyPending = monitoringResults(lifecycle([{ ...approved, observationType: "early", reviewStatus: "Pending Review" }]));
+  assert.equal(earlyPending.provisional.awaitingReview, true);
+  const returned = monitoringResults(lifecycle([{ ...approved, reviewStatus: "Returned for Rechecking" }]));
+  assert.equal(returned.provisional.awaitingReview, false);
+  const rejected = monitoringResults(lifecycle([{ ...approved, reviewStatus: "Rejected" }]));
+  assert.equal(rejected.provisional.awaitingReview, false);
 });
