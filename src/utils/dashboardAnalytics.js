@@ -35,18 +35,29 @@ export function survivalCardView(analytics) {
 
 // The last six months of the analytics trends. Planting is grouped by planting month and distribution by release month (as in
 // Analytics); the survival line is official full-cohort survival, and a month without official observations is a gap.
+// A trend absent from the response is unknown (null), never 0: the backend returns every month of the period, with 0 for a
+// confirmed month without releases or planting.
 export function monthlyActivityView(analytics, months = 6) {
-  const distribution = analytics?.distributionTrend || [], planting = analytics?.plantingTrend || [], survival = analytics?.survivalTrend || [];
+  const rowsOf = (field) => (Array.isArray(analytics?.[field]) ? analytics[field] : []);
+  const distribution = rowsOf("distributionTrend"), planting = rowsOf("plantingTrend"), survival = rowsOf("survivalTrend");
   if (!planting.length && !distribution.length) return [];
   const periods = (planting.length ? planting : distribution).map((row) => row.period).slice(-months);
   const value = (rows, period, field) => rows.find((row) => row.period === period)?.[field];
   return periods.map((period) => ({
     month: String(period).split(" ")[0],
     period,
-    allocated: known(value(distribution, period, "count")) ?? 0,
-    planted: known(value(planting, period, "count")) ?? 0,
+    allocated: known(value(distribution, period, "count")),
+    planted: known(value(planting, period, "count")),
     survivalRate: known(value(survival, period, "rate")),
   }));
+}
+
+// "unavailable" when the API response has no distribution trend (old backend, missing field); "empty" when the backend
+// confirms no releases in any month of the period; "data" otherwise.
+export function distributionTrendState(analytics) {
+  const rows = analytics?.distributionTrend;
+  if (!Array.isArray(rows)) return "unavailable";
+  return rows.some((row) => Number(row?.count) > 0) ? "data" : "empty";
 }
 
 // Survival by barangay: Admin-approved sample rates when any exist (labelled Sample), otherwise official full-cohort rates.

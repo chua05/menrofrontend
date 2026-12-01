@@ -43,7 +43,7 @@ import { formatDisplayId } from "../utils/displayId";
 import { monthlySurvivalRates, officialMonitoringHistoryEntries } from "../utils/monitoringForm";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
 import { drawSiteOverlay } from "../components/map/siteOverlayLayer";
-import { barangaySurvivalView, managementFigures, monthlyActivityView, survivalCardView } from "../utils/dashboardAnalytics";
+import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, survivalCardView } from "../utils/dashboardAnalytics";
 import { MAP_MAX_ZOOM, addBasemap } from "../components/map/basemap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/dashboard-page.css";
@@ -2437,6 +2437,7 @@ export default function DashboardPage() {
                     <i className="allocated-dot" />
                     Seedlings
                     Distributed
+                    {isManagement && analytics && distributionTrendState(analytics) === "unavailable" && " (data unavailable)"}
                   </span>
                 )}
 
@@ -2577,7 +2578,11 @@ export default function DashboardPage() {
                 <div className="dashboard-chart-zero-message" role="status">
                   {isParticipant
                     ? "No planting or monitoring activity has been recorded yet."
-                    : "No distribution, planting, or monitoring activity has been recorded in this period."}
+                    : isManagement && !analytics
+                      ? analyticsUnavailable ? "Activity data is unavailable right now." : "Loading activity…"
+                      : isManagement && distributionTrendState(analytics) === "unavailable"
+                        ? "No planting or monitoring activity has been recorded in this period. Distribution data is unavailable."
+                        : "No distribution, planting, or monitoring activity has been recorded in this period."}
                 </div>
               )}
           </>

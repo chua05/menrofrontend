@@ -1,7 +1,7 @@
 // Admin/Staff dashboard figures come from the analytics service (one set of rules); sample and official survival stay apart.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barangaySurvivalView, managementFigures, monthlyActivityView, survivalCardView } from "../src/utils/dashboardAnalytics.js";
+import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, survivalCardView } from "../src/utils/dashboardAnalytics.js";
 
 const analytics = {
   summary: { totalSaplingsDistributed: 717, totalTreesPlanted: 210, sampleSurvivalRate: 90, overallSurvivalRate: null, verifiedPlantingReports: 3 },
@@ -39,6 +39,33 @@ test("monthly chart: the last six analytics months, planting by planting month, 
   assert.deepEqual(rows.map((row) => row.allocated), [10, 20, 30, 40, 50, 60]);
   assert.deepEqual(rows.map((row) => row.survivalRate), [null, 82, null, null, null, null]);
   assert.deepEqual(monthlyActivityView(null), []);
+});
+
+test("monthly chart: a missing distribution trend is unknown, never drawn as zero releases", () => {
+  const { distributionTrend, ...withoutTrend } = analytics;
+  assert.ok(distributionTrend);
+  const rows = monthlyActivityView(withoutTrend);
+  assert.deepEqual(rows.map((row) => row.allocated), [null, null, null, null, null, null]);
+  assert.deepEqual(rows.map((row) => row.planted), [0, 0, 0, 0, 210, 0], "confirmed planting months stay as returned");
+  const { plantingTrend, ...withoutPlanting } = analytics;
+  assert.ok(plantingTrend);
+  const distributionOnly = monthlyActivityView(withoutPlanting);
+  assert.deepEqual(distributionOnly.map((row) => row.allocated), [10, 20, 30, 40, 50, 60]);
+  assert.deepEqual(distributionOnly.map((row) => row.planted), [null, null, null, null, null, null]);
+});
+
+test("monthly chart: backend zero-release months are confirmed zeros", () => {
+  const zeros = { ...analytics, distributionTrend: analytics.distributionTrend.map((row) => ({ ...row, count: 0 })) };
+  assert.deepEqual(monthlyActivityView(zeros).map((row) => row.allocated), [0, 0, 0, 0, 0, 0]);
+});
+
+test("distribution trend state separates unavailable data from confirmed zero releases", () => {
+  assert.equal(distributionTrendState(null), "unavailable");
+  assert.equal(distributionTrendState({ summary: {} }), "unavailable", "field absent from the API response");
+  assert.equal(distributionTrendState({ distributionTrend: "bad" }), "unavailable");
+  assert.equal(distributionTrendState({ distributionTrend: [{ period: "Jan 2026", count: 0 }] }), "empty");
+  assert.equal(distributionTrendState({ distributionTrend: [] }), "empty");
+  assert.equal(distributionTrendState({ distributionTrend: [{ period: "Jan 2026", count: 0 }, { period: "Feb 2026", count: 4 }] }), "data");
 });
 
 test("barangay survival: sample rates when approved sample results exist, official rates otherwise, never invented zeros", () => {

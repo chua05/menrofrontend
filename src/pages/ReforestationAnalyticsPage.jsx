@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { useAuth } from "../context/AuthContext";
 import { authenticatedFetch } from "../services/authenticatedApi";
 import { sampleAnalyticsEnabled } from "../utils/permanentSampleFeatures";
+import { distributionTrendState } from "../utils/dashboardAnalytics";
 import AnalyticsSitesMap from "../components/analytics/AnalyticsSitesMap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/reforestation-analytics.css";
@@ -90,6 +91,7 @@ export default function ReforestationAnalyticsPage() {
   const speciesRows = analytics.speciesDistribution || [];
   const barangayRows = analytics.barangaySurvival || [];
   const distributionTrend = analytics.distributionTrend || [];
+  const distributionState = distributionTrendState(analytics);
   const plantingTrend = analytics.plantingTrend || [];
   const survivalTrend = sample.trend || [];
   const conditionTotal = conditions.reduce((total, item) => total + Number(item.count || 0), 0);
@@ -126,8 +128,9 @@ export default function ReforestationAnalyticsPage() {
       {updating && <p className="ra-updating" role="status">Updating analytics…</p>}
     </div>
     <div className="ra-chart-grid ra-chart-grid-top">
-      <ChartCard title="Monthly Seedling Distribution" subtitle="Released seedlings per month (actual distribution records)" empty={!hasCounts(distributionTrend) && "No seedling distribution records available for the selected filters."}>
-        {hasCounts(distributionTrend) && <MonthlyBars data={distributionTrend} label="Seedlings Released" />}
+      <ChartCard title="Monthly Seedling Distribution" subtitle="Released seedlings per month (actual distribution records)" empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
+        : distributionState === "empty" && (filtered ? "No seedlings were released for the selected filters in this period." : "No seedlings were released in this period.")}>
+        {distributionState === "data" && <MonthlyBars data={distributionTrend} label="Seedlings Released" />}
       </ChartCard>
       <ChartCard title="Monthly Verified Trees Planted" subtitle="Verified trees planted per month of planting (approved planting reports and historical records)" empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
         {hasCounts(plantingTrend) && <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />}
