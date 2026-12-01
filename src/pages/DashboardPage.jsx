@@ -2649,8 +2649,8 @@ export default function DashboardPage() {
 
                 <div>
                   <span>
-                    Sample Survival
-                    Rate
+                    Overall Sample
+                    Survival Rate
                   </span>
 
                   <strong className="green">

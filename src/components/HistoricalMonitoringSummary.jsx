@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { historicalApi } from "../services/historicalPlantingRecordsApi";
 import { coverageLabel, historicalMonitoringStatus, latestApprovedAssessment } from "../utils/historicalMonitoring";
 import { HISTORICAL_STATUS, formatDisplayDate } from "../utils/historicalPlantingRecord";
+import { formatRate } from "../utils/survivalFormat";
 
 const Field = ({ label, children }) => <div className="hpr-detail"><dt>{label}</dt><dd>{children === null || children === undefined || children === "" ? "—" : children}</dd></div>;
 
@@ -33,7 +34,7 @@ export default function HistoricalMonitoringSummary({ record }) {
       <Field label="Damaged (Living)">{Number(approved.damagedCount).toLocaleString()}</Field>
       <Field label="Dead">{Number(approved.deadCount).toLocaleString()}</Field>
       <Field label="Monitoring Coverage">{coverageLabel(approved.totalMonitored, quantity)}</Field>
-      <Field label="Survival Rate">{approved.survivalRate === null ? "" : `${approved.survivalRate}%`}</Field>
+      <Field label="Survival Rate">{approved.survivalRate === null ? "" : formatRate(approved.survivalRate)}</Field>
     </>}
   </dl>;
 }

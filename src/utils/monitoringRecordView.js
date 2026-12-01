@@ -2,6 +2,8 @@
 // A Monitoring ID is shown only when the backend assigned a sequential MON-YYYY-NNN number (from the
 // transactional "monitoringRecords_<year>" counter). Document IDs (MON-<hash>) and tracking rows never
 // produce a display ID, so nothing that looks like an official number is invented on the client.
+import { formatRate } from "./survivalFormat.js";
+
 export const MONITORING_ID_PATTERN = /^MON-\d{4}-\d{3,}$/;
 export const MONITORING_ID_NOT_ASSIGNED = "Not yet assigned";
 
@@ -53,7 +55,7 @@ export function lifecycleMonitoringView(record) {
     condition, start: sample.startMonitoringDate || "", startNote: sample.startProvisional ? "Pending Admin Review" : "",
     next: sample.nextMonitoringDate || "", nextNote: sample.nextMonitoringDate ? `Visit ${sample.approvedVisits + 1}` : "",
     status: open ? `Visit ${open.visitNumber || number}: ${VISIT_STATUS[open.status] || open.status}` : NEXT_STATUS[sample.nextStatus] || "Monitoring Visit Approved",
-    latest: !latest ? "" : latest.survivalRate == null ? `Visit ${latest.visitNumber}: rechecking pending` : `Visit ${latest.visitNumber}: ${latest.survivalRate}% sample survival`,
+    latest: !latest ? "" : latest.survivalRate == null ? `Visit ${latest.visitNumber}: rechecking pending` : `Visit ${latest.visitNumber}: ${formatRate(latest.survivalRate)} sample survival`,
     action: open ? open.ownedByYou ? (open.status === "PENDING_ADMIN_APPROVAL" ? `View Visit ${number}` : `Continue Visit ${number}`) : "" : ["DUE", "OVERDUE"].includes(sample.nextStatus) ? `Start Visit ${number}` : "Monitor Planted Trees",
     visitNumber: number,
   };

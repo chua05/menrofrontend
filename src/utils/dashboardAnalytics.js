@@ -44,7 +44,7 @@ export function survivalCardView(analytics) {
   const sampleSummary = analytics.permanentSample?.summary || {};
   const coverage = analytics.monitoringCoverage;
   const eligible = known(coverage?.eligiblePlantings) ?? 0;
-  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} plantings monitored` : "";
+  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} eligible planting records monitored` : "";
   const officialPart = figures.officialSurvivalRate === null
     ? "official full-cohort survival not yet available"
     : `official full-cohort survival ${formatRate(figures.officialSurvivalRate)}`;

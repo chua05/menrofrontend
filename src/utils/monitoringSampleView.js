@@ -35,7 +35,7 @@ function keepRange(rows, trendRange) {
 // healthyPercent, damagedPercent, deadPercent, trend:[{month, survivalRate}] } from approved full-cohort records.
 export function monitoringSurvivalView({ sample, sampleLoading = false, sampleError = false, filtered = false, official, coverage = null, trendRange = "6" }) {
   const eligible = known(coverage?.eligiblePlantings) ?? 0;
-  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} plantings monitored` : "";
+  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} eligible planting records monitored` : "";
   if (!sample && sampleLoading) {
     return { mode: "loading", kpi: { title: "Overall Sample Survival Rate", value: "—", description: LOADING }, conditions: [], survivalRate: null,
       survivalLabel: "Overall Sample Survival Rate", trendTitle: "Sample Survival Rate Trend", trendSubtitle: "Permanent sample survival by month monitored (Admin-approved visits)",

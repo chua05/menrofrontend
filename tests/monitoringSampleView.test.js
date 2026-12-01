@@ -106,7 +106,7 @@ test("coverage and pending-only results are reported with the survival KPI", () 
   const counted = { ...sample, summary: { ...sample.summary, assessedSampleTrees: 10, survivingSampleTrees: 9 } };
   const coverage = { eligiblePlantings: 12, monitoredPlantings: 1, rate: 8.33 };
   assert.equal(monitoringSurvivalView({ sample: counted, official, coverage, trendRange: "6" }).kpi.description,
-    "9 of 10 assessed sample trees alive · 1 of 12 plantings monitored · official full-cohort survival 82.00%");
+    "9 of 10 assessed sample trees alive · 1 of 12 eligible planting records monitored · official full-cohort survival 82.00%");
   const pending = { summary: { survivalRate: null, totalSampleTrees: 0, pendingVisits: 1 }, conditions: [], trend: [] };
   const view = monitoringSurvivalView({ sample: pending, official, coverage, trendRange: "6" });
   assert.equal(view.mode, "official");
