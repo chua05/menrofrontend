@@ -9,6 +9,8 @@ import { SORSOGON_MUNICIPALITIES, getSorsogonBarangays } from "../src/utils/sors
 const source = readFileSync(new URL("../src/pages/RegisterPage.jsx", import.meta.url), "utf8");
 const municipalitySelect = source.match(/<select id="register-municipality"[\s\S]*?<\/select>/)[0];
 const barangaySelect = source.match(/<select id="register-barangay"[\s\S]*?<\/select>/)[0];
+// Registration form state and address validation live in a pure helper used by RegisterPage.
+const formLogic = readFileSync(new URL("../src/utils/registrationForm.js", import.meta.url), "utf8");
 
 test("legacy userTypes registration exports stay unchanged for other modules", () => {
   assert.equal(REGISTRATION_PROVINCE, "Sorsogon");
@@ -39,7 +41,8 @@ test("municipality is an enabled dropdown of every Sorsogon entry without Other"
 });
 
 test("municipality is required and must be a Sorsogon entry", () => {
-  assert.match(source, /if \(!isSorsogonMunicipality\(form\.municipality\)\) e\.municipality = "Please select a municipality or city\."/);
+  assert.match(formLogic, /if \(!isSorsogonMunicipality\(form\.municipality\)\) errors\.municipality = "Please select a municipality or city\."/);
+  assert.match(source, /registrationAddressErrors\(form\)/);
 });
 
 test("barangay is disabled until a municipality is selected and lists only its barangays", () => {
@@ -50,18 +53,18 @@ test("barangay is disabled until a municipality is selected and lists only its b
 });
 
 test("changing municipality clears the barangay and barangay is validated against it", () => {
-  assert.match(source, /field === "municipality" \? \{ barangay: "" \} : \{\}/);
-  assert.match(source, /isSorsogonBarangay\(form\.municipality, form\.barangay\)/);
+  assert.match(formLogic, /field === "municipality" \? \{ barangay: "" \} : \{\}/);
+  assert.match(formLogic, /isSorsogonBarangay\(form\.municipality, form\.barangay\)/);
 });
 
-test("sector rules: barangay only for Barangay Official and Volunteer", () => {
+test("shared userTypeField sector rules stay unchanged for Profile pages; Registration no longer uses them", () => {
   assert.equal(userTypeField("Barangay Official").kind, "barangay");
   assert.equal(userTypeField("Volunteer").kind, "barangay");
   for (const t of ["Organization Member", "Student / School Representative", "Government Employee", "Private Sector Representative", "Other"]) {
     assert.equal(userTypeField(t).kind, "detail");
   }
   assert.equal(userTypeField(""), null);
-  assert.match(source, /conditionalField\?\.kind === "barangay" &&/);
+  assert.doesNotMatch(source, /conditionalField|userTypeField/);
 });
 
 test("barangay display labels are readable while option values stay dataset strings", () => {
