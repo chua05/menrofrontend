@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiUser, FiMail, FiLock, FiEye, FiEyeOff } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
 import { useAuth } from "../context/AuthContext";
-import { REGISTRATION_MUNICIPALITIES, REGISTRATION_MUNICIPALITY, barangayLabel, getBarangayOptions, isBarangayValidFor, REGISTRATION_PROVINCE, USER_TYPES, userTypeField } from "../utils/userTypes";
+import { barangayLabel, USER_TYPES, userTypeField } from "../utils/userTypes";
+import { SORSOGON_MUNICIPALITIES, SORSOGON_PROVINCE, getSorsogonBarangays, isSorsogonBarangay, isSorsogonMunicipality } from "../utils/sorsogonAddress";
 import { dashboardPathForRole } from "../utils/roleRoutes";
 import { publicApiFetch, verifyMenroSession } from "../services/authenticatedApi";
 import { startGooglePopup } from "../services/googleRedirectAuth";
@@ -36,8 +37,8 @@ export default function RegisterPage() {
     userType: "",
     userTypeDetail: "",
     barangay: "",
-    province: REGISTRATION_PROVINCE,
-    municipality: REGISTRATION_MUNICIPALITY,
+    province: SORSOGON_PROVINCE,
+    municipality: "",
     password: "",
     confirmPassword: "",
   });
@@ -62,7 +63,7 @@ export default function RegisterPage() {
       ...prev,
       [field]: e.target.value,
       ...(field === "userType" ? { userTypeDetail: "", barangay: "" } : {}),
-      ...(field === "municipality" && !isBarangayValidFor(e.target.value, prev.barangay) ? { barangay: "" } : {}),
+      ...(field === "municipality" ? { barangay: "" } : {}),
     }));
 
   const updateContactNumber = (event) => {
@@ -101,9 +102,11 @@ export default function RegisterPage() {
     }
 
     if (!form.userType) e.userType = "Please select a sector.";
+    if (!isSorsogonMunicipality(form.municipality)) e.municipality = "Please select a municipality or city.";
     const conditional = userTypeField(form.userType);
-    if (conditional?.kind === "barangay" && !form.barangay) e.barangay = conditional.error;
-    else if (conditional?.kind === "barangay" && !isBarangayValidFor(form.municipality, form.barangay)) e.barangay = "Please select a barangay in " + form.municipality + ".";
+    // Barangay stays disabled until a municipality is chosen; the municipality error covers that case.
+    if (conditional?.kind === "barangay" && !e.municipality && !form.barangay) e.barangay = conditional.error;
+    else if (conditional?.kind === "barangay" && !e.municipality && !isSorsogonBarangay(form.municipality, form.barangay)) e.barangay = "Please select a barangay in " + form.municipality + ".";
     if (conditional?.kind === "detail" && !form.userTypeDetail.trim()) e.userTypeDetail = conditional.error;
 
     if (!form.password || form.password.length < 6) {
@@ -383,12 +386,12 @@ export default function RegisterPage() {
                 <input id="register-province" name="province" type="text" value={form.province} readOnly aria-readonly="true" className="register-input register-input-no-icon" />
               </Field>
 
-              <Field label="Municipality" htmlFor="register-municipality">
-                <select id="register-municipality" name="municipality" value={form.municipality} onChange={update("municipality")} disabled aria-disabled="true" className="register-input register-input-no-icon">{REGISTRATION_MUNICIPALITIES.map((municipality) => <option key={municipality} value={municipality}>{municipality}</option>)}</select>
+              <Field label="Municipality / City *" htmlFor="register-municipality" error={errors.municipality}>
+                <select id="register-municipality" name="municipality" value={form.municipality} onChange={update("municipality")} className="register-input register-input-no-icon"><option value="">Select Municipality / City</option>{SORSOGON_MUNICIPALITIES.map((municipality) => <option key={municipality} value={municipality}>{municipality}</option>)}</select>
               </Field>
 
               {conditionalField?.kind === "barangay" && (
-                <div className="register-full-width"><Field label={conditionalField.label} htmlFor="register-barangay" error={errors.barangay}><select id="register-barangay" name="barangay" value={form.barangay} onChange={update("barangay")} className="register-input register-input-no-icon"><option value="">Select barangay</option>{getBarangayOptions(form.municipality).map((barangay) => <option key={barangay} value={barangay}>{barangayLabel(barangay)}</option>)}</select></Field></div>
+                <div className="register-full-width"><Field label={conditionalField.label} htmlFor="register-barangay" error={errors.barangay}><select id="register-barangay" name="barangay" value={form.barangay} onChange={update("barangay")} disabled={!form.municipality} className="register-input register-input-no-icon"><option value="">{form.municipality ? "Select Barangay" : "Select Municipality / City first"}</option>{getSorsogonBarangays(form.municipality).map((barangay) => <option key={barangay} value={barangay}>{barangayLabel(barangay)}</option>)}</select></Field></div>
               )}
 
               {conditionalField?.kind === "detail" && (
