@@ -6,6 +6,7 @@ import { MAP_MAX_ZOOM, addBasemap } from "../map/basemap";
 import { drawSiteOverlay } from "../map/siteOverlayLayer";
 import { UTILIZATION_LEGEND, siteUtilization } from "../../utils/siteUtilization";
 import { SiteCenterKey, TreeKey, UtilizationSwatch } from "../map/MapLegendKeys";
+import { treeOnSite } from "../../utils/mapTrees";
 import "leaflet/dist/leaflet.css";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -93,9 +94,9 @@ export default function AnalyticsSitesMap({ sites = [], trees = EMPTY_TREES, loc
     if (points.length === 1) map.setView(points[0], 18);
     else map.fitBounds(L.latLngBounds(points).pad(0.2), { maxZoom: 18 });
   };
-  const treePoints = (siteId) => located(siteId ? trees.filter((tree) => tree.siteId === siteId) : trees).map((tree) => [Number(tree.latitude), Number(tree.longitude)]);
+  const treePoints = (site) => located(site ? trees.filter((tree) => treeOnSite(tree, site)) : trees).map((tree) => [Number(tree.latitude), Number(tree.longitude)]);
   const zoomToSite = (site) => {
-    const points = treePoints(site.siteId || site.id);
+    const points = treePoints(site);
     const latitude = Number(site.latitude), longitude = Number(site.longitude);
     if (Number.isFinite(latitude) && Number.isFinite(longitude)) points.push([latitude, longitude]);
     fitTo(points);
@@ -114,7 +115,7 @@ export default function AnalyticsSitesMap({ sites = [], trees = EMPTY_TREES, loc
           <div><strong>Site Utilization</strong>{UTILIZATION_LEGEND.map(({ level, label, range }) => <span key={level}><UtilizationSwatch level={level} />{range ? `${label} (${range})` : label}</span>)}<span><SiteCenterKey />Registered site center</span></div>
           <div><strong>Site Monitoring Condition</strong>{TREE_CONDITIONS.map(([value, slug, label]) => <span key={value}><TreeKey slug={slug} />{label}</span>)}<span><TreeKey slug="pending" />Pending Review (not approved)</span><small>Tree icons: latest approved condition of each monitored sample tree.</small></div>
         </div>
-        {selected && <div className="ra-map-popup"><button type="button" aria-label="Close site details" onClick={() => setSelected(null)}>×</button><strong>{selected.siteName}</strong><span>{selected.barangay}</span><span>Utilization: {selectedUtilization.known ? `${selectedUtilization.percent}% (${selectedUtilization.label})` : selectedUtilization.label}{selectedUtilization.overCapacity ? " — over capacity" : ""}</span><span>Verified planted: {selectedUtilization.planted}{selectedUtilization.known ? ` of ${selectedUtilization.capacity}` : ""}</span><span>Site summary: {selected.treeCondition || "Not Yet Monitored"}</span>{selected.survivalRate != null && <span>Latest survival rate: {selected.survivalRate}%</span>}<span>Monitored sample trees: {trees.filter((tree) => tree.siteId === (selected.siteId || selected.id)).length}</span><button type="button" className="ra-map-popup-zoom" onClick={() => zoomToSite(selected)}>Zoom to site</button></div>}
+        {selected && <div className="ra-map-popup"><button type="button" aria-label="Close site details" onClick={() => setSelected(null)}>×</button><strong>{selected.siteName}</strong><span>{selected.barangay}</span><span>Utilization: {selectedUtilization.known ? `${selectedUtilization.percent}% (${selectedUtilization.label})` : selectedUtilization.label}{selectedUtilization.overCapacity ? " — over capacity" : ""}</span><span>Verified planted: {selectedUtilization.planted}{selectedUtilization.known ? ` of ${selectedUtilization.capacity}` : ""}</span><span>Site summary: {selected.treeCondition || "Not Yet Monitored"}</span>{selected.survivalRate != null && <span>Latest survival rate: {selected.survivalRate}%</span>}<span>Monitored sample trees: {trees.filter((tree) => treeOnSite(tree, selected)).length}</span><button type="button" className="ra-map-popup-zoom" onClick={() => zoomToSite(selected)}>Zoom to site</button></div>}
       </div>
       {locationUnavailable > 0 && <p className="ra-map-note" role="status">Location unavailable: {locationUnavailable} monitored sample {locationUnavailable === 1 ? "tree has" : "trees have"} no saved registration GPS, so {locationUnavailable === 1 ? "it is" : "they are"} not drawn.</p>}
       <button type="button" className="ra-map-link" onClick={onViewFullMap}>View Full Map →</button>

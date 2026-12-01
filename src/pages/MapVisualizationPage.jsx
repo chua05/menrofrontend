@@ -16,7 +16,7 @@ import { MAP_MAX_ZOOM, addBasemap } from "../components/map/basemap";
 import { drawSiteOverlay } from "../components/map/siteOverlayLayer";
 import { SiteCenterKey, TreeKey, UtilizationSwatch } from "../components/map/MapLegendKeys";
 import { UTILIZATION_LEGEND, siteUtilization } from "../utils/siteUtilization";
-import { filterMapTrees, siteHasMatchingTree } from "../utils/mapTrees";
+import { filterMapTrees, siteHasMatchingTree, treeOnSite } from "../utils/mapTrees";
 import "../styles/map-visualization.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 
@@ -31,7 +31,7 @@ const SITE_CONDITIONS = [
 ];
 // The filter also reaches each permanent-sample tree's latest condition, which can be Needs Rechecking.
 const CONDITION_OPTIONS = [...SITE_CONDITIONS.slice(0, 3), "Needs Rechecking", "Not Yet Monitored"];
-const EMPTY_TREE_DATA = { trees: [], pendingTrees: [], locationUnavailable: 0 };
+const EMPTY_TREE_DATA = { trees: [], pendingTrees: [], locationUnavailable: 0, available: null, unavailableReason: null };
 
 
 function normalizeText(value) {
@@ -288,6 +288,9 @@ export default function MapVisualizationPage() {
           trees: payload.data.trees,
           pendingTrees: Array.isArray(payload.data.pendingTrees) ? payload.data.pendingTrees : [],
           locationUnavailable: Number(payload.data.locationUnavailable) || 0,
+          // false when permanent-sample analytics are switched off or unreadable: shown as such, never as 0 trees.
+          available: payload.data.available !== false,
+          unavailableReason: payload.data.unavailableReason || null,
         });
         setTreeError("");
       } catch (error) {
@@ -646,7 +649,7 @@ export default function MapVisualizationPage() {
   }), [markerTrees, barangayFilter, siteFilter, speciesFilter, conditionFilter]);
   const approvedTreeCount = filteredTrees.filter((tree) => tree.reviewStatus !== "Pending Review").length;
   const pendingTreeCount = filteredTrees.length - approvedTreeCount;
-  const siteTreeCount = (site) => filteredTrees.filter((tree) => tree.siteId === site.siteId && tree.reviewStatus !== "Pending Review").length;
+  const siteTreeCount = (site) => filteredTrees.filter((tree) => treeOnSite(tree, site) && tree.reviewStatus !== "Pending Review").length;
 
   const zoomToTrees = () => {
     const map = mapRef.current;
@@ -1201,7 +1204,9 @@ export default function MapVisualizationPage() {
               </span>
 
               <strong>
-                {formatNumber(approvedTreeCount)}
+                {treeError || treeData.available === false
+                  ? treeData.unavailableReason === "disabled" ? "Not enabled" : "Unavailable"
+                  : formatNumber(approvedTreeCount)}
               </strong>
             </div>
 

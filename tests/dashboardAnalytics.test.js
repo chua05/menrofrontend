@@ -1,7 +1,7 @@
 // Admin/Staff dashboard figures come from the analytics service (one set of rules); sample and official survival stay apart.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, survivalCardView } from "../src/utils/dashboardAnalytics.js";
+import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, sampleAvailability, survivalCardView } from "../src/utils/dashboardAnalytics.js";
 
 const analytics = {
   summary: { totalSaplingsDistributed: 717, totalTreesPlanted: 210, sampleSurvivalRate: 90, overallSurvivalRate: null, verifiedPlantingReports: 3 },
@@ -66,6 +66,30 @@ test("distribution trend state separates unavailable data from confirmed zero re
   assert.equal(distributionTrendState({ distributionTrend: [{ period: "Jan 2026", count: 0 }] }), "empty");
   assert.equal(distributionTrendState({ distributionTrend: [] }), "empty");
   assert.equal(distributionTrendState({ distributionTrend: [{ period: "Jan 2026", count: 0 }, { period: "Feb 2026", count: 4 }] }), "data");
+});
+
+test("sample availability separates a missing field, disabled analytics and real results", () => {
+  assert.equal(sampleAvailability(null), "missing");
+  assert.equal(sampleAvailability({ summary: {} }), "missing", "backend without the permanentSample contract");
+  assert.equal(sampleAvailability({ permanentSample: { available: false, unavailableReason: "disabled", summary: {} } }), "disabled");
+  assert.equal(sampleAvailability({ permanentSample: { available: false, unavailableReason: "configuration", summary: {} } }), "unavailable");
+  assert.equal(sampleAvailability({ permanentSample: { available: false, unavailableReason: "pilot", summary: {} } }), "restricted");
+  assert.equal(sampleAvailability(analytics), "available", "older responses without the flag are read as available");
+});
+
+test("survival card: unavailable sample results are never reported as 'no monitoring yet'", () => {
+  const official = { summary: { sampleSurvivalRate: null, overallSurvivalRate: 82.5 } };
+  assert.equal(survivalCardView(official).note, "Sample results are not provided by the server · official full-cohort survival 82.5%");
+  const disabled = { ...official, permanentSample: { available: false, unavailableReason: "disabled", summary: { survivalRate: null, totalSampleTrees: 0 } } };
+  assert.equal(survivalCardView(disabled).note, "Sample monitoring analytics are not enabled · official full-cohort survival 82.5%");
+  const awaiting = { summary: { sampleSurvivalRate: null, overallSurvivalRate: null },
+    permanentSample: { available: true, summary: { survivalRate: null, totalSampleTrees: 5, assessedSampleTrees: 0, cohortsAwaitingRechecking: 1 } } };
+  assert.equal(survivalCardView(awaiting).note, "Approved sample results awaiting rechecking");
+  const own = { summary: { sampleSurvivalRate: 90, overallSurvivalRate: null },
+    permanentSample: { available: true, scope: "own", summary: { survivalRate: 90, totalSampleTrees: 15, assessedSampleTrees: 10 } } };
+  assert.deepEqual([survivalCardView(own).value, survivalCardView(own).note],
+    ["90%", "10 assessed sample trees in your approved visits · official full-cohort survival not yet available"],
+    "the tree count is the rate's denominator; Staff results are labelled as their own visits");
 });
 
 test("barangay survival: sample rates when approved sample results exist, official rates otherwise, never invented zeros", () => {

@@ -84,3 +84,20 @@ test("rates are written as the Analytics module writes them", () => {
   const view = monitoringSurvivalView({ sample: { ...sample, summary: { ...sample.summary, survivalRate: 88.889 } }, official, trendRange: "6" });
   assert.equal(view.kpi.value, "88.889%");
 });
+
+test("disabled or unreadable sample analytics are named, not reported as 'no approved sample monitoring yet'", () => {
+  const disabled = { available: false, unavailableReason: "disabled", summary: { survivalRate: null, totalSampleTrees: 0 }, conditions: [], trend: [] };
+  assert.equal(monitoringSurvivalView({ sample: disabled, official, trendRange: "6" }).kpi.description,
+    "Admin-approved full cohorts · sample monitoring analytics are not enabled");
+  const unreadable = { ...disabled, unavailableReason: "configuration" };
+  assert.equal(monitoringSurvivalView({ sample: unreadable, official, trendRange: "6" }).kpi.description,
+    "Admin-approved full cohorts · approved sample results unavailable right now");
+  assert.equal(monitoringSurvivalView({ sample: { ...disabled, unavailableReason: "pilot" }, official, trendRange: "6" }).kpi.description,
+    "Admin-approved full cohorts · sample results are limited to pilot users");
+});
+
+test("the sample KPI counts the assessed trees behind the rate, and labels Staff results as their own visits", () => {
+  const withAssessed = { ...sample, scope: "own", summary: { ...sample.summary, totalSampleTrees: 15, assessedSampleTrees: 10 } };
+  assert.equal(monitoringSurvivalView({ sample: withAssessed, official, trendRange: "6" }).kpi.description,
+    "10 assessed sample trees in your approved visits · official full-cohort survival 82%");
+});

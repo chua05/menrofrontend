@@ -18,19 +18,46 @@ export function managementFigures(analytics) {
   };
 }
 
+// "missing" when the response has no permanentSample section (a backend without the sample contract); "disabled" when
+// sample analytics are switched off; "restricted" for users outside a pilot release; "unavailable" when the backend could
+// not read them; otherwise "available".
+export function sampleAvailability(analytics) {
+  const sample = analytics?.permanentSample;
+  if (!sample || typeof sample !== "object" || !sample.summary) return "missing";
+  if (sample.available === false) return { disabled: "disabled", pilot: "restricted" }[sample.unavailableReason] || "unavailable";
+  return "available";
+}
+// Why there are no sample results, for each state other than "available" (shared by Dashboard, Analytics and Survival Monitoring).
+export const SAMPLE_UNAVAILABLE_NOTES = Object.freeze({
+  missing: "Sample results are not provided by the server",
+  unavailable: "Approved sample results could not be loaded",
+  disabled: "Sample monitoring analytics are not enabled",
+  restricted: "Sample results are limited to pilot users",
+});
+
 export function survivalCardView(analytics) {
   const figures = managementFigures(analytics);
+  const availability = sampleAvailability(analytics);
+  const sampleSummary = analytics?.permanentSample?.summary || {};
   if (figures.sampleSurvivalRate === null) {
     if (!analytics) return { label: "Sample Survival Rate", value: "—", note: "Monitoring data unavailable" };
+    const officialPart = figures.officialSurvivalRate === null ? "" : ` · official full-cohort survival ${percent(figures.officialSurvivalRate)}`;
+    if (availability !== "available") return { label: "Sample Survival Rate", value: "—", note: `${SAMPLE_UNAVAILABLE_NOTES[availability]}${officialPart}` };
+    if ((known(sampleSummary.cohortsAwaitingRechecking) ?? 0) > 0) {
+      return { label: "Sample Survival Rate", value: "—", note: `Approved sample results awaiting rechecking${officialPart}` };
+    }
     return { label: "Sample Survival Rate", value: "—", note: figures.officialSurvivalRate === null
       ? "No Admin-approved sample monitoring yet"
-      : `No approved sample monitoring yet · official full-cohort survival ${percent(figures.officialSurvivalRate)}` };
+      : `No approved sample monitoring yet${officialPart}` };
   }
   const official = figures.officialSurvivalRate === null
     ? "official full-cohort survival not yet available"
     : `official full-cohort survival ${percent(figures.officialSurvivalRate)}`;
-  return { label: "Sample Survival Rate", value: percent(figures.sampleSurvivalRate),
-    note: `${figures.sampleTrees} sample ${figures.sampleTrees === 1 ? "tree" : "trees"} · ${official}` };
+  // The tree count is the rate's denominator when the backend reports it (assessed trees of complete approved visits).
+  const assessed = known(sampleSummary.assessedSampleTrees);
+  const trees = assessed ?? figures.sampleTrees;
+  const what = `${trees} ${assessed === null ? "sample" : "assessed sample"} ${trees === 1 ? "tree" : "trees"}${analytics?.permanentSample?.scope === "own" ? " in your approved visits" : ""}`;
+  return { label: "Sample Survival Rate", value: percent(figures.sampleSurvivalRate), note: `${what} · ${official}` };
 }
 
 // The last six months of the analytics trends. Planting is grouped by planting month and distribution by release month (as in

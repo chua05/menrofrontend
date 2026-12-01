@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { useAuth } from "../context/AuthContext";
 import { authenticatedFetch } from "../services/authenticatedApi";
 import { sampleAnalyticsEnabled } from "../utils/permanentSampleFeatures";
-import { distributionTrendState } from "../utils/dashboardAnalytics";
+import { SAMPLE_UNAVAILABLE_NOTES, distributionTrendState, sampleAvailability } from "../utils/dashboardAnalytics";
 import AnalyticsSitesMap from "../components/analytics/AnalyticsSitesMap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/reforestation-analytics.css";
@@ -92,6 +92,8 @@ export default function ReforestationAnalyticsPage() {
   const barangayRows = analytics.barangaySurvival || [];
   const distributionTrend = analytics.distributionTrend || [];
   const distributionState = distributionTrendState(analytics);
+  const sampleState = sampleAvailability(analytics);
+  const sampleNote = sampleState === "available" ? NO_SAMPLE_RESULTS : SAMPLE_UNAVAILABLE_NOTES[sampleState];
   const plantingTrend = analytics.plantingTrend || [];
   const survivalTrend = sample.trend || [];
   const conditionTotal = conditions.reduce((total, item) => total + Number(item.count || 0), 0);
@@ -114,7 +116,7 @@ export default function ReforestationAnalyticsPage() {
     <KpiGrid label="Analytics summary" className="ra-kpis">
       <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description="Actual released quantity" />
       <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description="Verified reports and historical records" />
-      <KpiCard tone="green" title="Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : NO_SAMPLE_RESULTS) : "Permanent sample trees, latest approved visits"} />
+      <KpiCard tone="green" title="Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState === "available" && sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleNote) : analytics.permanentSample?.scope === "own" ? "Permanent sample trees in your approved visits" : "Permanent sample trees, latest approved visits"} />
       <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description="Approved planting reports" />
       <KpiCard tone="total" title="Barangays Covered" value={formatNumber(summary.barangaysCovered)} description="With verified planting activity" />
     </KpiGrid>
@@ -135,7 +137,7 @@ export default function ReforestationAnalyticsPage() {
       <ChartCard title="Monthly Verified Trees Planted" subtitle="Verified trees planted per month of planting (approved planting reports and historical records)" empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
         {hasCounts(plantingTrend) && <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />}
       </ChartCard>
-      <ChartCard title="Sample Survival Rate Trend" subtitle="Permanent sample survival by month monitored (Admin-approved visits)" empty={!hasSurvival && "No complete Admin-approved sample monitoring results for the selected filters."}>
+      <ChartCard title="Sample Survival Rate Trend" subtitle="Permanent sample survival by month monitored (Admin-approved visits)" empty={!hasSurvival && (sampleState === "available" ? "No complete Admin-approved sample monitoring results for the selected filters." : `${sampleNote}.`)}>
         {/* A month without complete approved sample results stays a gap: it is not 0 %. */}
         {hasSurvival && <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><LineChart data={survivalTrend} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} /><Tooltip content={<SurvivalTooltip />} /><Line type="linear" dataKey="rate" stroke="#238b45" strokeWidth={2.5} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer>}
       </ChartCard>
@@ -144,7 +146,7 @@ export default function ReforestationAnalyticsPage() {
       <section className="ra-chart-card"><div className="ra-card-heading"><h2>Monitoring Condition Summary</h2><p>Permanent sample trees, latest Admin-approved visit per planting</p></div>
         <div className="ra-donut-layout">{conditionTotal === 0 ? <EmptyRing /> : <div className="ra-donut-chart"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={conditions} dataKey="count" nameKey="condition" innerRadius="68%" outerRadius="100%" isAnimationActive={false}>{conditions.map((item) => <Cell key={item.condition} fill={CONDITION_COLORS[item.condition]} />)}</Pie><Tooltip formatter={(value, name) => [`${formatNumber(value)} trees (${share(value, conditionTotal)})`, name]} /></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{formatNumber(conditionTotal)}</strong><span>Sample Trees</span></div></div>}
           <div className="ra-legend">{conditions.map((item) => <div className="ra-legend-row" key={item.condition}><span className="ra-legend-dot" style={{ background: CONDITION_COLORS[item.condition] }} /><span>{item.condition === "Damaged" ? "Damaged (Living)" : item.condition}</span><strong>{conditionTotal ? `${formatNumber(item.count)} · ${share(item.count, conditionTotal)}` : "—"}</strong></div>)}</div></div>
-        {conditionTotal === 0 && <p className="ra-neutral-empty" role="status">{NO_SAMPLE_RESULTS}.</p>}
+        {conditionTotal === 0 && <p className="ra-neutral-empty" role="status">{sampleNote}.</p>}
       </section>
       <section className="ra-chart-card"><div className="ra-card-heading"><h2>Verified Trees Planted by Species</h2><p>Number of planted trees from verified reports</p></div>
         <DataTable headers={["Seedling Tree", "Planted (Verified)", "Percent"]} empty="No seedling tree records for this selection.">{speciesRows.map((item) => <tr key={item.species}><td>{item.species}</td><td>{formatNumber(item.planted)}</td><td>{share(item.planted, speciesTotal)}</td></tr>)}</DataTable>

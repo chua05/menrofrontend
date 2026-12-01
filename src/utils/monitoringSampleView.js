@@ -46,7 +46,10 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
     const officialText = known(official?.survivalRate) === null
       ? "official full-cohort survival not yet available"
       : `official full-cohort survival ${percent(official.survivalRate)}`;
-    const parts = [`${sampleTrees} sample ${sampleTrees === 1 ? "tree" : "trees"}`];
+    // The tree count is the rate's denominator when the backend reports it (assessed trees of complete approved visits).
+    const assessed = known(sample.summary.assessedSampleTrees);
+    const trees = assessed ?? sampleTrees;
+    const parts = [`${trees} ${assessed === null ? "sample" : "assessed sample"} ${trees === 1 ? "tree" : "trees"}${sample.scope === "own" ? " in your approved visits" : ""}`];
     if (rate === null) parts.push("awaiting rechecking results");
     parts.push(officialText);
     return {
@@ -68,7 +71,9 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
   return {
     mode: "official",
     kpi: { title: "Official Survival Rate", value: percent(officialRate),
-      description: sample && filtered ? "Admin-approved full cohorts, all sites · no approved sample results for the selected filters"
+      description: sample?.available === false ? `Admin-approved full cohorts · ${{ disabled: "sample monitoring analytics are not enabled",
+          pilot: "sample results are limited to pilot users" }[sample.unavailableReason] || "approved sample results unavailable right now"}`
+        : sample && filtered ? "Admin-approved full cohorts, all sites · no approved sample results for the selected filters"
         : sample ? "Admin-approved full cohorts · no approved sample monitoring yet"
         : sampleError ? "Admin-approved full cohorts · approved sample results unavailable right now" : "Admin-approved full cohorts" },
     conditions: [
