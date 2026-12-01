@@ -267,7 +267,7 @@ function todayInManila() {
 function normalizeMonitoringRecord(record) {
   const history = Array.isArray(record?.history) ? record.history : [];
   // Latest approved result and, kept apart, a newer unapproved submission (provisional).
-  const results = monitoringResults({ ...record, history });
+  const results = monitoringResults(record || {});
   const latest = history.length > 0 ? history[history.length - 1] : null;
   const healthy = Number(
     latest?.healthyCount ?? record?.healthyCount ??
@@ -344,7 +344,7 @@ function normalizeMonitoringRecord(record) {
         totalChecked
       ),
     // The official current condition comes from the latest approved result, never from an unapproved submission.
-    ...(history.length > 0 ? { condition: results.condition } : {}),
+    ...(results.approved || results.provisional ? { condition: results.condition } : {}),
     results,
     reviewStatus:
       record?.reviewStatus || "Pending",

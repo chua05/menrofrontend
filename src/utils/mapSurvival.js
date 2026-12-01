@@ -5,12 +5,8 @@ import { monitoringResults } from "./monitoringResults.js";
 
 const rate = (surviving, total) => (total > 0 ? Number(((surviving / total) * 100).toFixed(2)) : null);
 
-// A record without a history list keeps its counts on the record itself (older records), as the analytics service reads it.
-const withHistory = (record = {}) => (Array.isArray(record.history) ? record
-  : { ...record, history: record.monitoredDate || record.monitoringDate || record.createdAt ? [{ ...record }] : [] });
-
 export function approvedResultOf(record) {
-  return monitoringResults(withHistory(record)).approved;
+  return monitoringResults(record).approved;
 }
 
 export function approvedFullCohortTotals(records = []) {

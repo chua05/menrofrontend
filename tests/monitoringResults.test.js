@@ -48,3 +48,22 @@ test("an older approved result stays approved when a later entry was approved fi
   const view = monitoringResults(lifecycle([{ ...approved, monitoredDate: "2026-11-01", healthyCount: 10, damagedCount: 0, deadCount: 0 }, approved]));
   assert.equal(view.approved.date, "2026-11-01", "ordered by date monitored, not list position");
 });
+
+test("an early observation is never official and is labelled as such", () => {
+  const view = monitoringResults(lifecycle([approved, { ...approved, monitoredDate: "2026-11-01", observationType: "early" }]));
+  assert.equal(view.approved.date, "2026-10-01");
+  assert.equal(view.provisional.status, "Early observation");
+});
+
+test("older entries dated only by monitoringDate are ordered by that date", () => {
+  const older = { monitoringDate: "2026-12-01", healthyCount: 10, damagedCount: 0, deadCount: 0, totalMonitored: 10, reviewStatus: "Approved" };
+  assert.equal(monitoringResults(lifecycle([older, approved])).approved.date, "2026-12-01");
+});
+
+test("a record without a history list is read as one observation", () => {
+  const legacy = { id: "l", quantityPlanted: 10, monitoredDate: "2026-08-01", healthyCount: 0, damagedCount: 0, deadCount: 10, totalMonitored: 10, reviewStatus: "Pending Review" };
+  const view = monitoringResults(legacy);
+  assert.equal(view.approved, null);
+  assert.equal(view.condition, "Not Yet Monitored", "an unapproved record-level result is not the official condition");
+  assert.equal(view.provisional.status, "Pending Review");
+});

@@ -20,21 +20,27 @@ function resultOf(entry, lifecycle) {
   const dead = count(entry.deadCount ?? entry.dead);
   const total = count(entry.totalMonitored ?? entry.totalChecked) || healthy + damaged + dead;
   const fullCount = isFullMonitoringObservation(entry, lifecycle);
-  return { date: String(entry.monitoredDate || entry.monitoringDate || "").slice(0, 10), healthy, damaged, dead, total, fullCount,
+  return { date: dateOf(entry), healthy, damaged, dead, total, fullCount,
     survivalRate: fullCount && total > 0 ? Number((((healthy + damaged) / total) * 100).toFixed(2)) : null,
     condition: conditionOf(healthy, damaged, dead, total) };
 }
 
 const STATUS_LABELS = { approved: "Approved", reviewed: "Reviewed", rejected: "Rejected", invalid: "Rejected", "returned for rechecking": "Returned for Rechecking" };
 function statusOf(entry) {
+  if (entry.observationType === "early") return "Early observation";
   const raw = String(entry.reviewStatus || entry.staffReviewStatus || entry.verificationStatus || "").trim();
   return STATUS_LABELS[raw.toLowerCase()] || raw || "Pending Review";
 }
 
+const dateOf = (entry) => String(entry.monitoredDate || entry.monitoringDate || entry.date || "").slice(0, 10);
+// A record without a history list keeps one observation on the record itself (older records), as the backend reads it.
+const historyOf = (lifecycle) => (Array.isArray(lifecycle.history) ? lifecycle.history
+  : lifecycle.monitoredDate || lifecycle.monitoringDate || lifecycle.createdAt ? [{ ...lifecycle }] : []);
+
 export function monitoringResults(lifecycle = {}) {
-  const history = (Array.isArray(lifecycle.history) ? lifecycle.history : [])
+  const history = historyOf(lifecycle)
     .map((entry, index) => ({ entry, index }))
-    .sort((a, b) => String(a.entry.monitoredDate || "").localeCompare(String(b.entry.monitoredDate || "")) ||
+    .sort((a, b) => dateOf(a.entry).localeCompare(dateOf(b.entry)) ||
       seconds(a.entry.monitoredAt || a.entry.createdAt) - seconds(b.entry.monitoredAt || b.entry.createdAt) || a.index - b.index)
     .map(({ entry }) => entry);
   if (!history.length) return { approved: null, provisional: null, condition: "Not Yet Monitored" };
