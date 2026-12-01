@@ -61,6 +61,7 @@ import { canResubmitObservation, canStaffReviewObservation, isOwnPendingObservat
 import * as exifr from "exifr";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import { monitoringSampleQuery, monitoringSurvivalView } from "../utils/monitoringSampleView";
+import { formatRate } from "../utils/survivalFormat";
 import "../styles/survival-monitoring.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 import PageLoadingState from "../components/PageLoadingState";
@@ -669,13 +670,13 @@ export default function MonitoringPage() {
         if (cancelled) return;
         const sample = response?.data?.permanentSample;
         if (!sample?.summary) throw new Error("Invalid analytics response.");
-        setSampleState({ query: sampleQuery, data: sample, error: false });
+        setSampleState({ query: sampleQuery, data: sample, coverage: response?.data?.monitoringCoverage || null, error: false });
       })
       .catch((error) => {
         if (cancelled) return;
         console.error("Failed to load approved sample monitoring results:", error);
         // A failed refresh keeps the figures already shown for these filters; a failed load for new filters shows none.
-        setSampleState((current) => (current.query === sampleQuery ? { ...current, error: true } : { query: sampleQuery, data: null, error: true }));
+        setSampleState((current) => (current.query === sampleQuery ? { ...current, error: true } : { query: sampleQuery, data: null, coverage: null, error: true }));
       });
     return () => { cancelled = true; };
   }, [isParticipant, userRole, retryKey, sampleQuery]);
@@ -1066,9 +1067,10 @@ export default function MonitoringPage() {
     const dead = officialEntries.reduce(
       (sum, record) => sum + (Number(record.deadCount) || 0), 0);
 
+    // Two decimals, as the analytics service rounds the same official rate.
     const survivalRate =
       totalTreesMonitored > 0
-        ? Math.round(((healthy + damaged) / totalTreesMonitored) * 100)
+        ? Number((((healthy + damaged) / totalTreesMonitored) * 100).toFixed(2))
         : null;
 
     const healthyPercent =
@@ -1154,7 +1156,7 @@ export default function MonitoringPage() {
     return [...grouped.values()].sort((a, b) => a.month.localeCompare(b.month)).map((item) => ({
       month: getMonthLabel(item.month),
       // A month without official observations is a gap, never 0%.
-      survivalRate: item.total > 0 ? Math.round((item.alive / item.total) * 100) : null,
+      survivalRate: item.total > 0 ? Number(((item.alive / item.total) * 100).toFixed(2)) : null,
     }));
   }, [visibleRecords, trendRange]);
 
@@ -1168,8 +1170,9 @@ export default function MonitoringPage() {
     sampleError: !isParticipant && sampleResultsError,
     filtered: Boolean(sampleQuery),
     official: { ...summary, survivalRate: loadError ? null : summary.survivalRate, trend: trendData },
+    coverage: isParticipant || !sampleCurrent ? null : sampleState.coverage,
     trendRange,
-  }), [isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
+  }), [isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange, sampleState.coverage]);
   const survivalTrendEmpty = survivalView.mode === "official" ? !hasMonitoringHistory : !survivalView.trend.some((row) => row.survivalRate !== null);
 
   const hasGps = form.latitude !== "" && form.longitude !== "";
@@ -1894,7 +1897,7 @@ export default function MonitoringPage() {
                     axisLine={false}
                   />
                   <Tooltip
-                    formatter={(value) => [`${value}%`, survivalView.survivalLabel]}
+                    formatter={(value) => [formatRate(value), survivalView.survivalLabel]}
                   />
                   <Line
                     type="monotone"
@@ -1972,8 +1975,8 @@ export default function MonitoringPage() {
 
               <div className="sm-volume-progress">
                 <div className="sm-volume-top">
-                  <span>{survivalView.survivalRate == null ? "—" : `${survivalView.survivalRate}%`}</span>
-                  <strong>{survivalView.survivalRate == null ? "—" : `${survivalView.survivalRate}%`}</strong>
+                  <span>{formatRate(survivalView.survivalRate)}</span>
+                  <strong>{formatRate(survivalView.survivalRate)}</strong>
                 </div>
                 <div className="sm-progress-track">
                   <div

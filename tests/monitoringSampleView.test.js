@@ -16,7 +16,7 @@ const official = { survivalRate: 82, healthy: 120, damaged: 12, dead: 18, health
 test("approved sample results drive the KPI, conditions, survival row and trend (same figures as Analytics)", () => {
   const view = monitoringSurvivalView({ sample, official, trendRange: "6" });
   assert.equal(view.mode, "sample");
-  assert.deepEqual(view.kpi, { title: "Sample Survival Rate", value: "90%", description: "10 sample trees · official full-cohort survival 82%" });
+  assert.deepEqual(view.kpi, { title: "Overall Sample Survival Rate", value: "90.00%", description: "10 sample trees · official full-cohort survival 82.00%" });
   assert.deepEqual(view.conditions.map(({ label, count, percent }) => [label, count, percent]), [["Healthy", 6, 60], ["Damaged (Living)", 3, 30], ["Dead", 1, 10]]);
   assert.equal(view.survivalRate, 90);
   assert.equal(view.trendTitle, "Sample Survival Rate Trend");
@@ -46,9 +46,9 @@ test("without approved sample results the page keeps the official full-cohort fi
   const empty = { summary: { survivalRate: null, totalSampleTrees: 0 }, conditions: [], trend: [] };
   const view = monitoringSurvivalView({ sample: empty, official, trendRange: "6" });
   assert.equal(view.mode, "official");
-  assert.deepEqual(view.kpi, { title: "Official Survival Rate", value: "82%", description: "Admin-approved full cohorts · no approved sample monitoring yet" });
+  assert.deepEqual(view.kpi, { title: "Official Full-Cohort Survival Rate", value: "82.00%", description: "Admin-approved full cohorts · no approved sample monitoring yet" });
   assert.deepEqual(view.conditions.map(({ label, count, percent }) => [label, count, percent]), [["Healthy", 120, 80], ["Damaged", 12, 8], ["Dead", 18, 12]]);
-  assert.equal(view.trendTitle, "Official Survival Trend");
+  assert.equal(view.trendTitle, "Official Full-Cohort Survival Trend");
   assert.deepEqual(view.trend, official.trend);
   // Sample results not loaded (participant, or the service is unavailable): official figures, no sample claim.
   assert.equal(monitoringSurvivalView({ sample: null, official, trendRange: "6" }).kpi.description, "Admin-approved full cohorts");
@@ -64,7 +64,7 @@ test("the page's site and species filters reach the analytics service", () => {
 test("while approved sample results load, the survival card waits instead of showing official figures under the sample's place", () => {
   const view = monitoringSurvivalView({ sample: null, sampleLoading: true, official, trendRange: "6" });
   assert.equal(view.mode, "loading");
-  assert.deepEqual(view.kpi, { title: "Sample Survival Rate", value: "—", description: "Loading approved sample monitoring results…" });
+  assert.deepEqual(view.kpi, { title: "Overall Sample Survival Rate", value: "—", description: "Loading approved sample monitoring results…" });
   assert.deepEqual(view.conditions, []);
   assert.deepEqual(view.trend, []);
   assert.equal(view.survivalRate, null);
@@ -80,9 +80,9 @@ test("with Site or Species filters and no matching sample results, the official 
   assert.equal(monitoringSurvivalView({ sample, official, trendRange: "6" }).emptyMessage, "No complete Admin-approved sample monitoring results for the selected filters.");
 });
 
-test("rates are written as the Analytics module writes them", () => {
+test("rates are written with two decimals, as on every other page", () => {
   const view = monitoringSurvivalView({ sample: { ...sample, summary: { ...sample.summary, survivalRate: 88.889 } }, official, trendRange: "6" });
-  assert.equal(view.kpi.value, "88.889%");
+  assert.equal(view.kpi.value, "88.89%");
 });
 
 test("disabled or unreadable sample analytics are named, not reported as 'no approved sample monitoring yet'", () => {
@@ -97,7 +97,19 @@ test("disabled or unreadable sample analytics are named, not reported as 'no app
 });
 
 test("the sample KPI counts the assessed trees behind the rate, and labels Staff results as their own visits", () => {
-  const withAssessed = { ...sample, scope: "own", summary: { ...sample.summary, totalSampleTrees: 15, assessedSampleTrees: 10 } };
+  const withAssessed = { ...sample, scope: "own", summary: { ...sample.summary, totalSampleTrees: 15, assessedSampleTrees: 10, survivingSampleTrees: 9 } };
   assert.equal(monitoringSurvivalView({ sample: withAssessed, official, trendRange: "6" }).kpi.description,
-    "10 assessed sample trees in your approved visits · official full-cohort survival 82%");
+    "9 of 10 assessed sample trees alive in your approved visits · official full-cohort survival 82.00%");
+});
+
+test("coverage and pending-only results are reported with the survival KPI", () => {
+  const counted = { ...sample, summary: { ...sample.summary, assessedSampleTrees: 10, survivingSampleTrees: 9 } };
+  const coverage = { eligiblePlantings: 12, monitoredPlantings: 1, rate: 8.33 };
+  assert.equal(monitoringSurvivalView({ sample: counted, official, coverage, trendRange: "6" }).kpi.description,
+    "9 of 10 assessed sample trees alive · 1 of 12 plantings monitored · official full-cohort survival 82.00%");
+  const pending = { summary: { survivalRate: null, totalSampleTrees: 0, pendingVisits: 1 }, conditions: [], trend: [] };
+  const view = monitoringSurvivalView({ sample: pending, official, coverage, trendRange: "6" });
+  assert.equal(view.mode, "official");
+  assert.equal(view.kpi.description, "Admin-approved full cohorts · sample results awaiting Admin approval");
+  assert.equal(view.trendTitle, "Official Full-Cohort Survival Trend");
 });

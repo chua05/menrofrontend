@@ -2,9 +2,10 @@
 // Analytics and Visualization module show the same numbers from the same rules. Permanent-sample survival (Admin-approved
 // Monitor Planted Trees visits) and official full-cohort survival stay separate and are labelled as such. A missing value is
 // unknown ("—"), never 0 or 0%.
+import { formatRate, sampleTreesContext } from "./survivalFormat.js";
 
 const known = (value) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
-const percent = (value) => (known(value) === null ? "—" : `${Number(Number(value).toFixed(2))}%`);
+const percent = formatRate;
 
 export function managementFigures(analytics) {
   const summary = analytics?.summary || {};
@@ -36,28 +37,27 @@ export const SAMPLE_UNAVAILABLE_NOTES = Object.freeze({
 });
 
 export function survivalCardView(analytics) {
+  const label = "Overall Sample Survival Rate";
+  if (!analytics) return { label, value: "—", note: "Monitoring data unavailable" };
   const figures = managementFigures(analytics);
   const availability = sampleAvailability(analytics);
-  const sampleSummary = analytics?.permanentSample?.summary || {};
-  if (figures.sampleSurvivalRate === null) {
-    if (!analytics) return { label: "Sample Survival Rate", value: "—", note: "Monitoring data unavailable" };
-    const officialPart = figures.officialSurvivalRate === null ? "" : ` · official full-cohort survival ${percent(figures.officialSurvivalRate)}`;
-    if (availability !== "available") return { label: "Sample Survival Rate", value: "—", note: `${SAMPLE_UNAVAILABLE_NOTES[availability]}${officialPart}` };
-    if ((known(sampleSummary.cohortsAwaitingRechecking) ?? 0) > 0) {
-      return { label: "Sample Survival Rate", value: "—", note: `Approved sample results awaiting rechecking${officialPart}` };
-    }
-    return { label: "Sample Survival Rate", value: "—", note: figures.officialSurvivalRate === null
-      ? "No Admin-approved sample monitoring yet"
-      : `No approved sample monitoring yet${officialPart}` };
-  }
-  const official = figures.officialSurvivalRate === null
+  const sampleSummary = analytics.permanentSample?.summary || {};
+  const coverage = analytics.monitoringCoverage;
+  const eligible = known(coverage?.eligiblePlantings) ?? 0;
+  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} plantings monitored` : "";
+  const officialPart = figures.officialSurvivalRate === null
     ? "official full-cohort survival not yet available"
-    : `official full-cohort survival ${percent(figures.officialSurvivalRate)}`;
-  // The tree count is the rate's denominator when the backend reports it (assessed trees of complete approved visits).
-  const assessed = known(sampleSummary.assessedSampleTrees);
-  const trees = assessed ?? figures.sampleTrees;
-  const what = `${trees} ${assessed === null ? "sample" : "assessed sample"} ${trees === 1 ? "tree" : "trees"}${analytics?.permanentSample?.scope === "own" ? " in your approved visits" : ""}`;
-  return { label: "Sample Survival Rate", value: percent(figures.sampleSurvivalRate), note: `${what} · ${official}` };
+    : `official full-cohort survival ${formatRate(figures.officialSurvivalRate)}`;
+  if (figures.sampleSurvivalRate === null) {
+    const reason = availability !== "available" ? SAMPLE_UNAVAILABLE_NOTES[availability]
+      : (known(sampleSummary.cohortsAwaitingRechecking) ?? 0) > 0 ? "Approved sample results awaiting rechecking"
+        : (known(sampleSummary.pendingVisits) ?? 0) > 0 ? "Awaiting Admin approval"
+          : "No Admin-approved sample monitoring yet";
+    const parts = [reason, coveragePart, figures.officialSurvivalRate === null ? "" : officialPart];
+    return { label, value: "—", note: parts.filter(Boolean).join(" · ") };
+  }
+  const parts = [sampleTreesContext(sampleSummary, analytics.permanentSample?.scope), coveragePart, officialPart];
+  return { label, value: formatRate(figures.sampleSurvivalRate), note: parts.filter(Boolean).join(" · ") };
 }
 
 // The last six months of the analytics trends. Planting is grouped by planting month and distribution by release month (as in
@@ -99,7 +99,7 @@ export function barangaySurvivalView(analytics, limit = 7) {
   }
   const officialRows = rows.filter((row) => known(row.rate) !== null);
   if (officialRows.length) {
-    return { mode: "official", title: "Official Survival Rate by Barangay", centerLabel: "Official", center: percent(figures.officialSurvivalRate),
+    return { mode: "official", title: "Official Full-Cohort Survival Rate by Barangay", centerLabel: "Official", center: percent(figures.officialSurvivalRate),
       rows: officialRows.map((row) => ({ barangay: row.barangay, rate: known(row.rate), officialRate: known(row.rate), trees: known(row.monitored) ?? 0 }))
         .sort((a, b) => b.rate - a.rate).slice(0, limit) };
   }

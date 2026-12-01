@@ -4,8 +4,9 @@
 // rate is a dash and a month without results is a gap: never 0%.
 
 const known = (value) => (value === null || value === undefined || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
-// Written as the Analytics module writes rates (en-PH number format).
-const percent = (value) => (known(value) === null ? "—" : `${new Intl.NumberFormat("en-PH").format(Number(value))}%`);
+import { formatRate, sampleTreesContext } from "./survivalFormat.js";
+
+const percent = formatRate;
 const LOADING = "Loading approved sample monitoring results…";
 const share = (part, total) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
@@ -32,10 +33,12 @@ function keepRange(rows, trendRange) {
 // sample: analytics permanentSample for the current filters (or null when not loaded); sampleLoading while it loads;
 // sampleError when loading it failed; filtered when Site or Species filters are applied; official: { survivalRate, healthy, damaged, dead,
 // healthyPercent, damagedPercent, deadPercent, trend:[{month, survivalRate}] } from approved full-cohort records.
-export function monitoringSurvivalView({ sample, sampleLoading = false, sampleError = false, filtered = false, official, trendRange = "6" }) {
+export function monitoringSurvivalView({ sample, sampleLoading = false, sampleError = false, filtered = false, official, coverage = null, trendRange = "6" }) {
+  const eligible = known(coverage?.eligiblePlantings) ?? 0;
+  const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} plantings monitored` : "";
   if (!sample && sampleLoading) {
-    return { mode: "loading", kpi: { title: "Sample Survival Rate", value: "—", description: LOADING }, conditions: [], survivalRate: null,
-      survivalLabel: "Sample Survival Rate", trendTitle: "Sample Survival Rate Trend", trendSubtitle: "Permanent sample survival by month monitored (Admin-approved visits)",
+    return { mode: "loading", kpi: { title: "Overall Sample Survival Rate", value: "—", description: LOADING }, conditions: [], survivalRate: null,
+      survivalLabel: "Overall Sample Survival Rate", trendTitle: "Sample Survival Rate Trend", trendSubtitle: "Permanent sample survival by month monitored (Admin-approved visits)",
       trend: [], emptyMessage: LOADING };
   }
   const sampleTrees = known(sample?.summary?.totalSampleTrees) ?? 0;
@@ -46,20 +49,19 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
     const officialText = known(official?.survivalRate) === null
       ? "official full-cohort survival not yet available"
       : `official full-cohort survival ${percent(official.survivalRate)}`;
-    // The tree count is the rate's denominator when the backend reports it (assessed trees of complete approved visits).
-    const assessed = known(sample.summary.assessedSampleTrees);
-    const trees = assessed ?? sampleTrees;
-    const parts = [`${trees} ${assessed === null ? "sample" : "assessed sample"} ${trees === 1 ? "tree" : "trees"}${sample.scope === "own" ? " in your approved visits" : ""}`];
+    // The trees behind the rate (assessed trees of complete approved visits), then coverage and the official figure.
+    const parts = [sampleTreesContext(sample.summary, sample.scope)];
     if (rate === null) parts.push("awaiting rechecking results");
+    if (coveragePart) parts.push(coveragePart);
     parts.push(officialText);
     return {
       mode: "sample",
-      kpi: { title: "Sample Survival Rate", value: percent(rate), description: parts.join(" · ") },
+      kpi: { title: "Overall Sample Survival Rate", value: percent(rate), description: parts.join(" · ") },
       conditions: SAMPLE_CONDITIONS
         .filter(({ condition }) => condition !== "Needs Rechecking" || (counts.get(condition) || 0) > 0)
         .map(({ condition, label, note }) => ({ condition, label, note, count: counts.get(condition) || 0, percent: share(counts.get(condition) || 0, total) })),
       survivalRate: rate,
-      survivalLabel: "Sample Survival Rate",
+      survivalLabel: "Overall Sample Survival Rate",
       trendTitle: "Sample Survival Rate Trend",
       trendSubtitle: "Permanent sample survival by month monitored (Admin-approved visits)",
       emptyMessage: "No complete Admin-approved sample monitoring results for the selected filters.",
@@ -70,9 +72,10 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
   const officialRate = known(official?.survivalRate);
   return {
     mode: "official",
-    kpi: { title: "Official Survival Rate", value: percent(officialRate),
+    kpi: { title: "Official Full-Cohort Survival Rate", value: percent(officialRate),
       description: sample?.available === false ? `Admin-approved full cohorts · ${{ disabled: "sample monitoring analytics are not enabled",
           pilot: "sample results are limited to pilot users" }[sample.unavailableReason] || "approved sample results unavailable right now"}`
+        : sample && (known(sample.summary?.pendingVisits) ?? 0) > 0 ? "Admin-approved full cohorts · sample results awaiting Admin approval"
         : sample && filtered ? "Admin-approved full cohorts, all sites · no approved sample results for the selected filters"
         : sample ? "Admin-approved full cohorts · no approved sample monitoring yet"
         : sampleError ? "Admin-approved full cohorts · approved sample results unavailable right now" : "Admin-approved full cohorts" },
@@ -82,8 +85,8 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
       { condition: "Dead", label: "Dead", note: "Did not survive", count: official?.dead ?? 0, percent: official?.deadPercent ?? 0 },
     ],
     survivalRate: officialRate,
-    survivalLabel: "Official Survival Rate",
-    trendTitle: "Official Survival Trend",
+    survivalLabel: "Official Full-Cohort Survival Rate",
+    trendTitle: "Official Full-Cohort Survival Trend",
     trendSubtitle: "Official full-cohort survival rate (%) over monitoring periods",
     emptyMessage: "No survival monitoring records have been submitted yet.",
     trend: official?.trend || [],

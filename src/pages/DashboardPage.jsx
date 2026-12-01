@@ -44,6 +44,7 @@ import { monthlySurvivalRates, officialMonitoringHistoryEntries } from "../utils
 import { BULAN_BARANGAYS } from "../utils/userTypes";
 import { drawSiteOverlay } from "../components/map/siteOverlayLayer";
 import { barangaySurvivalView, distributionTrendState, managementFigures, monthlyActivityView, survivalCardView } from "../utils/dashboardAnalytics";
+import { formatRate } from "../utils/survivalFormat";
 import { MAP_MAX_ZOOM, addBasemap } from "../components/map/basemap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/dashboard-page.css";
@@ -2448,7 +2449,7 @@ export default function DashboardPage() {
 
                 <span>
                   <i className="survival-dot" />
-                  {isParticipant ? "Survival Rate (%)" : "Official Survival Rate (%)"}
+                  {isParticipant ? "Survival Rate (%)" : "Official Full-Cohort Survival Rate (%)"}
                 </span>
               </div>
 
@@ -2993,13 +2994,10 @@ export default function DashboardPage() {
 
                         <strong
                           title={barangaySurvival.mode === "sample"
-                            ? `${item.trees} sample trees; official full-cohort ${item.officialRate === null ? "not yet available" : `${item.officialRate}%`}`
+                            ? `${item.trees} sample trees; official full-cohort ${item.officialRate === null ? "not yet available" : formatRate(item.officialRate)}`
                             : `${item.trees} trees in official observations`}
                         >
-                          {
-                            item.rate
-                          }
-                          %
+                          {formatRate(item.rate)}
                         </strong>
                       </div>
                     )

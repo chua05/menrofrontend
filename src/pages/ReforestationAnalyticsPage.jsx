@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { authenticatedFetch } from "../services/authenticatedApi";
 import { sampleAnalyticsEnabled } from "../utils/permanentSampleFeatures";
 import { SAMPLE_UNAVAILABLE_NOTES, distributionTrendState, sampleAvailability } from "../utils/dashboardAnalytics";
+import { coverageView, formatRate, sampleTreesContext } from "../utils/survivalFormat";
 import AnalyticsSitesMap from "../components/analytics/AnalyticsSitesMap";
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/reforestation-analytics.css";
@@ -21,7 +22,7 @@ const EMPTY_FILTERS = { dateFrom: "", dateTo: "", barangay: "All", species: "All
 const NO_SAMPLE_RESULTS = "No Admin-approved Monitor Planted Trees results yet";
 const EMPTY_SAMPLE = { summary: {}, conditions: [], trend: [], trees: [], locationUnavailable: 0 };
 const formatNumber = (value) => new Intl.NumberFormat("en-PH").format(Number(value) || 0);
-const displayRate = (value) => value == null ? "—" : `${formatNumber(value)}%`;
+const displayRate = formatRate;
 const share = (part, total) => total > 0 ? `${Math.round((Number(part || 0) / total) * 100)}%` : "—";
 
 function EmptyRing() {
@@ -93,6 +94,7 @@ export default function ReforestationAnalyticsPage() {
   const distributionTrend = analytics.distributionTrend || [];
   const distributionState = distributionTrendState(analytics);
   const sampleState = sampleAvailability(analytics);
+  const coverage = coverageView(analytics.monitoringCoverage);
   const sampleNote = sampleState === "available" ? NO_SAMPLE_RESULTS : SAMPLE_UNAVAILABLE_NOTES[sampleState];
   const plantingTrend = analytics.plantingTrend || [];
   const survivalTrend = sample.trend || [];
@@ -116,9 +118,10 @@ export default function ReforestationAnalyticsPage() {
     <KpiGrid label="Analytics summary" className="ra-kpis">
       <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description="Actual released quantity" />
       <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description="Verified reports and historical records" />
-      <KpiCard tone="green" title="Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState === "available" && sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleNote) : analytics.permanentSample?.scope === "own" ? "Permanent sample trees in your approved visits" : "Permanent sample trees, latest approved visits"} />
+      <KpiCard tone="green" title="Overall Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState !== "available" ? sampleNote : sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleSummary.pendingVisits ? "Awaiting Admin approval" : sampleNote) : sampleTreesContext(sampleSummary, analytics.permanentSample?.scope)} />
       <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description="Approved planting reports" />
       <KpiCard tone="total" title="Barangays Covered" value={formatNumber(summary.barangaysCovered)} description="With verified planting activity" />
+      <KpiCard tone="blue" title="Monitoring Coverage" value={coverage.value} description={coverage.note} />
     </KpiGrid>
     <div className="ra-filter-card" role="search" aria-label="Analytics filters">
       <div className="ra-filter-field"><label htmlFor="ra-date-from">Date Range</label><div className={`ra-date-range${dateError ? " is-invalid" : ""}`}><FiCalendar size={14} aria-hidden="true" /><input id="ra-date-from" type="date" aria-label="From date" value={filters.dateFrom} max={filters.dateTo || undefined} aria-invalid={Boolean(dateError)} aria-describedby={dateError ? "ra-date-error" : undefined} onChange={updateFilter("dateFrom")} /><span>to</span><input type="date" aria-label="To date" value={filters.dateTo} min={filters.dateFrom || undefined} aria-invalid={Boolean(dateError)} onChange={updateFilter("dateTo")} /></div>

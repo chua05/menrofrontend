@@ -23,12 +23,12 @@ test("KPI figures are the analytics totals, not page-side sums", () => {
 });
 
 test("survival card: labelled Sample Survival Rate; official full-cohort survival is reported separately", () => {
-  assert.deepEqual(survivalCardView(analytics), { label: "Sample Survival Rate", value: "90%", note: "10 sample trees · official full-cohort survival not yet available" });
-  assert.equal(survivalCardView({ ...analytics, summary: { ...analytics.summary, overallSurvivalRate: 82.5 } }).note, "10 sample trees · official full-cohort survival 82.5%");
+  assert.deepEqual(survivalCardView(analytics), { label: "Overall Sample Survival Rate", value: "90.00%", note: "10 sample trees · official full-cohort survival not yet available" });
+  assert.equal(survivalCardView({ ...analytics, summary: { ...analytics.summary, overallSurvivalRate: 82.5 } }).note, "10 sample trees · official full-cohort survival 82.50%");
   const none = survivalCardView({ ...analytics, summary: { ...analytics.summary, sampleSurvivalRate: null }, permanentSample: { summary: { survivalRate: null, totalSampleTrees: 0 } } });
   assert.deepEqual([none.value, none.note], ["—", "No Admin-approved sample monitoring yet"], "no fabricated 0%");
   const officialOnly = survivalCardView({ ...analytics, summary: { ...analytics.summary, sampleSurvivalRate: null, overallSurvivalRate: 90 }, permanentSample: { summary: { totalSampleTrees: 0 } } });
-  assert.deepEqual([officialOnly.value, officialOnly.note], ["—", "No approved sample monitoring yet · official full-cohort survival 90%"], "official survival is never shown as the sample rate");
+  assert.deepEqual([officialOnly.value, officialOnly.note], ["—", "No Admin-approved sample monitoring yet · official full-cohort survival 90.00%"], "official survival is never shown as the sample rate");
   assert.equal(survivalCardView(null).value, "—");
 });
 
@@ -79,16 +79,16 @@ test("sample availability separates a missing field, disabled analytics and real
 
 test("survival card: unavailable sample results are never reported as 'no monitoring yet'", () => {
   const official = { summary: { sampleSurvivalRate: null, overallSurvivalRate: 82.5 } };
-  assert.equal(survivalCardView(official).note, "Sample results are not provided by the server · official full-cohort survival 82.5%");
+  assert.equal(survivalCardView(official).note, "Sample results are not provided by the server · official full-cohort survival 82.50%");
   const disabled = { ...official, permanentSample: { available: false, unavailableReason: "disabled", summary: { survivalRate: null, totalSampleTrees: 0 } } };
-  assert.equal(survivalCardView(disabled).note, "Sample monitoring analytics are not enabled · official full-cohort survival 82.5%");
+  assert.equal(survivalCardView(disabled).note, "Sample monitoring analytics are not enabled · official full-cohort survival 82.50%");
   const awaiting = { summary: { sampleSurvivalRate: null, overallSurvivalRate: null },
     permanentSample: { available: true, summary: { survivalRate: null, totalSampleTrees: 5, assessedSampleTrees: 0, cohortsAwaitingRechecking: 1 } } };
   assert.equal(survivalCardView(awaiting).note, "Approved sample results awaiting rechecking");
   const own = { summary: { sampleSurvivalRate: 90, overallSurvivalRate: null },
-    permanentSample: { available: true, scope: "own", summary: { survivalRate: 90, totalSampleTrees: 15, assessedSampleTrees: 10 } } };
+    permanentSample: { available: true, scope: "own", summary: { survivalRate: 90, totalSampleTrees: 15, assessedSampleTrees: 10, survivingSampleTrees: 9 } } };
   assert.deepEqual([survivalCardView(own).value, survivalCardView(own).note],
-    ["90%", "10 assessed sample trees in your approved visits · official full-cohort survival not yet available"],
+    ["90.00%", "9 of 10 assessed sample trees alive in your approved visits · official full-cohort survival not yet available"],
     "the tree count is the rate's denominator; Staff results are labelled as their own visits");
 });
 
@@ -96,10 +96,25 @@ test("barangay survival: sample rates when approved sample results exist, offici
   const sample = barangaySurvivalView(analytics);
   assert.equal(sample.mode, "sample"); assert.equal(sample.centerLabel, "Sample");
   assert.deepEqual(sample.rows.map((row) => [row.barangay, row.rate, row.officialRate]), [["ZoneVIIIPoblacion", 90, null]]);
-  assert.equal(sample.center, "90%");
+  assert.equal(sample.center, "90.00%");
   const official = barangaySurvivalView({ ...analytics, summary: { ...analytics.summary, sampleSurvivalRate: null, overallSurvivalRate: 75 },
     barangaySurvival: analytics.barangaySurvival.map((row) => ({ ...row, sampleRate: null })) });
-  assert.deepEqual([official.mode, official.rows.map((row) => row.barangay), official.center], ["official", ["Bical"], "75%"]);
+  assert.deepEqual([official.mode, official.rows.map((row) => row.barangay), official.center], ["official", ["Bical"], "75.00%"]);
   const empty = barangaySurvivalView({ ...analytics, summary: { ...analytics.summary, sampleSurvivalRate: null }, barangaySurvival: [] });
   assert.deepEqual([empty.mode, empty.rows, empty.center], ["none", [], "—"]);
+});
+
+test("survival card: the rate comes with its trees and coverage; pending-only results await approval", () => {
+  const full = { summary: { sampleSurvivalRate: 90, overallSurvivalRate: 82.5 },
+    permanentSample: { available: true, scope: "all", summary: { survivalRate: 90, survivingSampleTrees: 9, assessedSampleTrees: 10, totalSampleTrees: 10 } },
+    monitoringCoverage: { eligiblePlantings: 12, monitoredPlantings: 1, rate: 8.33 } };
+  assert.deepEqual(survivalCardView(full), { label: "Overall Sample Survival Rate", value: "90.00%",
+    note: "9 of 10 assessed sample trees alive · 1 of 12 plantings monitored · official full-cohort survival 82.50%" });
+  const pending = { summary: { sampleSurvivalRate: null, overallSurvivalRate: null },
+    permanentSample: { available: true, summary: { survivalRate: null, totalSampleTrees: 0, pendingVisits: 2 } },
+    monitoringCoverage: { eligiblePlantings: 4, monitoredPlantings: 0, rate: 0 } };
+  assert.deepEqual([survivalCardView(pending).value, survivalCardView(pending).note], ["—", "Awaiting Admin approval · 0 of 4 plantings monitored"]);
+  const allDead = { ...full, summary: { sampleSurvivalRate: 0, overallSurvivalRate: null },
+    permanentSample: { available: true, summary: { survivalRate: 0, survivingSampleTrees: 0, assessedSampleTrees: 10 } } };
+  assert.equal(survivalCardView(allDead).value, "0.00%", "a confirmed all-dead result is a genuine 0.00%");
 });
