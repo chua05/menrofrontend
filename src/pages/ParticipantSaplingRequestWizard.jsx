@@ -1111,7 +1111,6 @@ export default function ParticipantSaplingRequestWizard({ currentUser, requester
                       {addressMunicipalities.map((municipality) => (
                         <option key={municipality.psgcCode} value={municipality.name}>{municipality.name}</option>
                       ))}
-                      {form.addressProvince && <option value="Other">Other</option>}
                     </select>
                   </Field>
                   {form.addressMunicipality === "Other" && (
