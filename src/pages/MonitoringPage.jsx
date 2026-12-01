@@ -1170,13 +1170,14 @@ export default function MonitoringPage() {
   // Survival KPI, condition summary and trend: approved sample results when there are any (Staff/Admin), otherwise the
   // official full-cohort figures, each labelled for what it is.
   const survivalView = useMemo(() => monitoringSurvivalView({
+    hasSubmissions: hasMonitoringHistory,
     sample: isParticipant ? null : sampleResults,
     sampleLoading: !isParticipant && !sampleCurrent,
     sampleError: !isParticipant && sampleResultsError,
     filtered: Boolean(sampleQuery),
     official: { ...summary, survivalRate: loadError ? null : summary.survivalRate, trend: trendData },
     trendRange,
-  }), [isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
+  }), [hasMonitoringHistory, isParticipant, sampleResults, sampleCurrent, sampleResultsError, sampleQuery, summary, loadError, trendData, trendRange]);
   // Lifecycles whose latest submission still awaits review (Pending Review, or Reviewed and awaiting Admin approval).
   const pendingRecords = useMemo(() => (loadError ? null : visibleRecords.filter((record) =>
     ["Pending Review", "Reviewed"].includes(record.results?.provisional?.status)).length), [visibleRecords, loadError]);
@@ -1185,7 +1186,8 @@ export default function MonitoringPage() {
     coverage: sampleCurrent ? sampleState.coverage : null, coverageLoading: !isParticipant && !sampleCurrent,
     sampleLoading: !isParticipant && !sampleCurrent, pendingRecords,
   }), [survivalView, isParticipant, sampleResults, sampleCurrent, sampleState.coverage, pendingRecords]);
-  const survivalTrendEmpty = survivalView.mode === "official" ? !hasMonitoringHistory : !survivalView.trend.some((row) => row.survivalRate !== null);
+  // No approved point to draw (submissions awaiting review do not count): the axes stay with a message.
+  const survivalTrendEmpty = survivalView.trendEmpty;
 
   const hasGps = form.latitude !== "" && form.longitude !== "";
 
@@ -1929,6 +1931,7 @@ export default function MonitoringPage() {
               {survivalView.emptyMessage}
             </p>
           ))}
+          {!survivalTrendEmpty && survivalView.trendNote && <p className="sm-site-sub" role="note">{survivalView.trendNote}</p>}
         </section>
 
         <section className="sm-summary-card">
@@ -1959,12 +1962,12 @@ export default function MonitoringPage() {
                     <span>
                       {row.count} {row.count === 1 ? "tree" : "trees"}
                     </span>
-                    <strong>{row.percent}%</strong>
+                    <strong>{row.percent === null ? "—" : `${row.percent}%`}</strong>
                   </div>
                   <div className="sm-progress-track">
                     <div
                       className={`sm-progress-fill sm-fill-${row.condition === "Needs Rechecking" ? "rechecking" : row.condition.toLowerCase()}`}
-                      style={{ width: `${row.percent}%` }}
+                      style={{ width: `${row.percent ?? 0}%` }}
                     />
                   </div>
                 </div>

@@ -20,14 +20,18 @@ const TREND_CHART_INITIAL_SIZE = { width: 420, height: 240 };
 const DONUT_CHART_INITIAL_SIZE = { width: 180, height: 180 };
 const EMPTY_ANALYTICS = { summary: {}, distributionTrend: [], plantingTrend: [], survivalTrend: [], monitoringConditions: [], speciesDistribution: [], barangaySurvival: [], siteMap: [], permanentSample: null, options: { barangays: [], species: [], sites: [] }, meta: {} };
 const EMPTY_FILTERS = { dateFrom: "", dateTo: "", barangay: "All", species: "All", site: "All" };
+// Healthy, Damaged and Dead are always listed, with "—" when there is nothing to count.
+const DEFAULT_CONDITIONS = ["Healthy", "Damaged", "Dead"].map((condition) => ({ condition, count: 0 }));
 const NO_SAMPLE_RESULTS = "No Admin-approved Monitor Planted Trees results yet";
 const EMPTY_SAMPLE = { summary: {}, conditions: [], trend: [], trees: [], locationUnavailable: 0 };
 const formatNumber = (value) => new Intl.NumberFormat("en-PH").format(Number(value) || 0);
+// A KPI field the response does not carry is unknown ("—"), never 0.
+const kpiNumber = (value) => (value === null || value === undefined || !Number.isFinite(Number(value)) ? "—" : formatNumber(value));
 const displayRate = formatRate;
 const share = (part, total) => total > 0 ? `${Math.round((Number(part || 0) / total) * 100)}%` : "—";
 
-function EmptyRing() {
-  return <div className="ra-donut-chart ra-zero-ring-wrap"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={[{ value: 1 }]} dataKey="value" innerRadius="68%" outerRadius="100%" isAnimationActive={false}><Cell fill="#e5e9e7" /></Pie></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>0</strong><span>Sample Trees</span></div></div>;
+function EmptyRing({ value = "0" }) {
+  return <div className="ra-donut-chart ra-zero-ring-wrap"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={[{ value: 1 }]} dataKey="value" innerRadius="68%" outerRadius="100%" isAnimationActive={false}><Cell fill="#e5e9e7" /></Pie></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{value}</strong><span>Sample Trees</span></div></div>;
 }
 function ChartCard({ title, subtitle, empty, children }) {
   return <section className="ra-chart-card"><div className="ra-card-heading"><h2>{title}</h2><p>{subtitle}</p></div>
@@ -92,12 +96,16 @@ export default function ReforestationAnalyticsPage() {
   const conditions = (sample.conditions || []).filter((item) => item.condition !== "Needs Rechecking" || Number(item.count) > 0);
   const speciesRows = analytics.speciesDistribution || [];
   const barangayRows = analytics.barangaySurvival || [];
-  const distributionTrend = analytics.distributionTrend || [];
   const distributionState = distributionTrendState(analytics);
+  // Without the field the chart keeps its months (from the planting trend) and draws no bars.
+  const distributionTrend = distributionState === "unavailable"
+    ? (analytics.plantingTrend || []).map((row) => ({ period: row.period, count: null })) : analytics.distributionTrend;
   const sampleState = sampleAvailability(analytics);
   const coverage = coverageView(analytics.monitoringCoverage);
   // Scope of the figures on screen (the filters the server answered), so all-time KPIs and six-month charts are not confused.
   const kpiScope = kpiPeriodLabel(analytics.meta?.filters || {});
+  // Coverage counts plantings in the range monitored by its end date (or today), so it is stated "as of" that date.
+  const coverageScope = analytics.meta?.filters?.dateTo ? `as of ${kpiPeriodLabel({ dateTo: analytics.meta.filters.dateTo }).replace("Up to ", "")}` : "to date";
   const withPeriod = (text, trend) => { const period = chartPeriodLabel(trend); return period ? `${text} · ${period}` : text; };
   const sampleNote = sampleState === "available" ? NO_SAMPLE_RESULTS : SAMPLE_UNAVAILABLE_NOTES[sampleState];
   const plantingTrend = analytics.plantingTrend || [];
@@ -105,7 +113,8 @@ export default function ReforestationAnalyticsPage() {
   const conditionTotal = conditions.reduce((total, item) => total + Number(item.count || 0), 0);
   const speciesTotal = speciesRows.reduce((total, item) => total + Number(item.planted || 0), 0);
   const hasCounts = (rows) => rows.some((row) => Number(row.count) > 0);
-  const hasSurvival = survivalTrend.some((row) => row.rate != null);
+  const survivalPoints = survivalTrend.filter((row) => row.rate != null).length;
+  const hasSurvival = survivalPoints > 0;
   const routeBase = `/${userRole || "staff"}`;
   const filtered = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS);
 
@@ -120,12 +129,12 @@ export default function ReforestationAnalyticsPage() {
     </header>
     {loadError && <div className="ra-error-banner" role="alert"><FiAlertCircle />{loadError}</div>}
     <KpiGrid label="Analytics summary" className="ra-kpis">
-      <KpiCard tone="green" title="Total Seedlings Distributed" value={formatNumber(summary.totalSaplingsDistributed)} description={`Actual released quantity · ${kpiScope}`} />
-      <KpiCard tone="green" title="Verified Trees Planted" value={formatNumber(summary.totalTreesPlanted)} description={`Verified planting reports · ${kpiScope}`} />
-      <KpiCard tone="green" title="Overall Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState !== "available" ? sampleNote : sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleSummary.pendingVisits ? "Awaiting Admin approval" : sampleNote) : sampleTreesContext(sampleSummary, analytics.permanentSample?.scope)} />
-      <KpiCard tone="blue" title="Verified Planting Reports" value={formatNumber(summary.verifiedPlantingReports)} description={`Approved planting reports · ${kpiScope}`} />
-      <KpiCard tone="total" title="Barangays with Verified Planting" value={formatNumber(summary.barangaysCovered)} description={`Verified planting activity · ${kpiScope}`} />
-      <KpiCard tone="blue" title="Monitoring Coverage" value={coverage.value} description={coverage.note} />
+      <KpiCard tone="green" title="Total Seedlings Distributed" value={kpiNumber(summary.totalSaplingsDistributed)} description={`Actual released quantity · ${kpiScope}`} />
+      <KpiCard tone="green" title="Verified Trees Planted" value={kpiNumber(summary.totalTreesPlanted)} description={`Verified planting reports · ${kpiScope}`} />
+      <KpiCard tone="green" title="Overall Sample Survival Rate" value={displayRate(summary.sampleSurvivalRate)} description={summary.sampleSurvivalRate == null ? (sampleState !== "available" ? sampleNote : sampleSummary.cohortsAwaitingRechecking ? "Awaiting rechecking results" : sampleSummary.pendingVisits ? "Awaiting Admin approval" : sampleNote) : `${sampleTreesContext(sampleSummary, analytics.permanentSample?.scope)} · ${kpiScope}`} />
+      <KpiCard tone="blue" title="Verified Planting Reports" value={kpiNumber(summary.verifiedPlantingReports)} description={`Approved planting reports · ${kpiScope}`} />
+      <KpiCard tone="total" title="Barangays with Verified Planting" value={kpiNumber(summary.barangaysCovered)} description={`Verified planting activity · ${kpiScope}`} />
+      <KpiCard tone="blue" title="Monitoring Coverage" value={coverage.value} description={coverage.available ? `${coverage.note} · ${coverageScope}` : coverage.note} />
     </KpiGrid>
     <div className="ra-filter-card" role="search" aria-label="Analytics filters">
       <div className="ra-filter-field"><label htmlFor="ra-date-from">Date Range</label><div className={`ra-date-range${dateError ? " is-invalid" : ""}`}><FiCalendar size={14} aria-hidden="true" /><input id="ra-date-from" type="date" aria-label="From date" value={filters.dateFrom} max={filters.dateTo || undefined} aria-invalid={Boolean(dateError)} aria-describedby={dateError ? "ra-date-error" : undefined} onChange={updateFilter("dateFrom")} /><span>to</span><input type="date" aria-label="To date" value={filters.dateTo} min={filters.dateFrom || undefined} aria-invalid={Boolean(dateError)} onChange={updateFilter("dateTo")} /></div>
@@ -139,20 +148,24 @@ export default function ReforestationAnalyticsPage() {
     <div className="ra-chart-grid ra-chart-grid-top">
       <ChartCard title="Monthly Seedling Distribution" subtitle={withPeriod("Released seedlings per month (actual distribution records)", distributionTrend)} empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
         : distributionState === "empty" && (filtered ? "No seedlings were released for the selected filters in this period." : "No seedlings were released in this period.")}>
-        {distributionState === "data" && <MonthlyBars data={distributionTrend} label="Seedlings Released" />}
+        {/* Axes stay in every state; months come from the returned period (planting months when the field is missing). */}
+        <MonthlyBars data={distributionTrend} label="Seedlings Released" />
       </ChartCard>
-      <ChartCard title="Monthly Verified Trees Planted" subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && "No verified planting records available for the selected filters."}>
-        {hasCounts(plantingTrend) && <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />}
+      <ChartCard title="Monthly Verified Trees Planted" subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && (filtered ? "No verified planting records match the selected filters in this period." : "No verified planting was recorded in this period.")}>
+        <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />
       </ChartCard>
-      <ChartCard title="Sample Survival Rate Trend" subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState === "available" ? "No complete Admin-approved sample monitoring results for the selected filters." : `${sampleNote}.`)}>
+      <ChartCard title="Sample Survival Rate Trend" subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState !== "available" ? `${sampleNote}.`
+        : sampleSummary.pendingVisits ? "Submitted sample results are awaiting Admin approval."
+          : "No complete Admin-approved sample monitoring results for the selected filters.")}>
         {/* A month without complete approved sample results stays a gap: it is not 0 %. */}
-        {hasSurvival && <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><LineChart data={survivalTrend} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} /><Tooltip content={<SurvivalTooltip />} /><Line type="linear" dataKey="rate" stroke="#238b45" strokeWidth={2.5} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer>}
+        <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><LineChart data={survivalTrend} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value}%`} /><Tooltip content={<SurvivalTooltip />} /><Line type="linear" dataKey="rate" stroke="#238b45" strokeWidth={2.5} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer>
+        {survivalPoints === 1 && <p className="ra-chart-message" role="note">Only one approved monitoring period so far, so a trend cannot be established yet.</p>}
       </ChartCard>
     </div>
     <div className="ra-detail-grid">
       <section className="ra-chart-card"><div className="ra-card-heading"><h2>Monitoring Condition Summary</h2><p>Permanent sample trees, latest Admin-approved visit per planting</p></div>
-        <div className="ra-donut-layout">{conditionTotal === 0 ? <EmptyRing /> : <div className="ra-donut-chart"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={conditions} dataKey="count" nameKey="condition" innerRadius="68%" outerRadius="100%" isAnimationActive={false}>{conditions.map((item) => <Cell key={item.condition} fill={CONDITION_COLORS[item.condition]} />)}</Pie><Tooltip formatter={(value, name) => [`${formatNumber(value)} trees (${share(value, conditionTotal)})`, name]} /></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{formatNumber(conditionTotal)}</strong><span>Sample Trees</span></div></div>}
-          <div className="ra-legend">{conditions.map((item) => <div className="ra-legend-row" key={item.condition}><span className="ra-legend-dot" style={{ background: CONDITION_COLORS[item.condition] }} /><span>{item.condition === "Damaged" ? "Damaged (Living)" : item.condition}</span><strong>{conditionTotal ? `${formatNumber(item.count)} · ${share(item.count, conditionTotal)}` : "—"}</strong></div>)}</div></div>
+        <div className="ra-donut-layout">{conditionTotal === 0 ? <EmptyRing value={sampleState === "available" ? "0" : "—"} /> : <div className="ra-donut-chart"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={conditions} dataKey="count" nameKey="condition" innerRadius="68%" outerRadius="100%" isAnimationActive={false}>{conditions.map((item) => <Cell key={item.condition} fill={CONDITION_COLORS[item.condition]} />)}</Pie><Tooltip formatter={(value, name) => [`${formatNumber(value)} trees (${share(value, conditionTotal)})`, name]} /></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{formatNumber(conditionTotal)}</strong><span>Sample Trees</span></div></div>}
+          <div className="ra-legend">{(conditions.length ? conditions : DEFAULT_CONDITIONS).map((item) => <div className="ra-legend-row" key={item.condition}><span className="ra-legend-dot" style={{ background: CONDITION_COLORS[item.condition] }} /><span>{item.condition === "Damaged" ? "Damaged (Living)" : item.condition}</span><strong>{conditionTotal ? `${formatNumber(item.count)} · ${share(item.count, conditionTotal)}` : "—"}</strong></div>)}</div></div>
         {conditionTotal === 0 && <p className="ra-neutral-empty" role="status">{sampleNote}.</p>}
       </section>
       <section className="ra-chart-card"><div className="ra-card-heading"><h2>Verified Trees Planted by Species</h2><p>Number of planted trees from verified reports</p></div>

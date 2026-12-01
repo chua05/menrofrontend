@@ -584,6 +584,11 @@
   border-right: 0;
 }
 
+/* The page loader spans the dashboard's three grid columns, so its spinner is centred in the content area. */
+.admin-dashboard > .page-loading-state {
+  grid-column: 1 / -1;
+}
+
 /* Admin/Staff strip: three figures (the survival rate is the KPI card above). */
 .activity-summary.has-three {
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -9,7 +9,8 @@ import { SAMPLE_UNAVAILABLE_NOTES, sampleAvailability } from "./dashboardAnalyti
 
 const percent = formatRate;
 const LOADING = "Loading approved sample monitoring results…";
-const share = (part, total) => (total > 0 ? Math.round((part / total) * 100) : 0);
+// A share has no value without a denominator (shown as "—", never 0%).
+const share = (part, total) => (total > 0 ? Math.round((part / total) * 100) : null);
 
 const SAMPLE_CONDITIONS = [
   { condition: "Healthy", label: "Healthy", note: "Good condition" },
@@ -26,6 +27,9 @@ export function monitoringSampleQuery({ site, species } = {}) {
   return query.toString();
 }
 
+const officialShare = (official, field) => ((known(official?.healthy) ?? 0) + (known(official?.damaged) ?? 0) + (known(official?.dead) ?? 0) > 0
+  ? known(official?.[field]) ?? 0 : null);
+
 function keepRange(rows, trendRange) {
   if (trendRange === "all") return rows;
   return rows.slice(-(trendRange === "12" ? 12 : 6));
@@ -34,7 +38,18 @@ function keepRange(rows, trendRange) {
 // sample: analytics permanentSample for the current filters (or null when not loaded); sampleLoading while it loads;
 // sampleError when loading it failed; filtered when Site or Species filters are applied; official: { survivalRate, healthy, damaged, dead,
 // healthyPercent, damagedPercent, deadPercent, trend:[{month, survivalRate}] } from approved full-cohort records.
-export function monitoringSurvivalView({ sample, sampleLoading = false, sampleError = false, filtered = false, official, coverage = null, trendRange = "6" }) {
+// hasSubmissions: monitoring entries exist (any status), to explain an empty official trend honestly.
+export function monitoringSurvivalView({ hasSubmissions = false, ...options }) {
+  const view = buildSurvivalView(options);
+  const points = view.trend.filter((row) => row.survivalRate !== null && row.survivalRate !== undefined);
+  const trendEmpty = points.length === 0;
+  const emptyMessage = view.mode === "official" && trendEmpty && hasSubmissions
+    ? "No approved survival monitoring yet — submitted results are awaiting review." : view.emptyMessage;
+  return { ...view, emptyMessage, trendEmpty,
+    trendNote: points.length === 1 ? "Only one approved monitoring period so far, so a trend cannot be established yet." : "" };
+}
+
+function buildSurvivalView({ sample, sampleLoading = false, sampleError = false, filtered = false, official, coverage = null, trendRange = "6" }) {
   const eligible = known(coverage?.eligiblePlantings) ?? 0;
   const coveragePart = eligible > 0 ? `${known(coverage.monitoredPlantings) ?? 0} of ${eligible} eligible planting records monitored` : "";
   if (!sample && sampleLoading) {
@@ -81,9 +96,9 @@ export function monitoringSurvivalView({ sample, sampleLoading = false, sampleEr
         : sample ? "Admin-approved full cohorts · no approved sample monitoring yet"
         : sampleError ? "Admin-approved full cohorts · approved sample results unavailable right now" : "Admin-approved full cohorts" },
     conditions: [
-      { condition: "Healthy", label: "Healthy", note: "Good condition", count: official?.healthy ?? 0, percent: official?.healthyPercent ?? 0 },
-      { condition: "Damaged", label: "Damaged", note: "Needs attention", count: official?.damaged ?? 0, percent: official?.damagedPercent ?? 0 },
-      { condition: "Dead", label: "Dead", note: "Did not survive", count: official?.dead ?? 0, percent: official?.deadPercent ?? 0 },
+      { condition: "Healthy", label: "Healthy", note: "Good condition", count: official?.healthy ?? 0, percent: officialShare(official, "healthyPercent") },
+      { condition: "Damaged", label: "Damaged", note: "Needs attention", count: official?.damaged ?? 0, percent: officialShare(official, "damagedPercent") },
+      { condition: "Dead", label: "Dead", note: "Did not survive", count: official?.dead ?? 0, percent: officialShare(official, "deadPercent") },
     ],
     survivalRate: officialRate,
     survivalLabel: "Official Full-Cohort Survival Rate",

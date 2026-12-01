@@ -137,3 +137,24 @@ test("Survival Monitoring KPIs while loading or without sample analytics never s
     ["2", "Submitted results not yet approved by Admin"],
   ]);
 });
+
+test("empty summary rows show no percentage instead of 0%", () => {
+  const none = { survivalRate: null, healthy: 0, damaged: 0, dead: 0, healthyPercent: 0, damagedPercent: 0, deadPercent: 0, trend: [] };
+  const view = monitoringSurvivalView({ sample: null, official: none, trendRange: "6" });
+  assert.deepEqual(view.conditions.map((row) => [row.count, row.percent]), [[0, null], [0, null], [0, null]]);
+  const awaiting = { ...sample, summary: { ...sample.summary, survivalRate: null, cohortsAwaitingRechecking: 1 }, conditions: [] };
+  assert.ok(monitoringSurvivalView({ sample: awaiting, official, trendRange: "6" }).conditions.every((row) => row.percent === null));
+});
+
+test("trend states: no approved points (with or without submissions) and a single approved point", () => {
+  const empty = { ...official, trend: [{ month: "Oct 2026", survivalRate: null }] };
+  const withSubmissions = monitoringSurvivalView({ sample: null, official: empty, hasSubmissions: true, trendRange: "6" });
+  assert.equal(withSubmissions.trendEmpty, true);
+  assert.equal(withSubmissions.emptyMessage, "No approved survival monitoring yet — submitted results are awaiting review.");
+  assert.equal(monitoringSurvivalView({ sample: null, official: empty, trendRange: "6" }).emptyMessage, "No survival monitoring records have been submitted yet.");
+  const one = monitoringSurvivalView({ sample, official, trendRange: "6" });
+  assert.equal(one.trendEmpty, false);
+  assert.equal(one.trendNote, "Only one approved monitoring period so far, so a trend cannot be established yet.");
+  const two = monitoringSurvivalView({ sample: null, official: { ...official, trend: [{ month: "Oct 2026", survivalRate: 82 }, { month: "Nov 2026", survivalRate: 80 }] }, trendRange: "6" });
+  assert.equal(two.trendNote, "");
+});
