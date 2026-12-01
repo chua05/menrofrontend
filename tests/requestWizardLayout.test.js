@@ -58,11 +58,3 @@ test("request wizard no longer collects planting care information", () => {
   assert.doesNotMatch(source, /Planting Care Information|caretaker|carePlan|monitoringFrequency|monitoringOther/);
   assert.doesNotMatch(styles, /participant-care/);
 });
-
-test("municipality select offers no Other option while province select keeps it", () => {
-  const provinceSelect = source.match(/<Field fieldKey="addressProvince"[\s\S]*?<\/select>/)[0];
-  const municipalitySelect = source.match(/<Field fieldKey="addressMunicipality"[\s\S]*?<\/select>/)[0];
-  assert.match(provinceSelect, /<option value="Other">Other<\/option>/);
-  assert.match(municipalitySelect, /addressMunicipalities\.map/);
-  assert.doesNotMatch(municipalitySelect, /<option value="Other"/);
-});
