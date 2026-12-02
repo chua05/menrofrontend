@@ -181,7 +181,11 @@ export default function LoginPage() {
     try {
       const outcome = await requestVerificationEmail({
         requestBackend: () => authenticatedFetch("/auth/resend-verification", { method: "POST" }),
-        sendWithFirebase: () => sendFirebaseVerificationEmail(firebaseUser),
+        sendWithFirebase: () => {
+          // Never email an account the user has already switched away from.
+          if (auth.currentUser !== firebaseUser) throw new Error("Account changed during resend.");
+          return sendFirebaseVerificationEmail(firebaseUser);
+        },
       });
       if (!mounted.current) return;
       if (outcome.status === "sent" || outcome.status === "already-verified") {

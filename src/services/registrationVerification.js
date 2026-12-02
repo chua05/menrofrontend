@@ -16,8 +16,9 @@ import { sendFirebaseVerificationEmail } from "./verificationEmail";
 // visible session, saved accounts and AuthContext are never touched, and the
 // unverified participant still cannot use any protected MENRO page.
 export async function sendRegistrationVerificationEmail({ email, password }) {
-  const helperApp = initializeApp(app.options, `menro-registration-verification-${Date.now()}`);
+  let helperApp = null;
   try {
+    helperApp = initializeApp(app.options, `menro-registration-verification-${Date.now()}`);
     const helperAuth = initializeAuth(helperApp, { persistence: inMemoryPersistence });
     const integration = validateFrontendIntegrationEnvironment(import.meta.env);
     if (integration.integration) {
@@ -35,6 +36,6 @@ export async function sendRegistrationVerificationEmail({ email, password }) {
     console.error("Registration verification email fallback failed:", error?.code || error?.message);
     return false;
   } finally {
-    await deleteApp(helperApp).catch(() => {});
+    if (helperApp) await deleteApp(helperApp).catch(() => {});
   }
 }

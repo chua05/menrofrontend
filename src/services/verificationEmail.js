@@ -13,6 +13,8 @@ export const RESEND_RATE_LIMITED_MESSAGE =
 export const ALREADY_VERIFIED_MESSAGE =
   "Your email address is already verified. You may now sign in to your account.";
 
+const EMAIL_FAILURE_CODES = new Set(["EMAIL_PROVIDER_NOT_CONFIGURED", "EMAIL_DELIVERY_FAILED"]);
+
 const CONTINUE_URL_ERRORS = new Set([
   "auth/unauthorized-continue-uri",
   "auth/invalid-continue-uri",
@@ -58,7 +60,9 @@ export async function requestVerificationEmail({ requestBackend, sendWithFirebas
         : { status: "sent", channel: "menro", message: RESEND_SENT_MESSAGE };
     }
     if (response.status === 429) return { status: "rate-limited", message: RESEND_RATE_LIMITED_MESSAGE };
-    if (response.status < 500) return { status: "error", message: RESEND_FAILED_MESSAGE };
+    // Only an explicit email failure falls back; a gateway error may arrive after
+    // the MENRO email was already sent, and a second email would confuse users.
+    if (!EMAIL_FAILURE_CODES.has(payload?.errors?.code)) return { status: "error", message: RESEND_FAILED_MESSAGE };
   }
 
   try {

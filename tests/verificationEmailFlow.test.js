@@ -129,3 +129,12 @@ test("a reload failure still returns the cached token", async () => {
   const { user } = fakeUser({ userVerified: false, tokenVerified: false, reloadFails: true });
   assert.equal(await idTokenForSession(user), tokenWith(false));
 });
+
+test("a gateway error without an email failure code does not send a second email", async () => {
+  for (const status of [502, 504, 500]) {
+    let calls = 0;
+    const outcome = await requestVerificationEmail({ requestBackend: backend(status, {}), sendWithFirebase: async () => { calls += 1; } });
+    assert.equal(outcome.status, "error");
+    assert.equal(calls, 0);
+  }
+});
