@@ -93,3 +93,16 @@ test("verification action errors are safe and actionable", () => {
     /secret details|FirebaseError/i,
   );
 });
+
+test("unverified participants see the sign-in verification reminder", () => {
+  assert.equal(
+    getAuthErrorMessage({ code: "BACKEND_FORBIDDEN", status: 403, message: "Please verify your email address before continuing." }),
+    "Please verify your email address before signing in. Check your inbox or request a new verification email.",
+  );
+});
+
+test("expired and invalid verification links get distinct guidance", () => {
+  assert.equal(getVerificationErrorMessage({ code: "auth/expired-action-code" }),
+    "This verification link has expired. Please return to Login and request a new verification email.");
+  assert.match(getVerificationErrorMessage({ code: "auth/invalid-action-code" }), /invalid or has already been used/);
+});

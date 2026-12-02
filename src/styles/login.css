@@ -828,3 +828,34 @@
     transition: none;
   }
 }
+
+/* Resend verification email: centred inline loading indicator, no repeat clicks. */
+.login-resend-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+}
+
+.login-resend-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.login-inline-spinner {
+  width: 11px;
+  height: 11px;
+  border: 2px solid rgba(8, 116, 67, 0.25);
+  border-top-color: #087443;
+  border-radius: 50%;
+  animation: loginInlineSpin 0.8s linear infinite;
+}
+
+@keyframes loginInlineSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-inline-spinner { animation-duration: 2.4s; }
+}

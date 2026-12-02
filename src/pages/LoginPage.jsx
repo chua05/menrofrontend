@@ -9,6 +9,7 @@ import { useToast } from "../context/ToastContext";
 import { resolveInteractiveLoginPath } from "../utils/postLoginRoute";
 import { beginInteractiveLogin, clearSuccessfulLogin, markSuccessfulLogin } from "../utils/loginSuccess";
 import { authenticatedFetch, verifyMenroSession } from "../services/authenticatedApi";
+import { requestVerificationEmail, sendFirebaseVerificationEmail } from "../services/verificationEmail";
 import { startGooglePopup } from "../services/googleRedirectAuth";
 import {
   clearPendingSwitchRequest,
@@ -18,6 +19,7 @@ import {
 import {
   getAuthErrorMessage,
   hasNewGoogleSession,
+  VERIFY_EMAIL_BEFORE_SIGN_IN_MESSAGE,
   isGoogleCancellation,
   isGoogleUnsupportedBrowserError,
 } from "../utils/authErrors";
@@ -170,20 +172,29 @@ export default function LoginPage() {
     }
   };
 
+  const resendInProgress = useRef(false);
   const handleResendVerification = async () => {
-    if (!auth.currentUser || verificationSending || resendCooldown > 0) return;
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser || resendInProgress.current || resendCooldown > 0) return;
+    resendInProgress.current = true;
     setVerificationSending(true);
     try {
-      const response = await authenticatedFetch("/auth/resend-verification", { method: "POST" });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(payload?.message || "Unable to resend verification email.");
-      setError("");
-      showSuccess("A new verification email was sent. Verify your address, then sign in again.");
-      setResendCooldown(60);
-    } catch (resendError) {
-      setError(resendError.message || "Unable to resend the verification email right now. Please try again later.");
+      const outcome = await requestVerificationEmail({
+        requestBackend: () => authenticatedFetch("/auth/resend-verification", { method: "POST" }),
+        sendWithFirebase: () => sendFirebaseVerificationEmail(firebaseUser),
+      });
+      if (!mounted.current) return;
+      if (outcome.status === "sent" || outcome.status === "already-verified") {
+        setError("");
+        showSuccess(outcome.message);
+        if (outcome.status === "sent") setResendCooldown(60);
+      } else {
+        setError(outcome.message);
+        if (outcome.status === "rate-limited") setResendCooldown(60);
+      }
     } finally {
-      setVerificationSending(false);
+      resendInProgress.current = false;
+      if (mounted.current) setVerificationSending(false);
     }
   };
 
@@ -302,10 +313,10 @@ export default function LoginPage() {
             </div>
           )}
 
-          {(verificationRequired || error === "Please verify your email address before continuing.") && auth.currentUser && (
-            <button type="button" className="login-forgot-button" onClick={handleResendVerification} disabled={verificationSending || resendCooldown > 0}>
+          {(verificationRequired || error === VERIFY_EMAIL_BEFORE_SIGN_IN_MESSAGE) && auth.currentUser && (
+            <button type="button" className="login-forgot-button login-resend-button" onClick={handleResendVerification} disabled={verificationSending || resendCooldown > 0} aria-busy={verificationSending}>
               {verificationSending
-                ? "Sending verification email..."
+                ? <><span className="login-inline-spinner" aria-hidden="true" />Sending verification email...</>
                 : resendCooldown > 0
                   ? `Resend available in ${resendCooldown}s`
                   : "Resend verification email"}

@@ -44,9 +44,15 @@ export const hasNewGoogleSession = (userBeforePopup, authenticatedUser) => {
   ) === true;
 };
 
+export const VERIFY_EMAIL_BEFORE_SIGN_IN_MESSAGE =
+  "Please verify your email address before signing in. Check your inbox or request a new verification email.";
+
 export function getVerificationErrorMessage(error) {
-  if (["auth/expired-action-code", "auth/invalid-action-code"].includes(error?.code)) {
-    return "This verification link is invalid, expired, or has already been used. Sign in and request a new verification email.";
+  if (error?.code === "auth/expired-action-code") {
+    return "This verification link has expired. Please return to Login and request a new verification email.";
+  }
+  if (error?.code === "auth/invalid-action-code") {
+    return "This verification link is invalid or has already been used. Please return to Login and sign in, or request a new verification email.";
   }
   return "We could not verify your email right now. Check your connection and try the link again.";
 }
@@ -69,7 +75,7 @@ export function getAuthErrorMessage(error, { provider = "email", online = true }
       return "This MENRO account is inactive. Please contact the administrator.";
     }
     if (/verify your email/i.test(error?.message || "")) {
-      return "Please verify your email address before continuing.";
+      return VERIFY_EMAIL_BEFORE_SIGN_IN_MESSAGE;
     }
     return "This account is not authorized to access the MENRO system.";
   }

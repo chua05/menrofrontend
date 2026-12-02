@@ -5,6 +5,7 @@ import {
   assertFrontendIntegrationTokenAudience,
   validateFrontendIntegrationEnvironment,
 } from "../config/integrationEnvironment";
+import { idTokenForSession } from "./verificationEmail";
 import {
   AUTH_TIMEOUT_MESSAGE,
   AUTH_TIMEOUT_MS,
@@ -51,7 +52,7 @@ const backendErrorCode = (status) => {
 const SESSION_VERIFY_TIMEOUT_MS = 60000;
 
 async function verifyBackendSession(firebaseUser, signal) {
-  const token = await firebaseUser.getIdToken();
+  const token = await idTokenForSession(firebaseUser);
   assertFrontendIntegrationTokenAudience(token, integration);
   let response;
 

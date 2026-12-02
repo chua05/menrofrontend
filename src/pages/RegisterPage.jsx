@@ -11,9 +11,12 @@ import { publicApiFetch, verifyMenroSession } from "../services/authenticatedApi
 import { startGooglePopup } from "../services/googleRedirectAuth";
 import { getAuthErrorMessage, isGoogleCancellation } from "../utils/authErrors";
 import LegalDocumentDialog from "../components/legal/LegalDocumentDialog";
+import { registrationConfirmationMessage } from "../services/verificationEmail";
+import { sendRegistrationVerificationEmail } from "../services/registrationVerification";
 
 import menroLogo from "../assets/menrologo-transparent.png";
 import "../styles/register.css";
+import "../styles/verify-email.css";
 
 const Field = ({ label, htmlFor, error, children }) => (
   <div className="register-field">
@@ -47,6 +50,8 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  // Set once the account exists; the confirmation stays until the user proceeds.
+  const [registration, setRegistration] = useState(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [legalDocumentId, setLegalDocumentId] = useState(null);
 
@@ -150,14 +155,12 @@ export default function RegisterPage() {
         error.status = response.status;
         throw error;
       }
-      const verificationSent = payload?.data?.emailDelivery?.verification?.sent === true;
-      navigate("/login", {
-        state: {
-          message: verificationSent
-            ? "Account created. Check your email and verify your address before signing in."
-            : "Account created, but the verification email could not be sent. Sign in and use Resend Verification Email.",
-        },
-      });
+      // The account now exists: never ask the participant to register again.
+      // When the MENRO email service could not send the link, Firebase's own
+      // verification email is requested instead.
+      const verificationSent = payload?.data?.emailDelivery?.verification?.sent === true
+        || await sendRegistrationVerificationEmail({ email: form.email.trim().toLowerCase(), password: form.password });
+      setRegistration({ verificationSent });
     } catch (err) {
       setErrors({
         general: err.status === 409
@@ -206,6 +209,31 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  if (registration) {
+    return (
+      <div className="register-page verify-email-page">
+        <main className="register-shell verify-email-shell">
+          <div className="register-brand">
+            <img src={menroLogo} alt="MENRO Bulan logo" className="register-brand-logo" />
+            <div className="register-brand-copy"><strong>MENRO</strong><span>ENVIRONMENT OFFICE · BULAN</span></div>
+          </div>
+          <section className="register-card verify-email-card" role="status" aria-live="polite">
+            <div className={`verify-email-icon verify-email-icon-${registration.verificationSent ? "success" : "error"}`} aria-hidden="true">
+              {registration.verificationSent ? "✓" : "!"}
+            </div>
+            <div className="register-heading">
+              <h1>Account Created</h1>
+              <p>{registrationConfirmationMessage(registration.verificationSent)}</p>
+            </div>
+            <button type="button" className="register-primary-btn verify-email-link" onClick={() => navigate("/login", { replace: true })}>
+              Proceed to Login
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="register-page">

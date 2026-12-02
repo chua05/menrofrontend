@@ -27,7 +27,7 @@ export default function VerifyEmailPage() {
         await checkActionCode(auth, oobCode);
         await applyActionCode(auth, oobCode);
         if (auth.currentUser) await signOut(auth);
-        if (active) setState({ status: "success", message: "Your email address has been verified. You may now continue to your MENRO account." });
+        if (active) setState({ status: "success", message: "Your email address has been verified successfully. You may now sign in to your account." });
       } catch (error) {
         if (active) setState({ status: "error", message: getVerificationErrorMessage(error) });
       }
