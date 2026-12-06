@@ -1,17 +1,16 @@
-# Graph Report - menrosystem  (2026-10-22)
+# Graph Report - menrofrontend  (2026-11-29)
 
 ## Corpus Check
-- 205 files · ~279,575 words
+- 505 files · ~644,593 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 32 file(s) not represented in the graph (top: .css 24, (none) 4, .resolved 1)
 
 ## Summary
-- 1881 nodes · 3011 edges · 130 communities (115 shown, 15 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.87)
+- 3701 nodes · 7129 edges · 284 communities (214 shown, 45 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 46 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b0f1a6b3`
+- Built from commit: `2057c1fd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,19 +18,19 @@
 - PlantingPage
 - SitesPage.jsx
 - SeedlingRequestsPage.jsx
-- MonitoringPage.jsx
+- MonitoringPage
 - DashboardPage.jsx
 - EventSchedulePage.jsx
 - dropdown-menu.jsx
-- App.jsx
+- sampleVisitReadiness.js
 - MapVisualizationPage.jsx
 - MyRequestsPage.jsx
 - dependencies
 - SeedlingsPage.jsx
 - components.json
 - package.json
-- RegisterPage.jsx
-- useAuth
+- formatDisplayId
+- context/AuthContext.jsx
 - ReforestationAnalyticsPage.jsx
 - App Hosting CLI Commands
 - devDependencies
@@ -39,12 +38,12 @@
 - Mutations
 - Key Attributes
 - Topbar.jsx
-- ref_node_assert_strict
+- monitoringTracking.js
 - Configuration Reference
 - scripts
-- vite.config.js
-- ParticipantSaplingRequestWizard.jsx
-- @playwright/test
+- ref_node_url
+- saplingRequestWorkflow.js
+- notification-bell.spec.js
 - compilerOptions
 - vercel.json
 - What You Must Do When Invoked
@@ -59,7 +58,7 @@
 - AGENTS.md
 - extraction-spec.md
 - fill_test_cases.py
-- UsersPage.jsx
+- BULAN_BARANGAYS
 - artifact.md
 - Security Reference
 - Firebase Crashlytics - Android Setup Guide (Kotlin)
@@ -75,7 +74,7 @@
 - ⛔️ CRITICAL RULES & ENVIRONMENT CHECKS
 - Step-by-Step Migration Execution
 - Firebase Android Setup Guide
-- main.jsx
+- firebase-basics/references/ios_setup.md
 - Schema Reference
 - Web SDK
 - Firebase SQL Connect
@@ -111,7 +110,7 @@
 - Flutter Setup for Firebase AI Logic
 - Firebase AI Logic Basics
 - Core Capabilities
-- formatDisplayId
+- MENRO workflow and UI corrections - local acceptance
 - Cloud Firestore in Flutter
 - Cloud Firestore in Flutter
 - Manual Initialization
@@ -128,122 +127,254 @@
 - Antigravity Setup
 - Recommended Method: Using Plugins
 - Cursor Setup
-- useToast
+- useAuth
 - Android Studio Setup
 - Package.swift
-- config.js
-- EventSchedulePage
+- LoginPage.jsx
+- PermanentSampleMonitoringPage.jsx
 - .audit-temp/artifact.md
-- monitoring-phase2.spec.js
-- eventStatus.js
-- authenticatedApi.js
-- 1. Local Prototyping: Data Seeding
-- Deployment
+- sampleMonitoringForm.js
+- sample-monitoring-real.spec.js
+- src/services/authenticatedApi.js
+- PlantingPage.jsx
+- ParticipantSaplingRequestWizard.jsx
+- mocks/authenticatedApi.js
 - Q: Fix alert message timing, loading behavior, and modal overlay across MENRO system
 - Q: Check page-specific CSS files and fix KPI icon colors across all MENRO pages
 - Q: Fix alert popup positioning and sidebar notification badge color consistency
+- OfficialPlantingPhotos.jsx
 - INTEGRATION_TESTING.md
+- Sidebar.jsx
+- ref_node_assert_strict
+- historicalPlantingRecord.js
+- seedling-request-wizard.spec.js
+- sample-monitoring-first-visit-real.spec.js
+- permanentSampleVisitShell.test.js
+- sample-monitoring-lifecycles-real.spec.js
+- plantingReportView.js
+- authBoundary.js
+- components/SecureCameraCapture.jsx
+- barangayMap.js
+- ref_node_process
+- LoadingIndicator.jsx
+- Coordinated MENRO workflow acceptance ? 6 November 2026
+- sampleReadinessLoader.js
+- SitesPage
+- sample-monitoring-original-real.spec.js
+- dashboard-responsive.spec.js
+- photoMetadata.js
+- capture-tutorial-screenshots.mjs
+- recordSearch.js
+- StaffPlantingReportForm.jsx
+- integrationEnvironment.js
+- phase3c-real.spec.js
+- Planting report and login corrections: local acceptance
+- requestTimeout.js
+- workflow-forms.spec.js
+- workflow-real.spec.js
+- LandingPage.jsx
+- MonitoringPage.jsx
+- monitoringForm.js
+- Release dialog, sidebar and topbar audit — 2026-11-05
+- authenticatedFetch
+- DashboardLayout.jsx
+- Permanent sample monitoring: remaining-function completion acceptance
+- Phase 3C local development acceptance — 2026-11-04
+- Final release-safeguards local acceptance
+- Staff seedling request local acceptance
+- PlantingLocationMap.jsx
+- PlantingReportFormErrorBoundary
+- UsersPage.jsx
+- GuestEventPage.jsx
+- Combined workflow local acceptance — 2026-11-05
+- App.jsx
+- Permanent Sample Monitoring - Real Local Acceptance
+- Permanent Sample Monitoring: Original Photo Completion Acceptance
+- modal-topbar.spec.js
+- seedlingInventoryOptions.test.js
+- Permanent sample monitoring form: local implementation and acceptance
+- mocks/AuthContext.jsx
+- Same-origin Firebase Auth helper production activation
+- ref_node_path
+- mpdo-boundary-maps.spec.js
+- notification-deep-links.spec.js
+- phase3c-routing.spec.js
+- workflow-api-notifications.spec.js
+- PermanentSampleVisitForm.jsx
+- monitoringObservationPermissions.js
+- Phase 3D / Phase 4 frontend local acceptance — 2026-11-04
+- Phase 3C–4 frontend source remediation
+- firebaseConfig.js
+- SecureCameraCapture
+- historicalMonitoring.js
+- Permanent sample original-photo proposal: local validation acceptance
+- cn
+- crypto-js
+- dayjs
+- permanent-sample-release-handoff.md
+- eslint.config.js
+- exifr
+- @fontsource-variable/geist
+- Permanent sample monitoring: original-photo support acceptance
+- ProtectedEvidenceImage.jsx
+- react-icons
+- react-leaflet
+- adminMonitoringVisitReview.js
+- @tailwindcss/vite
+- vite.workflow-test.config.js
+- ui-layout.spec.js
+- handleSubmit
+- planting-view-report.spec.js
+- permanent-sample-form.spec.js
+- Login startup recovery: local acceptance
+- ParticipantSaplingRequestWizard
+- Permanent Sample Monitoring Physical Device Acceptance
+- EventAttendancePanel.jsx
+- sidebar-layout-audit.spec.js
+- tableSearchFields.js
+- PurposePolicySettings.jsx
+- startupFallback.test.js
+- MENRO system diagrams
+- reportingCoverage
+- ownRequest
+- setup
+- 1. Local Prototyping: Data Seeding
+- mobileReport
+- completeStaffOrganizationWalkIn
+- axios
+- firebase
+- lucide-react
+- react-hook-form
+- react-router-dom
+- recharts
+- cameraEvidence
+- decisionFooter
+- real-photos/README.md
+- src_assets_menro_logo
+- monitoring-phase2.spec.js
+- planting-report-event-selection.spec.js
+- treeMarkerLayer.js
+- monitoringSampleView.js
+- requestOwnership.js
+- useToast
+- requesterDetails.test.js
+- map-tiles.spec.js
+- Sidebar: "Home" label and YouTube-style push/rail navigation
+- getPlantingAreaError
+- historical-monitoring.spec.js
+- render-video.mjs
+- ref_node_fs_promises
+- identificationDocuments.js
+- seedling-distribution-tracking.spec.js
+- mapVisualizationTrees.test.js
+- historical-planting-records.spec.js
+- MENRO Bulan: How to Use the App (77-second promo)
+- requestLetterDownload.js
+- kpiCardConsistency.test.js
+- sidebar-rail.spec.js
+- messengerAuthFlow.test.js
+- purposePolicyStatus.test.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `PlantingPage()` - 68 edges
-2. `MonitoringPage()` - 40 edges
-3. `useAuth()` - 39 edges
-4. `SitesPage()` - 33 edges
-5. `formatDisplayId()` - 33 edges
-6. `react` - 30 edges
-7. `DashboardPage()` - 30 edges
-8. `react-router-dom` - 26 edges
-9. `MyRequestsPage()` - 26 edges
-10. `MapVisualizationPage()` - 25 edges
+1. `PlantingPage()` - 124 edges
+2. `MonitoringPage()` - 81 edges
+3. `useAuth()` - 47 edges
+4. `PermanentSampleMonitoringPage()` - 47 edges
+5. `authenticatedFetch()` - 43 edges
+6. `ParticipantSaplingRequestWizard()` - 42 edges
+7. `SeedlingRequestsPage()` - 42 edges
+8. `DashboardPage()` - 36 edges
+9. `formatDisplayId()` - 36 edges
+10. `SitesPage()` - 33 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3. Initialization` --references--> `App()`  [INFERRED]
-  .agents/skills/firebase-basics/references/ios_setup.md → src/App.jsx
-- `⛔️ CRITICAL RULE: INITIALIZATION ORDER ⛔️` --references--> `App()`  [INFERRED]
-  .agents/skills/firebase-basics/references/ios_setup.md → src/App.jsx
-- `Critical Directives for Secure Generation` --references--> `createdAt()`  [INFERRED]
-  .agents/skills/firestore-rules-creation/SKILL.md → tests/notificationList.test.js
-- `Phase-3: Devil's Advocate Attack` --references--> `createdAt()`  [INFERRED]
-  .agents/skills/firestore-rules-creation/SKILL.md → tests/notificationList.test.js
+- `start()` --calls--> `acquirePreciseLocation()`  [EXTRACTED]
+  tests/gpsAcquisition.test.js → src/utils/cameraCapturePolicy.js
 - `recordRow()` --calls--> `formatDisplayId()`  [EXTRACTED]
   tests/e2e/monitoring-phase2.spec.js → src/utils/displayId.js
+- `valid()` --calls--> `initialHistoricalForm()`  [EXTRACTED]
+  tests/historicalPlantingRecord.test.js → src/utils/historicalPlantingRecord.js
+- `ids()` --calls--> `filterInventoryRecords()`  [EXTRACTED]
+  tests/inventorySearch.test.js → src/utils/inventorySearch.js
+- `AuthProvider()` --calls--> `clearSuccessfulLogin()`  [EXTRACTED]
+  tests/login/AuthContext.js → src/utils/loginSuccess.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (130 total, 15 thin omitted)
+## Communities (284 total, 45 thin omitted)
 
 ### Community 0 - "PlantingPage"
 Cohesion: 0.06
-Nodes (67): BULAN_FALLBACK_CENTER, calculateDistanceMeters(), canRenderImage(), displayReportStatus(), formatDate(), formatDateTime(), formatFileSize(), getDistributionReference() (+59 more)
+Nodes (60): canRenderImage(), displayReportStatus(), distributionMatchesEvent(), formatDate(), formatDateTime(), formatFileSize(), formatParticipantCount(), getDistributionReference() (+52 more)
 
 ### Community 1 - "SitesPage.jsx"
-Cohesion: 0.08
-Nodes (36): BULAN_FALLBACK_CENTER, COVERAGE_RADIUS_PRESETS, createBarangayBoundaryLayer(), formatDate(), formatNumber(), getBarangayDisplayName(), getConditionColor(), getCoverageRadiusMeters() (+28 more)
+Cohesion: 0.10
+Nodes (22): addBasemap(), basemapOptions(), MAP_MAX_ZOOM, osmLayer(), initializeMap(), BULAN_FALLBACK_CENTER, COVERAGE_RADIUS_PRESETS, createBarangayBoundaryLayer() (+14 more)
 
 ### Community 2 - "SeedlingRequestsPage.jsx"
-Cohesion: 0.09
-Nodes (44): AdminDecisionModal(), apiRequest(), createRequestId(), formatDate(), formatLocalDateLabel(), formatTime(), getAuthToken(), getInitialForm() (+36 more)
+Cohesion: 0.10
+Nodes (42): AdminDecisionModal(), apiRequest(), createRequestId(), formatDate(), formatLocalDateLabel(), formatTime(), getAuthToken(), getInitialForm() (+34 more)
 
-### Community 3 - "MonitoringPage.jsx"
-Cohesion: 0.07
-Nodes (56): FormAlert(), authenticatedImageRequest(), messages, ProtectedEvidenceImage(), load(), apiRequest(), CONDITION_META, deriveCondition() (+48 more)
+### Community 3 - "MonitoringPage"
+Cohesion: 0.10
+Nodes (30): apiRequest(), deriveCondition(), earlyMonitoringLabel(), formatDate(), getAuthToken(), getCurrentUserIdentity(), getMonthLabel(), getPlantingReportId() (+22 more)
 
 ### Community 4 - "DashboardPage.jsx"
-Cohesion: 0.09
-Nodes (48): ACTIVITY_CHART_INITIAL_SIZE, addRecordAliases(), apiGet(), belongsToParticipant(), buildMonthlyActivity(), buildSurvivalByBarangay(), BULAN_FALLBACK_CENTER, createRecentActivities() (+40 more)
+Cohesion: 0.06
+Nodes (65): DashboardTutorial(), markSeen(), readSeen(), seenKey(), DASHBOARD_TUTORIALS, managementSteps(), participant, shot() (+57 more)
 
 ### Community 5 - "EventSchedulePage.jsx"
-Cohesion: 0.15
-Nodes (15): EVENT_TYPES, EventForm(), formatDate(), formatDateTime(), formatTime(), getSiteBarangay(), getSiteDisplayId(), getSiteDisplayIdForEvent() (+7 more)
+Cohesion: 0.09
+Nodes (35): isEmptyValue(), KpiCard(), KpiGrid(), EVENT_TYPES, EventForm(), EventSchedulePage(), apiRequest(), getAuthToken() (+27 more)
 
-### Community 7 - "App.jsx"
-Cohesion: 0.13
-Nodes (20): lucide-react, react, ref_react_icons_fi, react-router-dom, src_assets_aboutsys, src_assets_headerimg, DashboardLayout(), LandingPage() (+12 more)
+### Community 7 - "sampleVisitReadiness.js"
+Cohesion: 0.17
+Nodes (19): withPickerReadiness(), approvedVisitNote(), earlierSetupStarted(), LEGACY_SETUP_CODES, MESSAGES, PENDING, readinessErrorMessage(), readinessGateNotices() (+11 more)
 
 ### Community 8 - "MapVisualizationPage.jsx"
-Cohesion: 0.18
-Nodes (24): CONDITION_OPTIONS, formatNumber(), getConditionColor(), getLatestMonitoringCondition(), getMonitoringSiteId(), getMonitoringSiteName(), getMonitoringTotals(), getReportQuantity() (+16 more)
+Cohesion: 0.17
+Nodes (24): CONDITION_OPTIONS, EMPTY_TREE_DATA, formatNumber(), getLatestMonitoringCondition(), getMonitoringSiteId(), getMonitoringSiteName(), getMonitoringTotals(), getReportQuantity() (+16 more)
 
 ### Community 9 - "MyRequestsPage.jsx"
-Cohesion: 0.09
-Nodes (38): ref_leaflet_dist_leaflet_css, AnalyticsSitesMap(), conditionColor(), FALLBACK_CENTER, utilization(), utilizationMeta(), initializeMap(), formatDate() (+30 more)
+Cohesion: 0.12
+Nodes (30): formatDate(), formatDateTime(), formatFullDateTime(), formatTime(), getBarangay(), getContactNumber(), getEventLocation(), getEventName() (+22 more)
 
 ### Community 10 - "dependencies"
-Cohesion: 0.08
-Nodes (26): dependencies, @aivangogh/ph-address, axios, @base-ui/react, class-variance-authority, cn, crypto-js, dayjs (+18 more)
+Cohesion: 0.09
+Nodes (23): @aivangogh/ph-address, @base-ui/react, class-variance-authority, leaflet, libheif-js, dependencies, @aivangogh/ph-address, @base-ui/react (+15 more)
 
 ### Community 11 - "SeedlingsPage.jsx"
-Cohesion: 0.16
-Nodes (16): apiRequest(), CATEGORY_OPTIONS, formatDateTime(), formatNumber(), getAuthToken(), getInitialForm(), normalizeDistribution(), normalizeInventoryItem() (+8 more)
+Cohesion: 0.06
+Nodes (67): apiRequest(), CATEGORY_OPTIONS, formatDateTime(), formatNumber(), getAuthToken(), getInitialForm(), normalizeInventoryItem(), SeedlingsPage() (+59 more)
 
 ### Community 12 - "components.json"
 Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
 ### Community 13 - "package.json"
-Cohesion: 0.08
-Nodes (26): name, private, type, version, @base-ui/react, crypto-js, dayjs, eslint (+18 more)
+Cohesion: 0.29
+Nodes (6): name, overrides, @grpc/grpc-js, private, type, version
 
-### Community 14 - "RegisterPage.jsx"
-Cohesion: 0.35
-Nodes (8): src_assets_menro_logo, CompleteProfilePage(), RegisterPage(), publicApiFetch(), src_styles_register, BULAN_BARANGAYS, USER_TYPES, userTypeField()
+### Community 14 - "formatDisplayId"
+Cohesion: 0.17
+Nodes (15): formatDate(), getReportTypeLabel(), REPORT_TYPES, ReportsPage(), src_styles_reports, formatDisplayId(), stableToken(), generatedReportSearchFields() (+7 more)
 
-### Community 15 - "useAuth"
-Cohesion: 0.28
-Nodes (11): AuthContext, AuthProvider(), useAuth(), ProtectedRoute(), GuestOnlyRoute(), RootRedirect(), useEffectiveAuth(), resetMenroSessionRequest() (+3 more)
+### Community 15 - "context/AuthContext.jsx"
+Cohesion: 0.15
+Nodes (19): AuthLoading(), AuthContext, AuthProvider(), ProtectedRoute(), GuestOnlyRoute(), RootRedirect(), useEffectiveAuth(), resetMenroSessionRequest() (+11 more)
 
 ### Community 16 - "ReforestationAnalyticsPage.jsx"
-Cohesion: 0.19
-Nodes (9): recharts, CONDITION_COLORS, displayRate(), EMPTY_ANALYTICS, EMPTY_FILTERS, formatNumber(), Kpi(), ReforestationAnalyticsPage() (+1 more)
+Cohesion: 0.17
+Nodes (13): CONDITION_COLORS, displayRate(), DONUT_CHART_INITIAL_SIZE, EMPTY_ANALYTICS, EMPTY_FILTERS, EMPTY_SAMPLE, formatNumber(), MonthlyBars() (+5 more)
 
 ### Community 17 - "App Hosting CLI Commands"
 Cohesion: 0.06
 Nodes (30): App Hosting CLI Commands, Automated deployment via GitHub (CI/CD), Backend Management, Initialization, `npx -y firebase-tools@latest apphosting:backends:create`, `npx -y firebase-tools@latest apphosting:backends:delete <backend-id>`, `npx -y firebase-tools@latest apphosting:backends:get <backend-id>`, `npx -y firebase-tools@latest apphosting:backends:list` (+22 more)
 
 ### Community 18 - "devDependencies"
-Cohesion: 0.17
-Nodes (12): devDependencies, eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, @playwright/test, @types/node (+4 more)
+Cohesion: 0.09
+Nodes (23): eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, devDependencies, eslint, @eslint/js (+15 more)
 
 ### Community 19 - "Deterministic Rules for Migration"
 Cohesion: 0.07
@@ -258,32 +389,28 @@ Cohesion: 0.08
 Nodes (23): `cleanUrls` (Optional), Full Example, `headers` (Optional), Hosting Configuration (`firebase.json`), `ignore` (Optional), Key Attributes, `public` (Required), `redirects` (Optional) (+15 more)
 
 ### Community 22 - "Topbar.jsx"
-Cohesion: 0.11
-Nodes (28): getFallbackName(), getInitials(), getRoleLabel(), NAVIGATION, Sidebar(), getDisplayName(), getInitials(), getRoleLabel() (+20 more)
+Cohesion: 0.17
+Nodes (15): getDisplayName(), getInitials(), getRoleLabel(), getSearchPlaceholder(), getSearchTypeLabel(), SEARCH_ICONS, timestampText(), Topbar() (+7 more)
 
-### Community 23 - "ref_node_assert_strict"
-Cohesion: 0.05
-Nodes (41): exifr, leaflet, ref_node_assert_strict, ref_node_fs, ref_node_fs_promises, ref_node_test, AUTH_EMULATOR_URL, DEMO_PROJECT_ID (+33 more)
+### Community 23 - "monitoringTracking.js"
+Cohesion: 0.09
+Nodes (26): cohortRows(), describeMonitoringStatus(), MONITORING_POLICY, monitoringPolicyOf(), REQUIREMENT_LABEL, addDays(), cohortFor(), deriveTrackingRows() (+18 more)
 
 ### Community 24 - "Configuration Reference"
-Cohesion: 0.10
-Nodes (19): Cloud SQL Configuration, Configuration Reference, Connect from SDK, connector.yaml, Contents, dataconnect.yaml, Deployment, Emulator (+11 more)
+Cohesion: 0.08
+Nodes (24): Breaking Changes, CI/CD Integration, Cloud SQL Configuration, Configuration Reference, Connect from SDK, connector.yaml, Contents, dataconnect.yaml (+16 more)
 
 ### Community 25 - "scripts"
 Cohesion: 0.29
 Nodes (7): scripts, build, dev, lint, preview, test:e2e, test:integration:safety
 
-### Community 26 - "vite.config.js"
-Cohesion: 0.40
-Nodes (4): ref_node_url, @tailwindcss/vite, vite, @vitejs/plugin-react
+### Community 26 - "ref_node_url"
+Cohesion: 0.20
+Nodes (6): ref_node_url, authMock, isolate, root, productionStyles, root
 
-### Community 27 - "ParticipantSaplingRequestWizard.jsx"
-Cohesion: 0.07
-Nodes (47): @aivangogh/ph-address, api(), AREAS, BULAN_CENTER, destinationPoint(), formatFileSize(), fresh(), geometryContainsPoint() (+39 more)
-
-### Community 28 - "@playwright/test"
-Cohesion: 0.14
-Nodes (7): ref_node_process, @playwright/test, USERS, email(), login(), email(), login()
+### Community 27 - "saplingRequestWorkflow.js"
+Cohesion: 0.10
+Nodes (32): addWorkingDays(), canNavigateToStep(), dateOnlyInManila(), dateOnlyValue(), FIXED_AREAS, formatHectares(), getEffectiveRequestType(), getProcessingWindowAdvisory() (+24 more)
 
 ### Community 31 - "What You Must Do When Invoked"
 Cohesion: 0.08
@@ -317,9 +444,9 @@ Nodes (3): Expanding the ESLint configuration, React Compiler, React + Vite
 Cohesion: 0.20
 Nodes (9): copy, datetime, docx, docx_enum_table, docx_enum_text, docx_oxml, docx_oxml_ns, docx_shared (+1 more)
 
-### Community 43 - "UsersPage.jsx"
-Cohesion: 0.23
-Nodes (10): formatDateTime(), getInitials(), getRoleLabel(), normalizeRole(), normalizeStatus(), PAGE_SIZE_OPTIONS, ROLE_OPTIONS, toRegistryUser() (+2 more)
+### Community 43 - "BULAN_BARANGAYS"
+Cohesion: 0.31
+Nodes (7): getBarangaysForLocation(), getMunicipalitiesForProvince(), getPhilippineProvinces(), METRO_MANILA, municipalities, provinces, BULAN_BARANGAYS
 
 ### Community 45 - "Security Reference"
 Cohesion: 0.08
@@ -351,7 +478,7 @@ Nodes (16): Add a Document with Auto-ID (`addDoc`), Firestore Web SDK Usage Guid
 
 ### Community 52 - "Advanced Validation for Business Logic"
 Cohesion: 0.12
-Nodes (17): 1. Enforce Enum Values, 2. Validate State Transitions, 3. Strict Path and Relationship Scoping, 4. Secure Counter Updates, 5. **CRITICAL** Ensure Application Validity, Advanced Validation for Business Logic, Critical Constraints, Critical Directives for Secure Generation (+9 more)
+Nodes (16): 1. Enforce Enum Values, 2. Validate State Transitions, 3. Strict Path and Relationship Scoping, 4. Secure Counter Updates, 5. **CRITICAL** Ensure Application Validity, Advanced Validation for Business Logic, Critical Constraints, Critical Directives for Secure Generation (+8 more)
 
 ### Community 53 - "Firebase Authentication Web SDK"
 Cohesion: 0.13
@@ -377,9 +504,9 @@ Nodes (13): 1. Declarative IAM & APIs (Zero-Local-Overhead), 2. Global Parameter
 Cohesion: 0.14
 Nodes (13): 1. Check if the Android project is connected to a Firebase Project, 2. Create a new Firebase project or use an existing one, 3. Register the Android project, 4. Obtain and save `google-services.json`, 5. Add the `google-services` plugin, Firebase Android Setup Guide, `google-services.json` file is NOT present, `google-services.json` file is present (+5 more)
 
-### Community 59 - "main.jsx"
-Cohesion: 0.13
-Nodes (14): 1. Create a Firebase Project and App (Automated), 2. Installation (Automated via Swift Package Manager CLI), 3. Initialization, AppDelegate (Traditional / UIKit), ⛔️ CRITICAL RULE: INITIALIZATION ORDER ⛔️, ⛔️ CRITICAL RULE: STATE MANAGEMENT (OBSERVATION VS COMBINE) ⛔️, Firebase iOS Setup Guide, SwiftUI (Modern - SAFE PATTERN) (+6 more)
+### Community 59 - "firebase-basics/references/ios_setup.md"
+Cohesion: 0.22
+Nodes (8): 1. Create a Firebase Project and App (Automated), 2. Installation (Automated via Swift Package Manager CLI), 3. Initialization, AppDelegate (Traditional / UIKit), ⛔️ CRITICAL RULE: INITIALIZATION ORDER ⛔️, ⛔️ CRITICAL RULE: STATE MANAGEMENT (OBSERVATION VS COMBINE) ⛔️, Firebase iOS Setup Guide, SwiftUI (Modern - SAFE PATTERN)
 
 ### Community 60 - "Schema Reference"
 Cohesion: 0.10
@@ -521,9 +648,9 @@ Nodes (7): Advanced Features, Chat Session (Multi-turn), Core Capabilities, Fire
 Cohesion: 0.29
 Nodes (7): Chat Session (Multi-turn), Core Capabilities, Generate Images with Nano Banana, Multimodal (Text + Images/Audio/Video/PDF input), Search Grounding with the built in googleSearch tool, Streaming Responses, Text-Only Generation
 
-### Community 95 - "formatDisplayId"
-Cohesion: 0.25
-Nodes (7): ref_node_path, getEventDisplayId(), formatDisplayId(), stableToken(), action(), EMAILS, row()
+### Community 95 - "MENRO workflow and UI corrections - local acceptance"
+Cohesion: 0.29
+Nodes (6): Exact changed files, Executed checks, Final UI review corrections and local-commit preflight, Implemented behavior, Isolation, cleanup and limitations, MENRO workflow and UI corrections - local acceptance
 
 ### Community 96 - "Cloud Firestore in Flutter"
 Cohesion: 0.29
@@ -546,8 +673,8 @@ Cohesion: 0.29
 Nodes (6): Admin Bootstrapping & Privileges:, Assessment: Security Validator (Red Team Edition), Mandatory Audit Checklist:, Overview, Scoring Criteria, Scoring Criteria (1-5):
 
 ### Community 101 - "button.jsx"
-Cohesion: 0.33
-Nodes (5): ref_base_ui_react_button, class-variance-authority, cn, Button(), buttonVariants
+Cohesion: 0.67
+Nodes (3): ref_base_ui_react_button, Button(), buttonVariants
 
 ### Community 102 - "App Check Debug Tokens for Local Development & CI/CD"
 Cohesion: 0.33
@@ -585,41 +712,45 @@ Nodes (4): 1. Install and Verify Plugins, 2. Restart and Verify Connection, Clau
 Cohesion: 0.40
 Nodes (4): 1. Install and Verify Firebase Skills, 2. Configure and Verify Firebase MCP Server, 3. Restart and Verify Connection, Cursor Setup
 
-### Community 112 - "useToast"
-Cohesion: 0.12
-Nodes (15): react-dom, DEFAULT_TOAST_DURATION, ToastContext, ToastProvider(), useToast(), fieldStyle(), formatAccountDate(), getInitialForm() (+7 more)
+### Community 112 - "useAuth"
+Cohesion: 0.09
+Nodes (27): ref_firebase_app, ref_firebase_auth, ref_react_icons_fc, enabled(), resolveFirebaseAuthDomain(), useAuth(), auth, firebaseConfig (+19 more)
 
 ### Community 113 - "Android Studio Setup"
 Cohesion: 0.50
 Nodes (3): Android Studio Setup, MCP Setup, Skills Installation
 
-### Community 116 - "config.js"
-Cohesion: 0.14
-Nodes (23): ref_firebase_app, ref_firebase_auth, ref_react_icons_fc, auth, firebaseConfig, googleProvider, integration, missingFirebaseConfig (+15 more)
+### Community 116 - "LoginPage.jsx"
+Cohesion: 0.13
+Nodes (24): isFirebaseNetworkError(), LoginPage(), signInWithNetworkRetry(), wait(), RegisterPage(), verifyMenroSession(), startGooglePopup(), src_styles_login (+16 more)
 
-### Community 117 - "EventSchedulePage"
-Cohesion: 0.31
-Nodes (10): EventSchedulePage(), apiRequest(), getAuthToken(), loadEvents(), loadInitialData(), loadSites(), formatDateKey(), getEventTypeClass() (+2 more)
+### Community 117 - "PermanentSampleMonitoringPage.jsx"
+Cohesion: 0.18
+Nodes (18): api(), draftSnapshot(), fetchReadinessPage(), fetchVerifiedReportsPage(), formAssessment(), manilaToday(), PermanentSampleMonitoringPage(), STATUS_LABELS (+10 more)
 
-### Community 119 - "monitoring-phase2.spec.js"
-Cohesion: 0.27
-Nodes (6): EVIDENCE_DATES, openRecord(), performAction(), recordRow(), resubmitReturnedObservation(), ROLE_EMAILS
+### Community 119 - "sampleMonitoringForm.js"
+Cohesion: 0.16
+Nodes (16): assessmentErrors(), DATE_INVALID, EDITABLE_ASSESSMENT_FIELDS, errorsAfterChange(), FIELD_ORDER, fieldOf(), firstInvalidField(), hasTreeErrors() (+8 more)
 
-### Community 120 - "eventStatus.js"
-Cohesion: 0.36
-Nodes (6): StatusBadge(), getEventDateRange(), getEventStatus(), getEventStatusClass(), parseLocalEventTime(), event
+### Community 120 - "sample-monitoring-real.spec.js"
+Cohesion: 0.13
+Nodes (18): allowed, api(), capture(), collection(), detail(), discover(), errors, fixture() (+10 more)
 
-### Community 121 - "authenticatedApi.js"
-Cohesion: 0.14
-Nodes (12): axios, API_BASE_URL, authSessionRequest, backendErrorCode(), configuredApiUrl, getAuthToken(), integration, localApiUrl (+4 more)
+### Community 121 - "src/services/authenticatedApi.js"
+Cohesion: 0.13
+Nodes (15): assertFrontendIntegrationTokenAudience(), authSessionRequest, backendErrorCode(), configuredApiUrl, getAuthToken(), integration, localApiUrl, MenroApiError (+7 more)
 
-### Community 122 - "1. Local Prototyping: Data Seeding"
-Cohesion: 0.33
-Nodes (6): 1. Local Prototyping: Data Seeding, Resetting Seed Data, ⚠️ Seeding Directives Rule, Seeding Independent Tables (FK Order), Seeding Related Tables (Nested Relational Inserts), The `seed_data.gql` Workflow
+### Community 122 - "PlantingPage.jsx"
+Cohesion: 0.10
+Nodes (32): BULAN_FALLBACK_CENTER, DRAFT_FIELDS, getParticipantTypeLabel(), getSiteBarangay(), optionalFiniteNumber(), fieldReturnFor(), renderWorkflowBadge(), submitDecision() (+24 more)
 
-### Community 124 - "Deployment"
-Cohesion: 0.40
-Nodes (5): Breaking Changes, CI/CD Integration, Deploy Workflow, Deployment, Schema Migrations
+### Community 124 - "ParticipantSaplingRequestWizard.jsx"
+Cohesion: 0.11
+Nodes (17): AREAS, BULAN_CENTER, destinationPoint(), formatFileSize(), LAND, LocationMap(), draw(), PROVINCES (+9 more)
+
+### Community 125 - "mocks/authenticatedApi.js"
+Cohesion: 0.15
+Nodes (21): adminRecordsResponse(), API_BASE_URL, approvedDetail, authenticatedFetch(), authenticatedJson(), baseVisit, captureResponse(), detail (+13 more)
 
 ### Community 126 - "Q: Fix alert message timing, loading behavior, and modal overlay across MENRO system"
 Cohesion: 0.40
@@ -633,25 +764,421 @@ Nodes (4): Answer, Outcome, Q: Check page-specific CSS files and fix KPI icon co
 Cohesion: 0.40
 Nodes (4): Answer, Outcome, Q: Fix alert popup positioning and sidebar notification badge color consistency, Source Nodes
 
+### Community 129 - "OfficialPlantingPhotos.jsx"
+Cohesion: 0.12
+Nodes (27): HistoricalFieldAssessmentForm(), choosePhoto(), ModalDialog(), boundaryRuleLabel(), diagnosticEvidence(), metadataFailure(), OfficialPlantingPhotos(), add() (+19 more)
+
+### Community 132 - "Sidebar.jsx"
+Cohesion: 0.20
+Nodes (14): badgeLabel(), badgeText(), getFallbackName(), getInitials(), getRoleLabel(), NAVIGATION, Sidebar(), SidebarTooltip() (+6 more)
+
+### Community 133 - "ref_node_assert_strict"
+Cohesion: 0.04
+Nodes (52): ref_node_assert_strict, ref_node_fs, ref_node_test, EVIDENCE_MESSAGES, monitoringApiErrorMessage(), monitoringErrorSampleId(), monitoringEvidenceErrorMessage(), monitoringWriteErrorMessage() (+44 more)
+
+### Community 134 - "historicalPlantingRecord.js"
+Cohesion: 0.06
+Nodes (64): AddFiles(), upload(), EvidenceItem(), open(), FIELD_LABELS, HistoricalPlantingRecordDetails(), MonitoringLink(), DocumentPicker() (+56 more)
+
+### Community 135 - "seedling-request-wizard.spec.js"
+Cohesion: 0.16
+Nodes (15): backendRequire, completeStep4(), expectValidation(), fillStep1(), fillStep2(), fillStep3(), login(), loginAs() (+7 more)
+
+### Community 136 - "sample-monitoring-first-visit-real.spec.js"
+Cohesion: 0.11
+Nodes (26): active(), allowed, api(), backendGet(), capture(), collection(), detail(), emulatorPatch() (+18 more)
+
+### Community 137 - "permanentSampleVisitShell.test.js"
+Cohesion: 0.21
+Nodes (12): definitions(), findAll(), textOf(), detail, formProps(), icons, keep, mapStatus() (+4 more)
+
+### Community 138 - "sample-monitoring-lifecycles-real.spec.js"
+Cohesion: 0.11
+Nodes (22): active(), allowed, api(), capture(), detail(), errors, exactText(), expectRow() (+14 more)
+
+### Community 139 - "plantingReportView.js"
+Cohesion: 0.15
+Nodes (27): activeSubmissionStages(), AWAITING_REMAINING_REPORT, currentReports(), isSupersededReport(), latestSubmittedAt(), PARTICIPANT_REPORT_KPIS, PARTICIPANT_REPORT_STATUS_FILTERS, photoAvailabilityMessage() (+19 more)
+
+### Community 140 - "authBoundary.js"
+Cohesion: 0.31
+Nodes (5): signIn(), signInWithEmailAndPassword(), startGooglePopup(), auth, googleProvider
+
+### Community 141 - "components/SecureCameraCapture.jsx"
+Cohesion: 0.06
+Nodes (37): ref_react_dom_client, bootstrapApplication(), showStartupFailure(), STARTUP_MESSAGE, AppErrorBoundary, cameraError(), digest(), locationError() (+29 more)
+
+### Community 142 - "barangayMap.js"
+Cohesion: 0.39
+Nodes (5): barangayName(), geometryCoversPoint(), normalize(), ringLocation(), siteBoundaryDiagnostic()
+
+### Community 143 - "ref_node_process"
+Cohesion: 0.12
+Nodes (4): chroma, fakeVideoPath, frames, ref_node_process
+
+### Community 144 - "LoadingIndicator.jsx"
+Cohesion: 0.22
+Nodes (11): LoadingIndicator(), MonitoringInformationPanel(), more(), send(), PageLoadingState(), MonitoringInformationPage(), more(), reply() (+3 more)
+
+### Community 145 - "Coordinated MENRO workflow acceptance ? 6 November 2026"
+Cohesion: 0.17
+Nodes (11): Backend, Coordinated MENRO workflow acceptance ? 6 November 2026, Exact source/test files and adjacent-change reasons, Executed acceptance, Frontend, Isolation and cleanup, Lint baseline evidence, Monitoring and analytics coexistence (+3 more)
+
+### Community 146 - "sampleReadinessLoader.js"
+Cohesion: 0.20
+Nodes (19): MonitoringStatusSection(), readData(), needsCohortLookup(), combine(), continueMonitoringChoices(), idOf(), loadMonitoringChoices(), loadReadiness() (+11 more)
+
+### Community 147 - "SitesPage"
+Cohesion: 0.22
+Nodes (16): getCoverageRadiusMeters(), getInitialSiteForm(), SitesPage(), apiRequest(), focusFirstInvalidSiteField(), getAuthToken(), handleAddSite(), handleArchive() (+8 more)
+
+### Community 148 - "sample-monitoring-original-real.spec.js"
+Cohesion: 0.14
+Nodes (20): active(), allowed, api(), choose(), collection(), detail(), discover(), errors (+12 more)
+
+### Community 149 - "dashboard-responsive.spec.js"
+Cohesion: 0.15
+Nodes (10): allWidths, analytics, events, managementPanels, monitoring, reports, requests, responses (+2 more)
+
+### Community 150 - "photoMetadata.js"
+Cohesion: 0.18
+Nodes (26): coordinate(), coordinateFromCandidates(), extractGpsCoordinates(), normalizeDirection(), parts(), rationalToNumber(), boxes(), ftypBrands() (+18 more)
+
+### Community 151 - "capture-tutorial-screenshots.mjs"
+Cohesion: 0.12
+Nodes (19): barangays, boundaries, eventDays, events, iso(), monitoring, names, outRoot (+11 more)
+
+### Community 152 - "recordSearch.js"
+Cohesion: 0.19
+Nodes (21): visitMatchesRecordFilters(), trackingMatchesRecordFilters(), buildSearchIndex(), calendarDate(), collect(), containsNumber(), containsWhole(), dateSearchVariants() (+13 more)
+
+### Community 153 - "StaffPlantingReportForm.jsx"
+Cohesion: 0.10
+Nodes (28): AttendanceUpload(), select(), api(), BASIS_HELP, optionsPage(), ProtectedAttendanceButton(), download(), StaffPlantingReportForm() (+20 more)
+
+### Community 154 - "integrationEnvironment.js"
+Cohesion: 0.15
+Nodes (9): AUTH_EMULATOR_URL, DEMO_PROJECT_ID, LOCAL_API_URL, MPDO_ACCEPTANCE_API_URL, PHASE3C_BROWSER_ACCEPTANCE_API_URL, validateFrontendIntegrationEnvironment(), assertEvidenceComplete(), createEvidenceAttempt() (+1 more)
+
+### Community 155 - "phase3c-real.spec.js"
+Cohesion: 0.29
+Nodes (6): discoveryResponse(), fixture(), login(), openAuthorizedVisit(), origins, unexpectedOrigins
+
+### Community 156 - "Planting report and login corrections: local acceptance"
+Cohesion: 0.22
+Nodes (8): Confirmed integration corrections, Executed checks, Implemented behavior, Isolation, cleanup and source review, Planting report and login corrections: local acceptance, Remaining limits, Repository lint exception, Source files
+
+### Community 157 - "requestTimeout.js"
+Cohesion: 0.10
+Nodes (23): AMBIGUOUS_WRITE_MESSAGE, AUTH_TIMEOUT_MESSAGE, fetchJsonWithDeadline(), isGatewayWriteFailure(), isWriteMethod(), READ_TIMEOUT_MESSAGE, READ_TIMEOUT_MS, RequestTimeoutError (+15 more)
+
+### Community 158 - "workflow-forms.spec.js"
+Cohesion: 0.05
+Nodes (18): approvedCohortReport, automaticApprovalScenarios, availableSeedling, calendarEvent, cohortAccessFixture, cohortReadinessFixture, keptValues, noExifImage (+10 more)
+
+### Community 159 - "workflow-real.spec.js"
+Cohesion: 0.28
+Nodes (5): fixture(), isolate(), local, login(), unauthorized
+
+### Community 160 - "LandingPage.jsx"
+Cohesion: 0.33
+Nodes (6): src_assets_aboutsys, src_assets_headerimg, LandingPage(), PROGRAM_ITEMS, scrollToSection(), src_styles_landing_page
+
+### Community 161 - "MonitoringPage.jsx"
+Cohesion: 0.10
+Nodes (31): FormAlert(), formatDate(), MonitoringTrackingDetails(), CONDITION_META, formatDateTime(), formatFileSize(), getMonthKey(), MONITORING_CHART_INITIAL_SIZE (+23 more)
+
+### Community 162 - "monitoringForm.js"
+Cohesion: 0.29
+Nodes (15): businessDate(), clearSharedCountError(), CONDITION_SUM_ERROR, EMPTY_MONITORING_EVIDENCE, isFullMonitoringObservation(), isOfficialMonitoringObservation(), LEGACY_EXCLUDED, LEGACY_VALIDATED (+7 more)
+
+### Community 163 - "Release dialog, sidebar and topbar audit — 2026-11-05"
+Cohesion: 0.29
+Nodes (6): Console and safety, Executed acceptance, Files, Findings and changes, Release dialog, sidebar and topbar audit — 2026-11-05, White-header diagnosis and dashboard verification
+
+### Community 164 - "authenticatedFetch"
+Cohesion: 0.24
+Nodes (12): cameraRequest(), SamplingPolicyReadiness(), approve(), api(), emptyBaseline(), emptyPlanSample(), VerifiedPlantingCohortsPage(), authenticatedFetch() (+4 more)
+
+### Community 165 - "DashboardLayout.jsx"
+Cohesion: 0.46
+Nodes (6): DashboardLayout(), isDockedViewport(), readInitialExpanded(), readStoredExpanded(), useSidebarMode(), src_styles_dashboard_shell
+
+### Community 166 - "Permanent sample monitoring: remaining-function completion acceptance"
+Cohesion: 0.13
+Nodes (14): Actual real-browser assertions, Automatic permanent-sample scheduling ? NO-GO pending approved lifecycle rules, Confirmed defects corrected, Exact files changed in this task, Final executed checks, Isolated environment, cleanup and limitations, Local evidence and commands, Mandatory per-tree photos ? NO-GO for a universal completeness claim (+6 more)
+
+### Community 167 - "Phase 3C local development acceptance — 2026-11-04"
+Cohesion: 0.33
+Nodes (5): Baseline lint exception, Executed final results, Isolation and cleanup, Phase 3C local development acceptance — 2026-11-04, Remaining release requirements
+
+### Community 168 - "Final release-safeguards local acceptance"
+Cohesion: 0.33
+Nodes (5): Cleanup and reviewed release contents, Decision, Final release-safeguards local acceptance, Reproduction and isolation, Security findings and limits
+
+### Community 169 - "Staff seedling request local acceptance"
+Cohesion: 0.33
+Nodes (5): Behavior and authorization, Coverage limits and isolation, Executed verification, Reviewed files, Staff seedling request local acceptance
+
+### Community 170 - "PlantingLocationMap.jsx"
+Cohesion: 0.11
+Nodes (30): ref_leaflet_dist_leaflet_css, barangayStyle(), BULAN_CENTER, escapeText(), MARKER_COLORS, PlantingEvidenceMap(), barangayStyle(), BULAN_CENTER (+22 more)
+
+### Community 172 - "UsersPage.jsx"
+Cohesion: 0.22
+Nodes (11): formatDateTime(), getInitials(), getRoleLabel(), normalizeRole(), normalizeStatus(), PAGE_SIZE_OPTIONS, ROLE_OPTIONS, toRegistryUser() (+3 more)
+
+### Community 173 - "GuestEventPage.jsx"
+Cohesion: 0.25
+Nodes (10): EMPTY_FORM, GuestEventPage(), register(), siteLabel(), src_styles_guest_event, attendanceOpensLabel(), CONTROL_CHARACTERS, guestAttendanceErrors() (+2 more)
+
+### Community 174 - "Combined workflow local acceptance — 2026-11-05"
+Cohesion: 0.40
+Nodes (4): Combined workflow local acceptance — 2026-11-05, Delivered behavior, Executed results, Isolation and operations
+
+### Community 176 - "App.jsx"
+Cohesion: 0.33
+Nodes (8): ref_react_icons_fi, App(), PrivacyPolicyPage(), TermsOfServicePage(), src_styles_legal, informationEnabled(), sampleAnalyticsEnabled(), resolveVerifiedPlantingCohortEnabled()
+
+### Community 177 - "Permanent Sample Monitoring - Real Local Acceptance"
+Cohesion: 0.15
+Nodes (12): Cleanup, Commands and local artifacts, Confirmed defects fixed, Decision, Evidence policy audit, Final executed results, Integration blocker and isolation, Permanent Sample Monitoring - Real Local Acceptance (+4 more)
+
+### Community 178 - "Permanent Sample Monitoring: Original Photo Completion Acceptance"
+Cohesion: 0.15
+Nodes (12): 2026-11-12 test-contract regression closure addendum, Completed test results, Exact repository files changed by this task, Form and Admin review, Historical failures subsequently resolved by test-only contract corrections, Implemented contract, Isolation and cleanup, Permanent Sample Monitoring: Original Photo Completion Acceptance (+4 more)
+
+### Community 180 - "seedlingInventoryOptions.test.js"
+Cohesion: 0.32
+Nodes (11): allocateSeedlingQuantity(), compareBatches(), formatSeedlingTypeLabel(), getBatchOrderLabel(), getEligibleQuantity(), getSeedlingTypeKey(), groupAvailableInventory(), groupRequestItemsBySeedlingType() (+3 more)
+
+### Community 181 - "Permanent sample monitoring form: local implementation and acceptance"
+Cohesion: 0.17
+Nodes (11): API contracts used, Exact task files, Executed checks, Functional status, Permanent sample monitoring form: local implementation and acceptance, Preserved existing work, Real emulator isolation / cleanup, Remaining blockers / limitations (+3 more)
+
+### Community 182 - "mocks/AuthContext.jsx"
+Cohesion: 0.50
+Nodes (3): AuthContext, AuthProvider(), fixtureRole()
+
+### Community 183 - "Same-origin Firebase Auth helper production activation"
+Cohesion: 0.50
+Nodes (3): Required manual configuration before enabling the gate, Rollback, Same-origin Firebase Auth helper production activation
+
+### Community 184 - "ref_node_path"
+Cohesion: 0.17
+Nodes (6): backend, chroma, frontend, snapshot, video, ref_node_path
+
+### Community 187 - "phase3c-routing.spec.js"
+Cohesion: 0.07
+Nodes (24): aggregateLifecycle, blueprintSections, gatesOn, isolate(), mockLegacyMonitoringApi(), monLifecycle(), offerReports(), openAdminRecords() (+16 more)
+
+### Community 190 - "PermanentSampleVisitForm.jsx"
+Cohesion: 0.16
+Nodes (17): assessmentStage(), CONFIRMED, definitions, deltaText(), PermanentSampleVisitForm(), PermanentSampleVisitShell(), PLAN_STATUS, Reference() (+9 more)
+
+### Community 191 - "monitoringObservationPermissions.js"
+Cohesion: 0.35
+Nodes (10): canResubmitObservation(), canStaffReviewObservation(), isOwnPendingObservation(), knownUser(), observationReporterIds(), PENDING_STATUS, RETURNED_STATUS, workflowEntry() (+2 more)
+
+### Community 196 - "historicalMonitoring.js"
+Cohesion: 0.28
+Nodes (9): submit(), canSubmitHistoricalAssessment(), coverageLabel(), hasOutstandingAssessment(), historicalMonitoringStatus(), isHistoricalLifecycle(), OUTSTANDING, validateHistoricalAssessment() (+1 more)
+
+### Community 198 - "Permanent sample original-photo proposal: local validation acceptance"
+Cohesion: 0.18
+Nodes (10): Cleanup and preservation, Decision and limits, Exact task files, Final completed results, Implemented proposed-only contract, Local mode selection and safety, Permanent sample original-photo proposal: local validation acceptance, Remaining blockers (+2 more)
+
+### Community 206 - "Permanent sample monitoring: original-photo support acceptance"
+Cohesion: 0.18
+Nodes (10): Decision, Exact implementation, Exact repository files changed by this task, Final executed results, Isolation, evidence integrity and cleanup, Local artifacts, Original-photo acceptance matrix, Permanent sample monitoring: original-photo support acceptance (+2 more)
+
+### Community 207 - "ProtectedEvidenceImage.jsx"
+Cohesion: 0.27
+Nodes (8): authenticatedImageRequest(), messages, ProtectedEvidenceImage(), load(), pending, privateImageRequest(), pump(), queue
+
+### Community 210 - "adminMonitoringVisitReview.js"
+Cohesion: 0.33
+Nodes (8): canDecideVisit(), createLatestRequestGate(), loadSubmittedVisitPages(), SUBMITTED_STATUSES, submittedVisits(), VISIT_STATUS_LABELS, visitSearchFields(), visitStatusLabel()
+
+### Community 212 - "vite.workflow-test.config.js"
+Cohesion: 0.18
+Nodes (5): isolatedModules, phase3cIsolation, isolation, replacements, root
+
+### Community 220 - "ui-layout.spec.js"
+Cohesion: 0.17
+Nodes (7): CARD, PAGES, polygon, REFERENCE, site, TITLE, WIDTHS
+
+### Community 221 - "handleSubmit"
+Cohesion: 0.24
+Nodes (14): handleSubmit(), resolveUnconfirmedSubmission(), updatePendingOfficialSubmission(), clearPendingSubmission(), keyFor(), loadPendingSubmission(), memory, savePendingSubmission() (+6 more)
+
+### Community 222 - "planting-view-report.spec.js"
+Cohesion: 0.36
+Nodes (7): decide(), expectCompactCards(), expectFiltersMatchKpis(), expectKpisMatchTable(), expectRow(), KPI_KEYS, readKpis()
+
+### Community 223 - "permanent-sample-form.spec.js"
+Cohesion: 0.36
+Nodes (5): fieldError(), fixture(), json(), modal(), setup()
+
+### Community 224 - "Login startup recovery: local acceptance"
+Cohesion: 0.29
+Nodes (6): Confirmed blank-screen paths and local fixes, Executed verification, Login startup recovery: local acceptance, Main-only release candidate, Read-only deployed findings, Scope and isolation
+
+### Community 225 - "ParticipantSaplingRequestWizard"
+Cohesion: 0.31
+Nodes (8): api(), fresh(), ParticipantSaplingRequestWizard(), requestDisplayId(), getStepState(), findPersistedSubmission(), isAmbiguousSubmissionFailure(), submissionFailureMessage()
+
+### Community 226 - "Permanent Sample Monitoring Physical Device Acceptance"
+Cohesion: 0.33
+Nodes (5): Minimum test matrix, Permanent Sample Monitoring Physical Device Acceptance, Policy-dependent cases, Preconditions, Sign-off
+
+### Community 227 - "EventAttendancePanel.jsx"
+Cohesion: 0.53
+Nodes (5): EventAttendancePanel(), release(), formatWhen(), request(), src_styles_planting_reports
+
+### Community 228 - "sidebar-layout-audit.spec.js"
+Cohesion: 0.12
+Nodes (12): analytics, barangays, events, inventory, monitoring, policy, reports, requests (+4 more)
+
+### Community 229 - "tableSearchFields.js"
+Cohesion: 0.12
+Nodes (28): AnalyticsSitesMap(), EMPTY_TREES, FALLBACK_CENTER, SiteCenterKey(), TreeKey(), UtilizationSwatch(), coordinate(), drawSiteOverlay() (+20 more)
+
+### Community 230 - "PurposePolicySettings.jsx"
+Cohesion: 0.31
+Nodes (7): api(), LABEL, options(), PurposePolicySettings(), save(), SAMPLING_NUMBERS, SAMPLING_TEXT
+
+### Community 231 - "startupFallback.test.js"
+Cohesion: 0.40
+Nodes (4): css, escape(), html, reveal()
+
+### Community 232 - "MENRO system diagrams"
+Cohesion: 0.40
+Nodes (4): Colour key, MENRO system diagrams, Notation, Sources
+
+### Community 235 - "ownRequest"
+Cohesion: 0.40
+Nodes (5): completedWalkIn(), ownRequest(), proposedSiteRequest(), staffDirect(), walkInApproved()
+
+### Community 236 - "setup"
+Cohesion: 0.40
+Nodes (5): openStaffReview(), openWalkIn(), reviewFixture(), setup(), staffForm()
+
+### Community 237 - "1. Local Prototyping: Data Seeding"
+Cohesion: 0.33
+Nodes (6): 1. Local Prototyping: Data Seeding, Resetting Seed Data, ⚠️ Seeding Directives Rule, Seeding Independent Tables (FK Order), Seeding Related Tables (Nested Relational Inserts), The `seed_data.gql` Workflow
+
+### Community 239 - "mobileReport"
+Cohesion: 0.50
+Nodes (4): mobileReport(), participantEvidenceForm(), reportIdentity(), takeFixturePhoto()
+
+### Community 240 - "completeStaffOrganizationWalkIn"
+Cohesion: 0.67
+Nodes (3): completeStaffOrganizationWalkIn(), plantingDetails(), requester()
+
+### Community 260 - "monitoring-phase2.spec.js"
+Cohesion: 0.11
+Nodes (19): AGGREGATE_REPORT_NUMBERS, EVIDENCE_DATES, openAggregateObservation(), openRecord(), performAction(), recordRow(), resubmitReturnedObservation(), ROLE_EMAILS (+11 more)
+
+### Community 261 - "planting-report-event-selection.spec.js"
+Cohesion: 0.50
+Nodes (3): chooseEvent(), selectNearLabel(), viewports
+
+### Community 262 - "treeMarkerLayer.js"
+Cohesion: 0.38
+Nodes (11): conditionLabel(), conditionSlug(), groupForZoom(), isPending(), locatedTrees(), markerSlug(), renderTreeMarkers(), samePosition() (+3 more)
+
+### Community 263 - "monitoringSampleView.js"
+Cohesion: 0.31
+Nodes (9): keepRange(), known(), monitoringSampleQuery(), monitoringSurvivalView(), percent(), SAMPLE_CONDITIONS, share(), official (+1 more)
+
+### Community 264 - "requestOwnership.js"
+Cohesion: 0.44
+Nodes (7): canProcessSeedlingRequest(), canReleaseSeedlingRequest(), createdSeedlingRequest(), ownsSeedlingRequest(), plantingReportRequirement(), REPORT_REQUIREMENT, STAFF_DIRECT_TO_ADMIN
+
+### Community 265 - "useToast"
+Cohesion: 0.12
+Nodes (18): ConfirmContext, ConfirmProvider(), useConfirm(), DEFAULT_TOAST_DURATION, dialogOpenOrder, MAX_VISIBLE_TOASTS, noteDialogs(), ToastContext (+10 more)
+
+### Community 266 - "requesterDetails.test.js"
+Cohesion: 0.29
+Nodes (7): INVALID_CONTACT_NUMBER_MESSAGE, isValidPhilippineContactNumber(), DETAIL_FIELDS, getRequesterDetailField(), keepOnlyRequesterDetail(), REQUESTER_DETAIL_RESET, expected
+
+### Community 267 - "map-tiles.spec.js"
+Cohesion: 0.20
+Nodes (5): boundary, offsets, PNG, site, trees
+
+### Community 268 - "Sidebar: "Home" label and YouTube-style push/rail navigation"
+Cohesion: 0.22
+Nodes (8): Context, Global Constraints, Sidebar: "Home" label and YouTube-style push/rail navigation, Spec (user request, verbatim), Task 1: Rename "Dashboard" to "Home" and "Main" section to "Home", Task 2: YouTube-style sidebar: push layout when expanded, icon rail when collapsed, Task 3: Layout audit: no overlap or broken resizing across pages and widths, Tasks
+
+### Community 269 - "getPlantingAreaError"
+Cohesion: 0.47
+Nodes (5): hectaresFromForm(), ProposedCoverageSummary(), EXACT_AREA_CHOICES, getPlantingAreaError(), getPlantingAreaHectares()
+
+### Community 270 - "historical-monitoring.spec.js"
+Cohesion: 0.40
+Nodes (4): fixture(), FIXTURES, lifecycle(), today
+
+### Community 271 - "render-video.mjs"
+Cohesion: 0.33
+Nodes (4): dir, sandbox, stamp(), writeScript()
+
+### Community 272 - "ref_node_fs_promises"
+Cohesion: 0.13
+Nodes (12): ref_node_fs_promises, allowed, fixture(), login(), allowed, fixture(), login(), open() (+4 more)
+
+### Community 273 - "identificationDocuments.js"
+Cohesion: 0.52
+Nodes (4): IDENTIFICATION_DOCUMENT_VALUES, IDENTIFICATION_DOCUMENTS, validateIdentificationForm(), identificationFormatError()
+
+### Community 275 - "mapVisualizationTrees.test.js"
+Cohesion: 0.23
+Nodes (9): active(), canonical(), filterMapTrees(), siteHasMatchingTree(), treeMatches(), analyticsMap, layer, page (+1 more)
+
+### Community 276 - "historical-planting-records.spec.js"
+Cohesion: 0.40
+Nodes (4): existing(), fixture(), PNG, site
+
+### Community 277 - "MENRO Bulan: How to Use the App (77-second promo)"
+Cohesion: 0.40
+Nodes (4): MENRO Bulan: How to Use the App (77-second promo), Read-aloud version, Recording tips, Timed script
+
+### Community 278 - "requestLetterDownload.js"
+Cohesion: 0.70
+Nodes (4): downloadPrivateDocument(), downloadPrivateRequestLetter(), downloadPrivateWalkInAcknowledgement(), safeDownloadName()
+
+### Community 279 - "kpiCardConsistency.test.js"
+Cohesion: 0.40
+Nodes (3): ATTENTION_TONES, PAGES, WITHOUT_KPIS
+
+### Community 280 - "sidebar-rail.spec.js"
+Cohesion: 0.50
+Nodes (3): ADMIN_PAGES, edges(), expectSettled()
+
+### Community 281 - "messengerAuthFlow.test.js"
+Cohesion: 0.40
+Nodes (4): login, protectedRoute, register, rootRedirect
+
 ## Knowledge Gaps
-- **782 isolated node(s):** `PackageDescription`, `Foundation`, `PathKit`, `$schema`, `style` (+777 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 934 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1215 isolated node(s):** `PackageDescription`, `Foundation`, `PathKit`, `$schema`, `style` (+1210 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1627 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **45 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `App()` connect `main.jsx` to `App.jsx`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
-- **Why does `react` connect `App.jsx` to `PlantingPage`, `SitesPage.jsx`, `SeedlingRequestsPage.jsx`, `MonitoringPage.jsx`, `DashboardPage.jsx`, `EventSchedulePage.jsx`, `MapVisualizationPage.jsx`, `MyRequestsPage.jsx`, `SeedlingsPage.jsx`, `package.json`, `RegisterPage.jsx`, `useAuth`, `ReforestationAnalyticsPage.jsx`, `Topbar.jsx`, `ref_node_assert_strict`, `ParticipantSaplingRequestWizard.jsx`, `UsersPage.jsx`, `main.jsx`, `useToast`, `config.js`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `formatDisplayId()` connect `formatDisplayId` to `PlantingPage`, `MonitoringPage.jsx`, `SeedlingRequestsPage.jsx`, `MonitoringPage`, `DashboardPage.jsx`, `EventSchedulePage.jsx`, `SitesPage.jsx`, `tableSearchFields.js`, `MapVisualizationPage.jsx`, `monitoring-phase2.spec.js`, `plantingReportView.js`, `UsersPage.jsx`, `useAuth`, `SitesPage`, `monitoringTracking.js`, `PlantingPage.jsx`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `PlantingPage()` connect `PlantingPage` to `OfficialPlantingPhotos.jsx`, `integrationEnvironment.js`, `useToast`, `PlantingLocationMap.jsx`, `MyRequestsPage.jsx`, `plantingReportView.js`, `components/SecureCameraCapture.jsx`, `formatDisplayId`, `App.jsx`, `useAuth`, `recordSearch.js`, `StaffPlantingReportForm.jsx`, `PlantingPage.jsx`, `handleSubmit`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `MonitoringPage()` connect `MonitoringPage` to `SitesPage.jsx`, `ref_node_assert_strict`, `monitoringSampleView.js`, `useToast`, `formatDisplayId`, `sampleReadinessLoader.js`, `monitoringTracking.js`, `recordSearch.js`, `integrationEnvironment.js`, `requestTimeout.js`, `MonitoringPage.jsx`, `monitoringForm.js`, `authenticatedFetch`, `App.jsx`, `monitoringObservationPermissions.js`, `historicalMonitoring.js`, `adminMonitoringVisitReview.js`, `useAuth`, `PermanentSampleMonitoringPage.jsx`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `PlantingPage()` (e.g. with `displayReportStatus()` and `getEventSiteId()`) actually correct?**
+  _`PlantingPage()` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 2 inferred relationships involving `MonitoringPage()` (e.g. with `handleOutsideMenu()` and `createLatestRequestGate()`) actually correct?**
+  _`MonitoringPage()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PackageDescription`, `Foundation`, `PathKit` to the rest of the system?**
-  _782 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1215 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PlantingPage` be split into smaller, more focused modules?**
-  _Cohesion score 0.06430745814307458 - nodes in this community are weakly interconnected._
-- **Should `SitesPage.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08181818181818182 - nodes in this community are weakly interconnected._
-- **Should `SeedlingRequestsPage.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.08521870286576169 - nodes in this community are weakly interconnected._
-- **Should `MonitoringPage.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07168458781362007 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._

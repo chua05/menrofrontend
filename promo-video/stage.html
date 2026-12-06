@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MENRO Bulan promo stage</title>
+<!-- Draws one frame of the promo for any time t (seconds): window.render(t).
+     Open in a browser to preview: it plays in real time. render-video.mjs drives it frame by frame. -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #00271a; }
+  body { font-family: "Segoe UI", Inter, system-ui, sans-serif; color: #fff; }
+  .layer { position: absolute; inset: 0; z-index: 1; }
+  #screenLayer { z-index: 0; }
+  #progress { z-index: 5; }
+
+  #screenLayer { background:
+      radial-gradient(900px 600px at 85% 10%, rgba(21,148,71,.35), transparent 70%),
+      radial-gradient(800px 700px at 0% 100%, rgba(7,91,56,.55), transparent 70%),
+      linear-gradient(135deg, #00452f, #003522 55%, #002a1b); }
+  #brand { position: absolute; left: 90px; top: 52px; display: flex; align-items: center; gap: 16px; }
+  #brand img { width: 64px; height: 64px; }
+  #brand b { display: block; font-size: 30px; letter-spacing: .01em; }
+  #brand span { display: block; font-size: 18px; color: #b9dcc6; }
+  #pill { position: absolute; right: 90px; top: 62px; padding: 12px 26px; border-radius: 999px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); font-size: 22px; font-weight: 600; }
+
+  #frame { position: absolute; left: 90px; top: 160px; width: 1200px; border-radius: 18px; overflow: hidden;
+    background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08); }
+  #chrome { height: 38px; background: #eef2ef; display: flex; align-items: center; gap: 9px; padding: 0 16px; }
+  #chrome i { width: 13px; height: 13px; border-radius: 50%; background: #c8d2cb; }
+  #chrome em { margin-left: 18px; flex: 1; height: 22px; border-radius: 6px; background: #fff; color: #5d6d63;
+    font: 13px/22px "Segoe UI", sans-serif; font-style: normal; padding: 0 12px; }
+  #viewport { position: relative; width: 1200px; height: 720px; overflow: hidden; background: #f2f5f3; }
+  #viewport img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  #ring { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+    border: 5px solid #f3a62f; box-shadow: 0 0 0 6px rgba(243,166,47,.25); }
+
+  #panel { position: absolute; left: 1350px; top: 250px; width: 480px; }
+  #kicker { font-size: 20px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8fd4a8; }
+  #title { margin-top: 18px; font-size: 58px; line-height: 1.08; font-weight: 700; }
+  #caption { margin-top: 22px; font-size: 30px; line-height: 1.4; color: #d7eadf; }
+  #dots { margin-top: 44px; display: flex; gap: 12px; }
+  #dots i { height: 10px; width: 10px; border-radius: 999px; background: rgba(255,255,255,.28); }
+  #dots i.on { width: 42px; background: #f3a62f; }
+
+  .overlay { display: grid; place-content: center; justify-items: center; text-align: center; }
+  .overlay .bgimg { position: absolute; inset: -40px; background-size: cover; background-position: top left; filter: blur(14px) saturate(.9); }
+  .overlay .tint { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(0,69,47,.92), rgba(0,42,27,.95)); }
+  .overlay .content { position: relative; display: grid; justify-items: center; }
+  #intro { background: radial-gradient(900px 700px at 50% 40%, #0a6a43, #003522 70%, #002417); }
+  #intro img, #outro img { width: 210px; height: 210px; filter: drop-shadow(0 18px 40px rgba(0,0,0,.4)); }
+  .big { margin-top: 34px; font-size: 92px; font-weight: 800; letter-spacing: -.01em; }
+  .sub { margin-top: 18px; font-size: 36px; color: #cfe8d8; }
+  .tag { margin-top: 40px; padding: 14px 30px; border-radius: 999px; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.25); font-size: 26px; font-weight: 600; }
+  .section-kicker { font-size: 26px; letter-spacing: .2em; text-transform: uppercase; color: #8fd4a8; font-weight: 700; }
+  .section-title { margin-top: 18px; font-size: 104px; font-weight: 800; }
+  .section-sub { margin-top: 16px; font-size: 36px; color: #cfe8d8; }
+  #outro { background: radial-gradient(900px 700px at 50% 40%, #0a6a43, #003522 70%, #002417); }
+  .howto { margin-top: 40px; display: inline-flex; align-items: center; gap: 14px; padding: 20px 38px; border-radius: 16px;
+    background: #f3faf5; color: #075b38; font-size: 40px; font-weight: 700; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+  .howto svg { width: 40px; height: 40px; }
+
+  #progress { position: absolute; left: 0; bottom: 0; height: 8px; background: #f3a62f; }
+</style>
+</head>
+<body>
+  <div id="screenLayer" class="layer">
+    <div id="brand"><img src="assets/menro-logo.png" alt="" /><div><b>MENRO Bulan</b><span>Reforestation Monitoring System</span></div></div>
+    <div id="pill"></div>
+    <div id="frame">
+      <div id="chrome"><i></i><i></i><i></i><em>menro-bulan · app</em></div>
+      <div id="viewport"><img id="imgA" alt="" /><img id="imgB" alt="" /><div id="ring"></div></div>
+    </div>
+    <div id="panel"><div id="kicker"></div><div id="title"></div><div id="caption"></div><div id="dots"></div></div>
+  </div>
+
+  <div id="intro" class="layer overlay"><div class="content">
+    <img src="assets/menro-logo.png" alt="" />
+    <div class="big">MENRO Bulan</div>
+    <div class="sub">Request seedlings. Plant trees. Watch our forests grow.</div>
+    <div class="tag">How to use the app · Bulan, Sorsogon</div>
+  </div></div>
+
+  <div id="sectionA" class="layer overlay"><div class="bgimg"></div><div class="tint"></div><div class="content">
+    <div class="section-kicker">Part <span class="num"></span></div><div class="section-title"></div><div class="section-sub"></div>
+  </div></div>
+  <div id="sectionB" class="layer overlay"><div class="bgimg"></div><div class="tint"></div><div class="content">
+    <div class="section-kicker">Part <span class="num"></span></div><div class="section-title"></div><div class="section-sub"></div>
+  </div></div>
+
+  <div id="outro" class="layer overlay"><div class="content">
+    <img src="assets/menro-logo.png" alt="" />
+    <div class="sub" style="font-size:40px;color:#fff">Sign in and tap</div>
+    <div class="howto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>How to use</div>
+    <div class="sub" style="margin-top:34px">on your dashboard for the full step-by-step guide.</div>
+    <div class="tag">Let's grow Bulan's forests together · MENRO Bulan</div>
+  </div></div>
+
+  <div id="progress"></div>
+
+<script src="scenes.js"></script>
+<script>
+  const { scenes, duration } = window.PROMO;
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const ramp = (t, from, len) => ease(clamp((t - from) / len));
+  const screens = scenes.filter(s => s.kind === "screen");
+  const sections = scenes.filter(s => s.kind === "section");
+  const sectionSteps = name => screens.filter(s => s.section === name).length;
+  const FADE = 0.3;
+
+  // Preload every image so frames never capture a half-loaded screenshot.
+  window.ready = Promise.all([...new Set(scenes.flatMap(s => [s.image, s.background]).filter(Boolean)), "assets/menro-logo.png"]
+    .map(src => new Promise(resolve => { const img = new Image(); img.onload = img.onerror = resolve; img.src = src; })));
+
+  // Overlays fade in/out across their edges; the first and last never fade against black.
+  function overlayOpacity(scene, t) {
+    if (t < scene.start - FADE || t > scene.end + FADE) return 0;
+    const fin = scene.start === 0 ? 1 : ramp(t, scene.start - FADE, 2 * FADE);
+    const fout = scene.end >= duration ? 1 : 1 - ramp(t, scene.end - FADE, 2 * FADE);
+    return Math.min(fin, fout);
+  }
+
+  // The screen shown under the overlays: the current one, or the nearest one around an overlay.
+  function screenAt(t) {
+    const current = screens.find(s => t >= s.start && t < s.end);
+    if (current) return { scene: current, p: (t - current.start) / (current.end - current.start) };
+    const before = [...screens].reverse().find(s => s.end <= t);
+    const after = screens.find(s => s.start >= t);
+    const overlay = scenes.find(s => t >= s.start && t < s.end) || scenes.at(-1);
+    const mid = (overlay.start + overlay.end) / 2;
+    if (before && (t < mid || !after)) return { scene: before, p: 1 };
+    return { scene: after || screens[0], p: 0 };
+  }
+
+  function drawScreen(t) {
+    const { scene, p } = screenAt(t);
+    const idx = screens.indexOf(scene);
+    const prev = screens[idx - 1];
+    const local = t - scene.start;
+    const crossfade = prev && prev.end === scene.start && local >= 0 ? ramp(local, 0, 0.45) : 1;
+    const zoomOf = (s, q) => `scale(${1 + (s.zoom - 1) * ease(clamp(q))})`;
+
+    const a = $("imgA"), b = $("imgB");
+    if (a.getAttribute("src") !== scene.image) a.setAttribute("src", scene.image);
+    a.style.transformOrigin = `${scene.focus[0] * 100}% ${scene.focus[1] * 100}%`;
+    a.style.transform = zoomOf(scene, p);
+    a.style.opacity = crossfade;
+    if (crossfade < 1) {
+      if (b.getAttribute("src") !== prev.image) b.setAttribute("src", prev.image);
+      b.style.transformOrigin = `${prev.focus[0] * 100}% ${prev.focus[1] * 100}%`;
+      b.style.transform = zoomOf(prev, 1);
+      b.style.opacity = 1;
+      b.style.zIndex = 0; a.style.zIndex = 1;
+    } else b.style.opacity = 0;
+
+    // Pulsing ring on the part of the screen the voice-over talks about (stays put while zooming).
+    const ring = $("ring"), since = local - 0.9;
+    ring.style.left = `${scene.focus[0] * 1200}px`; ring.style.top = `${scene.focus[1] * 720}px`;
+    if (since > 0 && p < 1) {
+      const cycle = (since % 1.4) / 1.4;
+      ring.style.opacity = (1 - cycle) * ramp(since, 0, .3) * (1 - ramp(local, scene.end - scene.start - .35, .3));
+      ring.style.transform = `scale(${0.55 + cycle * 0.9})`;
+      ring.style.zIndex = 2;
+    } else ring.style.opacity = 0;
+
+    $("pill").textContent = scene.section === "Participants" ? "For Participants" : "For MENRO Staff & Admin";
+    const total = sectionSteps(scene.section);
+    $("kicker").textContent = `${scene.section} · Step ${scene.step} of ${total}`;
+    $("title").textContent = scene.title;
+    $("caption").textContent = scene.caption;
+    $("dots").innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i + 1 === scene.step ? "on" : ""}"></i>`).join("");
+    const textIn = ramp(local, 0.05, 0.5), textOut = 1 - ramp(local, scene.end - scene.start - 0.25, 0.25);
+    const panel = $("panel");
+    panel.style.opacity = Math.min(textIn, textOut);
+    panel.style.transform = `translateX(${(1 - textIn) * 40}px)`;
+  }
+
+  window.render = t => {
+    drawScreen(t);
+    $("intro").style.opacity = overlayOpacity(scenes[0], t);
+    const intro = $("intro"); intro.style.transform = `scale(${1.04 - 0.04 * ramp(t, 0, 1.2)})`;
+    const outroScene = scenes.at(-1);
+    $("outro").style.opacity = overlayOpacity(outroScene, t);
+    // Two section slots so neighbouring sections can crossfade independently.
+    sections.forEach((s, i) => {
+      const el = $(i % 2 ? "sectionB" : "sectionA");
+      el.style.opacity = overlayOpacity(s, t);
+      if (el.style.opacity > 0 || el.dataset.for === undefined) {
+        el.dataset.for = i;
+        el.querySelector(".bgimg").style.backgroundImage = `url(${s.background})`;
+        el.querySelector(".num").textContent = i + 1;
+        el.querySelector(".section-title").textContent = s.section;
+        el.querySelector(".section-sub").textContent = s.subtitle;
+        el.querySelector(".content").style.transform = `translateY(${(1 - ramp(t, s.start - FADE, 0.7)) * 30}px)`;
+      }
+    });
+    $("progress").style.width = `${(t / duration) * 100}%`;
+  };
+
+  // Live preview when opened directly in a browser.
+  if (!new URLSearchParams(location.search).has("render")) {
+    window.ready.then(() => { const t0 = performance.now(); (function loop() {
+      window.render(((performance.now() - t0) / 1000) % duration); requestAnimationFrame(loop); })(); });
+  } else window.render(0);
+</script>
+</body>
+</html>
