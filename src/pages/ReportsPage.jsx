@@ -141,6 +141,8 @@ export default function ReportsPage() {
   const reportsLoadSeq = useRef(0);
 
   const [errorMsg, setErrorMsg] = useState("");
+  const [downloadNotice, setDownloadNotice] = useState(null);
+  const [downloadingReportId, setDownloadingReportId] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -248,31 +250,54 @@ export default function ReportsPage() {
     setCurrentPage(1);
   };
 
-  const handleDownload = async (report) => {
+  const handleDownload = async (report, retryFormat = "") => {
     setErrorMsg("");
+    setDownloadNotice(null);
+    setDownloadingReportId(report.id);
     try {
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error("Your session has expired. Please sign in again.");
       const path = report.downloadPath || `/api/reports/${encodeURIComponent(report.id)}/download`;
-      const response = await fetch(
-        path.startsWith("http") ? path : `${API_BASE_URL.replace(/\/api\/?$/, "")}${path}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.message || "Failed to download report.");
+      const baseUrl = path.startsWith("http") ? path : `${API_BASE_URL.replace(/\/api\/?$/, "")}${path}`;
+      const formats = retryFormat ? [retryFormat] : ["pdf", "docx"];
+      const settled = await Promise.allSettled(formats.map(async (format) => {
+        const separator = baseUrl.includes("?") ? "&" : "?";
+        const response = await fetch(`${baseUrl}${separator}format=${format}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          throw new Error(payload?.message || `Failed to prepare the ${format.toUpperCase()} file.`);
+        }
+        return { format, blob: await response.blob() };
+      }));
+      const ready = settled.filter(item => item.status === "fulfilled").map(item => item.value);
+      const missing = settled.map((item, index) => item.status === "rejected" ? formats[index] : "").filter(Boolean);
+      const baseName = String(report.reportNumber || report.fileName || report.id).replace(/\.(pdf|docx)$/i, "");
+      ready.forEach(({ format, blob }) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${baseName}.${format}`;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      });
+      if (missing.length) {
+        setDownloadNotice({ kind: "error", report, formats: missing,
+          message: `${ready.length ? "The available file was downloaded. " : ""}${missing.map(x => x.toUpperCase()).join(" and ")} could not be prepared. Retry the missing file.` });
+      } else {
+        setDownloadNotice({ kind: "success", report, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
+          message: retryFormat ? `${retryFormat.toUpperCase()} file prepared. If your browser blocked it, you can retry.`
+            : "PDF and editable Word files prepared. If your browser blocked either download, retry that file below." });
       }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = report.fileName || `${report.reportNumber || report.id}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
     } catch (downloadError) {
-      setErrorMsg(downloadError.message || "Failed to download report.");
+      setDownloadNotice({ kind: "error", report, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
+        message: downloadError.message || "Failed to prepare report files." });
+    } finally {
+      setDownloadingReportId("");
     }
   };
 
@@ -543,6 +568,26 @@ export default function ReportsPage() {
           </div>
         )}
 
+        {downloadNotice && (
+          <div className={`reports-alert reports-alert-${downloadNotice.kind}`} role={downloadNotice.kind === "error" ? "alert" : "status"}>
+            <div className="reports-alert-icon"><FiDownload size={14} /></div>
+            <div className="reports-alert-content">
+              <strong>{downloadNotice.kind === "error" ? "Report download needs attention" : "Report files are ready"}</strong>
+              <span>{downloadNotice.message}</span>
+              {downloadNotice.formats.length > 0 && (
+                <span className="report-download-retry-links">
+                  {downloadNotice.formats.map(format => (
+                    <a key={format} href="#retry-report-download" onClick={(event) => {
+                      event.preventDefault(); void handleDownload(downloadNotice.report, format);
+                    }}>Retry {format.toUpperCase()}</a>
+                  ))}
+                </span>
+              )}
+            </div>
+            <button type="button" className="reports-alert-close" onClick={() => setDownloadNotice(null)} aria-label="Close download message"><FiX size={15} /></button>
+          </div>
+        )}
+
         {/* Filter Panel */}
 
         {filterOpen && (
@@ -736,17 +781,15 @@ export default function ReportsPage() {
                       <button
                         type="button"
                         className="download-report-button"
-                        onClick={() =>
-                          handleDownload(
-                            report
-                          )
-                        }
+                        onClick={() => void handleDownload(report)}
+                        disabled={downloadingReportId === report.id}
+                        aria-busy={downloadingReportId === report.id}
                       >
                         <FiDownload
                           size={13}
                         />
 
-                        Download PDF
+                        {downloadingReportId === report.id ? "Preparing files..." : "Download PDF/DOCX"}
                       </button>
                     </td>
 

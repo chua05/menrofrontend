@@ -8,6 +8,10 @@ export async function verifyMenroSession() {
 
 export function resetMenroSessionRequest() {}
 
+export function beginAccountRequest() {
+  return { assertActive() {}, signal: undefined };
+}
+
 export async function getAuthToken() {
   return "phase3c-test-token";
 }
