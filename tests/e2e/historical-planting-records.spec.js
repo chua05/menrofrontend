@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { Buffer } from "node:buffer";
 
 const site = { id: "site-1", siteId: "SITE-2024-001", siteName: "Mangrove Park", barangay: "Zone 1 (Poblacion)", latitude: 12.67, longitude: 123.87, status: "active" };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
