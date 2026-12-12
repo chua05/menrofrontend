@@ -260,7 +260,11 @@ export default function ReportsPage() {
       const path = report.downloadPath || `/api/reports/${encodeURIComponent(report.id)}/download`;
       const baseUrl = path.startsWith("http") ? path : `${API_BASE_URL.replace(/\/api\/?$/, "")}${path}`;
       const formats = retryFormat ? [retryFormat] : ["pdf", "docx"];
-      const settled = await Promise.allSettled(formats.map(async (format) => {
+      // Keep the single-click experience while avoiding two expensive report
+      // renders and protected-photo reads competing on the backend at once.
+      const settled = [];
+      for (const format of formats) {
+        try {
         const separator = baseUrl.includes("?") ? "&" : "?";
         const response = await fetch(`${baseUrl}${separator}format=${format}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -269,8 +273,9 @@ export default function ReportsPage() {
           const payload = await response.json().catch(() => null);
           throw new Error(payload?.message || `Failed to prepare the ${format.toUpperCase()} file.`);
         }
-        return { format, blob: await response.blob() };
-      }));
+        settled.push({ status: "fulfilled", value: { format, blob: await response.blob() } });
+        } catch (reason) { settled.push({ status: "rejected", reason }); }
+      }
       const ready = settled.filter(item => item.status === "fulfilled").map(item => item.value);
       const missing = settled.map((item, index) => item.status === "rejected" ? formats[index] : "").filter(Boolean);
       const baseName = String(report.reportNumber || report.fileName || report.id).replace(/\.(pdf|docx)$/i, "");
