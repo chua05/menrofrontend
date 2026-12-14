@@ -5,6 +5,20 @@ import { installJsxHarness } from "./helpers/jsxHarness.js";
 const harness = installJsxHarness();
 const icons = [];
 harness.L.divIcon = (options) => { icons.push(options); return options; };
+const markers = [];
+harness.L.marker = (_coordinates, options) => {
+  const element = fakeElement("div");
+  let onAdd;
+  const marker = {
+    once(event, callback) { if (event === "add") onAdd = callback; return marker; },
+    getElement() { return element; },
+    bindPopup() { return marker; },
+    on() { return marker; },
+    addTo() { onAdd?.(); return marker; },
+  };
+  markers.push({ options, element });
+  return marker;
+};
 const { renderTreeMarkers, TREE_PATH } = await import("../src/components/map/treeMarkerLayer.js");
 
 function fakeElement(tagName) {
@@ -40,6 +54,7 @@ const hostile = '<img src=x onerror="alert(1)">';
 
 test("tree marker icon is a DOM tree and excludes untrusted record markup", () => {
   icons.length = 0;
+  markers.length = 0;
   renderTreeMarkers(map, harness.L.layerGroup(), [
     { treeId: hostile, species: hostile, condition: "Healthy", latitude: 12, longitude: 123 },
     { treeId: "TREE-2", species: "Narra", condition: "Healthy", latitude: 12, longitude: 123 },
@@ -47,18 +62,20 @@ test("tree marker icon is a DOM tree and excludes untrusted record markup", () =
 
   assert.equal(icons.length, 1);
   const icon = icons[0];
-  assert.notEqual(typeof icon.html, "string", "Leaflet must receive a DOM element, not an HTML string");
+  assert.equal(icon.html, "", "Leaflet receives only fixed, empty HTML");
   assert.equal(icon.className, "ra-tree-marker ra-tree-healthy");
   assert.deepEqual(icon.iconSize, [22, 28]);
   assert.deepEqual(icon.iconAnchor, [11, 27]);
 
-  assert.equal(icon.html.tagName, "span");
-  assert.equal(icon.html.nodeType, 1);
-  assert.equal(icon.html.style.display, "block");
-  assert.equal(icon.html.style.position, "relative");
-  assert.equal(icon.html.style.width, "100%");
-  assert.equal(icon.html.style.height, "100%");
-  const [svg, count] = icon.html.children;
+  const iconElement = markers[0].element;
+  assert.equal(markers[0].options.icon, icon);
+  const content = iconElement.children[0];
+  assert.equal(content.tagName, "span");
+  assert.equal(content.style.display, "block");
+  assert.equal(content.style.position, "relative");
+  assert.equal(content.style.width, "100%");
+  assert.equal(content.style.height, "100%");
+  const [svg, count] = content.children;
   assert.equal(svg.tagName, "svg");
   assert.equal(svg.attributes.viewBox, "0 0 24 30");
   assert.equal(svg.attributes["aria-hidden"], "true");
@@ -67,5 +84,5 @@ test("tree marker icon is a DOM tree and excludes untrusted record markup", () =
   assert.equal(count.tagName, "span");
   assert.equal(count.className, "ra-tree-count");
   assert.equal(count.textContent, "2");
-  assert.equal(icon.html.textContent.includes(hostile), false, "record fields must not enter the icon markup");
+  assert.equal(content.textContent.includes(hostile), false, "record fields must not enter the icon markup");
 });

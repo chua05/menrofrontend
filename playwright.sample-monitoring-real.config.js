@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { Buffer } from "node:buffer";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
+import { assertRealDirectoryRoot } from "./tests/monitoring-real/assertRealDirectoryRoot.js";
 
 const initialCwd = process.cwd();
 const frontend = path.dirname(fileURLToPath(import.meta.url));
@@ -15,9 +16,7 @@ assert.ok(configuredRoot && process.env.MENRO_SAMPLE_MONITORING_FORM_ACCEPTANCE 
 assert.ok(path.isAbsolute(configuredRoot), "Acceptance root must be absolute.");
 const root = path.resolve(configuredRoot);
 assert.equal(root, configuredRoot, "Acceptance root must be normalized.");
-const rootStat = lstatSync(root);
-assert.ok(rootStat.isDirectory() && !rootStat.isSymbolicLink(), "Acceptance root must be a real directory.");
-assert.equal(realpathSync(root), root, "Acceptance root must not resolve through a link.");
+assertRealDirectoryRoot(root);
 process.chdir(root);
 const manifestStat = lstatSync("before.json");
 assert.ok(manifestStat.isFile() && !manifestStat.isSymbolicLink(), "Acceptance manifest must be a regular file.");

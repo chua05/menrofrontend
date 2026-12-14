@@ -51,8 +51,9 @@ function treeIcon(group) {
     content.append(count);
   }
 
-  return L.divIcon({ className: `ra-tree-marker ra-tree-${slug}`, html: content,
+  const icon = L.divIcon({ className: `ra-tree-marker ra-tree-${slug}`, html: "",
     iconSize: [22, 28], iconAnchor: [11, 27], popupAnchor: [0, -26] });
+  return { icon, content };
 }
 
 // Built with textContent only: record values are never interpreted as HTML.
@@ -94,7 +95,9 @@ export function renderTreeMarkers(map, layer, trees) {
       const listInPopup = single || samePosition(group) || map.getZoom() >= map.getMaxZoom();
       const first = group.trees[0];
       const label = single ? `${first.treeId} · ${isPending(first) ? "Pending Review" : conditionLabel(first.condition)}` : `${group.trees.length} permanent sample trees${listInPopup ? "" : " (zoom in)"}`;
-      const marker = L.marker([group.latitude, group.longitude], { icon: treeIcon(group), title: label, alt: label, keyboard: true, riseOnHover: true, zIndexOffset: 500 });
+      const icon = treeIcon(group);
+      const marker = L.marker([group.latitude, group.longitude], { icon: icon.icon, title: label, alt: label, keyboard: true, riseOnHover: true, zIndexOffset: 500 });
+      marker.once("add", () => marker.getElement()?.append(icon.content));
       if (listInPopup) marker.bindPopup(treePopup(group), { maxWidth: 260, maxHeight: 280, autoPanPadding: [16, 16] });
       else marker.on("click", () => map.fitBounds(L.latLngBounds(group.trees.map((tree) => [Number(tree.latitude), Number(tree.longitude)])).pad(0.3), { maxZoom: map.getMaxZoom() }));
       marker.addTo(layer);
