@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../firebase/config";
+import { authenticatedFetch, beginAccountRequest } from "../services/authenticatedApi";
+import { isAccountSessionEnded } from "../services/authRequestScope";
 import { formatDisplayId } from "../utils/displayId";
 import { buildSearchIndex, matchesSearch } from "../utils/recordSearch";
 import { generatedReportSearchFields } from "../utils/tableSearchFields";
@@ -25,7 +27,6 @@ import {
 import "../styles/reports.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const NO_REPORT_DATA_MESSAGE = "Report data is unavailable for the selected report type or filters.";
 
 const REPORT_TYPES = [
@@ -147,21 +148,19 @@ export default function ReportsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  const loadReports = useCallback(async ({ silent = false } = {}) => {
+  const loadReports = useCallback(async ({ silent = false, accountRequest = beginAccountRequest() } = {}) => {
     if (!silent) setHistoryLoading(true);
     setHistoryError("");
     const loadSeq = ++reportsLoadSeq.current;
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Your session has expired. Please sign in again.");
-      const response = await fetch(`${API_BASE_URL}/reports`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await authenticatedFetch("/reports", {}, false, accountRequest.signal);
       const payload = await response.json().catch(() => null);
+      accountRequest.assertActive();
       if (!response.ok) throw new Error(payload?.message || "Unable to load generated reports.");
       // A slower earlier response never overwrites a newer one.
       if (loadSeq === reportsLoadSeq.current) setReports(Array.isArray(payload?.data) ? payload.data : []);
     } catch (loadError) {
+      if (isAccountSessionEnded(loadError) || accountRequest.signal?.aborted) return;
       if (loadSeq === reportsLoadSeq.current) setHistoryError(loadError.message || "Unable to load generated reports.");
     } finally {
       if (loadSeq === reportsLoadSeq.current) setHistoryLoading(false);
@@ -250,32 +249,36 @@ export default function ReportsPage() {
     setCurrentPage(1);
   };
 
-  const handleDownload = async (report, retryFormat = "") => {
+  const handleDownload = async (report, retryFormat = "", accountRequest = beginAccountRequest()) => {
     setErrorMsg("");
     setDownloadNotice(null);
     setDownloadingReportId(report.id);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Your session has expired. Please sign in again.");
+      if (!auth.currentUser) throw new Error("Your session has expired. Please sign in again.");
+      accountRequest.assertActive();
       const path = report.downloadPath || `/api/reports/${encodeURIComponent(report.id)}/download`;
-      const baseUrl = path.startsWith("http") ? path : `${API_BASE_URL.replace(/\/api\/?$/, "")}${path}`;
+      const separator = path.includes("?") ? "&" : "?";
       const formats = retryFormat ? [retryFormat] : ["pdf", "docx"];
       // Keep the single-click experience while avoiding two expensive report
       // renders and protected-photo reads competing on the backend at once.
       const settled = [];
       for (const format of formats) {
+        accountRequest.assertActive();
         try {
-        const separator = baseUrl.includes("?") ? "&" : "?";
-        const response = await fetch(`${baseUrl}${separator}format=${format}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!response.ok) {
-          const payload = await response.json().catch(() => null);
-          throw new Error(payload?.message || `Failed to prepare the ${format.toUpperCase()} file.`);
+          const response = await authenticatedFetch(
+            `${path}${separator}format=${format}`, {}, false, accountRequest.signal,
+          );
+          if (!response.ok) {
+            const payload = await response.json().catch(() => null);
+            throw new Error(payload?.message || `Failed to prepare the ${format.toUpperCase()} file.`);
+          }
+          settled.push({ status: "fulfilled", value: { format, blob: await response.blob() } });
+        } catch (reason) {
+          accountRequest.assertActive();
+          settled.push({ status: "rejected", reason });
         }
-        settled.push({ status: "fulfilled", value: { format, blob: await response.blob() } });
-        } catch (reason) { settled.push({ status: "rejected", reason }); }
       }
+      accountRequest.assertActive();
       const ready = settled.filter(item => item.status === "fulfilled").map(item => item.value);
       const missing = settled.map((item, index) => item.status === "rejected" ? formats[index] : "").filter(Boolean);
       const baseName = String(report.reportNumber || report.fileName || report.id).replace(/\.(pdf|docx)$/i, "");
@@ -291,18 +294,19 @@ export default function ReportsPage() {
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       });
       if (missing.length) {
-        setDownloadNotice({ kind: "error", report, formats: missing,
+        setDownloadNotice({ kind: "error", report, accountRequest, formats: missing,
           message: `${ready.length ? "The available file was downloaded. " : ""}${missing.map(x => x.toUpperCase()).join(" and ")} could not be prepared. Retry the missing file.` });
       } else {
-        setDownloadNotice({ kind: "success", report, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
+        setDownloadNotice({ kind: "success", report, accountRequest, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
           message: retryFormat ? `${retryFormat.toUpperCase()} file prepared. If your browser blocked it, you can retry.`
             : "PDF and editable Word files prepared. If your browser blocked either download, retry that file below." });
       }
     } catch (downloadError) {
-      setDownloadNotice({ kind: "error", report, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
+      if (isAccountSessionEnded(downloadError) || accountRequest.signal.aborted) return;
+      setDownloadNotice({ kind: "error", report, accountRequest, formats: retryFormat ? [retryFormat] : ["pdf", "docx"],
         message: downloadError.message || "Failed to prepare report files." });
     } finally {
-      setDownloadingReportId("");
+      setDownloadingReportId(current => current === report.id ? "" : current);
     }
   };
 
@@ -321,26 +325,24 @@ export default function ReportsPage() {
       return;
     }
 
+    const accountRequest = beginAccountRequest();
     setGenerating(true);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error("Your session has expired. Please sign in again.");
-      const response = await fetch(`${API_BASE_URL}/reports`, {
+      const response = await authenticatedFetch("/reports", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({ type: selectedType, dateFrom, dateTo }),
-      });
+      }, false, accountRequest.signal);
       const payload = await response.json().catch(() => null);
+      accountRequest.assertActive();
       if (!response.ok) throw new Error(payload?.message || "Failed to generate report.");
       if (!payload?.data?.id || Number(payload.data.rowCount) < 1) {
         throw new Error(NO_REPORT_DATA_MESSAGE);
       }
-      await loadReports({ silent: true });
-      await handleDownload(payload.data);
+      await loadReports({ silent: true, accountRequest });
+      accountRequest.assertActive();
+      await handleDownload(payload.data, "", accountRequest);
     } catch (generateError) {
+      if (isAccountSessionEnded(generateError) || accountRequest.signal.aborted) return;
       setErrorMsg(generateError.message || "Failed to generate report.");
     } finally {
       setGenerating(false);
@@ -583,7 +585,7 @@ export default function ReportsPage() {
                 <span className="report-download-retry-links">
                   {downloadNotice.formats.map(format => (
                     <a key={format} href="#retry-report-download" onClick={(event) => {
-                      event.preventDefault(); void handleDownload(downloadNotice.report, format);
+                      event.preventDefault(); void handleDownload(downloadNotice.report, format, downloadNotice.accountRequest);
                     }}>Retry {format.toUpperCase()}</a>
                   ))}
                 </span>

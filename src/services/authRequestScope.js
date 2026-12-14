@@ -53,6 +53,7 @@ export function createAuthRequestScope() {
       const sessionSignal = controller.signal;
       let uid = getUid() || null;
       const request = {
+        get signal() { return sessionSignal; },
         get uid() { return uid; },
         isActive() {
           if (sessionSignal.aborted || sessionSignal !== controller.signal) return false;

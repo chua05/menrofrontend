@@ -6,6 +6,7 @@ import {
   validateFrontendIntegrationEnvironment,
 } from "../config/integrationEnvironment";
 import { idTokenForSession } from "./verificationEmail";
+import { createApiRequest } from "../utils/apiRequestUrl";
 import {
   AUTH_TIMEOUT_MESSAGE,
   AUTH_TIMEOUT_MS,
@@ -58,15 +59,12 @@ async function verifyBackendSession(firebaseUser, signal) {
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      response = await fetch(`${API_BASE_URL}/auth/verify`, {
+      const { url, init } = createApiRequest("/auth/verify", API_BASE_URL, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
         body: "{}",
         signal,
-      });
+      }, token);
+      response = await fetch(url, init);
       break;
     } catch (error) {
       if (signal.aborted) throw error;
@@ -162,14 +160,8 @@ export async function authenticatedJson(path, options = {}, { timeoutMs, forceRe
   requestScope.assertActive(sessionSignal);
   const token = await getAuthToken(forceRefresh);
   requestScope.assertActive(sessionSignal);
-  const result = await fetchJsonWithDeadline(path.startsWith("http") ? path : `${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body instanceof FormData ? {} : options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers || {}),
-      Authorization: `Bearer ${token}`,
-    },
-  }, { timeoutMs });
+  const { url, init } = createApiRequest(path, API_BASE_URL, options, token);
+  const result = await fetchJsonWithDeadline(url, init, { timeoutMs });
   if (result.response.status === 401 && !forceRefresh) return authenticatedJson(path, options, { timeoutMs, forceRefresh: true, sessionSignal });
   return result;
 }
@@ -179,14 +171,10 @@ export async function authenticatedFetch(path, options = {}, forceRefresh = fals
   const token = await getAuthToken(forceRefresh);
   // The account may have changed while the token was being read.
   requestScope.assertActive(sessionSignal);
-  const response = await fetch(path.startsWith("http") ? path : `${API_BASE_URL}${path}`, {
-    ...options,
+  const { url, init } = createApiRequest(path, API_BASE_URL, options, token);
+  const response = await fetch(url, {
+    ...init,
     signal: requestScope.link(sessionSignal, options.signal),
-    headers: {
-      ...(options.body instanceof FormData ? {} : options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers || {}),
-      Authorization: `Bearer ${token}`,
-    },
   });
 
   if (response.status === 401 && !forceRefresh) {
@@ -196,11 +184,6 @@ export async function authenticatedFetch(path, options = {}, forceRefresh = fals
 }
 
 export async function publicApiFetch(path, options = {}) {
-  return fetch(path.startsWith("http") ? path : `${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body instanceof FormData ? {} : options.body ? { "Content-Type": "application/json" } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  const { url, init } = createApiRequest(path, API_BASE_URL, options);
+  return fetch(url, init);
 }
