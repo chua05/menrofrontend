@@ -98,6 +98,49 @@ test("normal frontend mode remains unchanged", () => {
   assert.deepEqual(validateFrontendIntegrationEnvironment({}), { integration: false });
 });
 
+test("production mode permits only the trusted MENRO API destination", () => {
+  assert.equal(validateFrontendIntegrationEnvironment({
+    PROD: true,
+    VITE_API_URL: "https://menrobk-1.onrender.com/api",
+  }).integration, false);
+  assert.throws(() => validateFrontendIntegrationEnvironment({
+    PROD: true,
+    VITE_API_URL: "https://attacker.example/api",
+  }), /Production API URL/);
+});
+
+test("production API allowlist rejects destination normalization variants", () => {
+  for (const VITE_API_URL of [
+    "https://menrobk-1.onrender.com.attacker.example/api",
+    "https://menrobk-1.onrender.com:444/api",
+    "https://user@menrobk-1.onrender.com/api",
+    "https://menrobk-1.onrender.com/admin/api",
+    "https://menrobk-1.onrender.com/api?target=https://attacker.example",
+    "https://menrobk-1.onrender.com/api#attacker",
+    "https:/menrobk-1.onrender.com/api",
+  ]) {
+    assert.throws(() => validateFrontendIntegrationEnvironment({ PROD: true, VITE_API_URL }), /Production API URL/);
+  }
+});
+
+test("production API allowlist preserves local fallback and explicit integration environments", () => {
+  assert.equal(validateFrontendIntegrationEnvironment({ PROD: true }).integration, false);
+  assert.equal(validateFrontendIntegrationEnvironment({
+    PROD: true,
+    VITE_API_URL: "http://localhost:5000/api",
+  }).integration, false);
+  assert.equal(validateFrontendIntegrationEnvironment({
+    DEV: true,
+    VITE_API_URL: "http://192.168.1.25:5000/api",
+  }).integration, false);
+  assert.equal(validateFrontendIntegrationEnvironment(valid()).integration, true);
+  assert.equal(validateFrontendIntegrationEnvironment({
+    ...valid(),
+    VITE_API_URL: "http://127.0.0.1:5001/api",
+    VITE_MENRO_REQUEST_LETTER_ACCEPTANCE: "true",
+  }).requestLetterAcceptance, true);
+});
+
 test("GCS development rejects production Auth before Firebase client initialization", () => {
   assert.throws(() => validateFrontendIntegrationEnvironment({ VITE_GCS_DEVELOPMENT: "true", DEV: true }));
   assert.throws(() => validateFrontendIntegrationEnvironment({ ...valid(), VITE_GCS_DEVELOPMENT: "true", DEV: false }));

@@ -3,6 +3,7 @@ import { createAuthSessionRequest, requestWithTimeout } from "./authSessionReque
 import { createAuthRequestScope } from "./authRequestScope";
 import {
   assertFrontendIntegrationTokenAudience,
+  MENRO_PRODUCTION_API_URL,
   validateFrontendIntegrationEnvironment,
 } from "../config/integrationEnvironment";
 import { idTokenForSession } from "./verificationEmail";
@@ -25,7 +26,7 @@ export const API_BASE_URL =
   integration.integration
     ? integration.apiUrl
     : import.meta.env.PROD && (!configuredApiUrl || localApiUrl)
-    ? "https://menrobk-1.onrender.com/api"
+    ? MENRO_PRODUCTION_API_URL
     : configuredApiUrl || "http://localhost:5000/api";
 
 export class MenroApiError extends Error {

@@ -5,6 +5,7 @@ export const AUTH_EMULATOR_URL = "http://127.0.0.1:9099";
 export const LOCAL_API_URL = "http://localhost:5000/api";
 export const MPDO_ACCEPTANCE_API_URL = "http://127.0.0.1:5001/api";
 export const PHASE3C_BROWSER_ACCEPTANCE_API_URL = "http://127.0.0.1:5185/api";
+export const MENRO_PRODUCTION_API_URL = "https://menrobk-1.onrender.com/api";
 const PHASE3C_AUTH_EMULATOR_URL = "http://127.0.0.1:9099";
 const PHASE3C_FIRESTORE_EMULATOR_HOST = "127.0.0.1:8181";
 const PHASE3C_STORAGE_EMULATOR_HOST = "127.0.0.1:9199";
@@ -33,7 +34,26 @@ export function validateFrontendIntegrationEnvironment(env) {
   if (env.VITE_GCS_DEVELOPMENT === "true" && (env.DEV !== true || !integration)) {
     throw new Error("Development GCS requires the Vite development server and demo Auth emulator.");
   }
-  if (!integration) return { integration: false };
+  if (!integration) {
+    if (env.PROD === true) {
+      const apiUrl = String(env.VITE_API_URL || "").trim().replace(/\/$/, "");
+      const localApiUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(?::|\/|$)/i.test(apiUrl);
+      if (apiUrl && !localApiUrl) {
+        const approved = (() => {
+          try {
+            const parsed = new URL(apiUrl);
+            return parsed.protocol === "https:" && parsed.origin === "https://menrobk-1.onrender.com" &&
+              parsed.pathname.replace(/\/+$/, "") === "/api" && !parsed.search && !parsed.hash &&
+              !parsed.username && !parsed.password && parsed.href.replace(/\/$/, "") === apiUrl;
+          } catch {
+            return false;
+          }
+        })();
+        if (!approved) throw new Error(`Production API URL must use ${MENRO_PRODUCTION_API_URL}.`);
+      }
+    }
+    return { integration: false };
+  }
   const apiUrl = String(env.VITE_API_URL || "").trim().replace(/\/$/, "");
   const mpdoAcceptance =
     env.VITE_MENRO_MPDO_BOUNDARY_ACCEPTANCE === "true" &&
