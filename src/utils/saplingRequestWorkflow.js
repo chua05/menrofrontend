@@ -76,12 +76,44 @@ export function isOtherPurpose(purpose) {
   return ["Other", "Other (Please Specify)"].includes(String(purpose || ""));
 }
 
+function isAsciiDigit(character) {
+  return character >= "0" && character <= "9";
+}
+
+function isUnsignedDecimalLiteral(value) {
+  let index = 0;
+  let integerDigits = 0;
+  while (index < value.length && isAsciiDigit(value[index])) { index += 1; integerDigits += 1; }
+  let fractionDigits = 0;
+  if (value[index] === ".") {
+    index += 1;
+    while (index < value.length && isAsciiDigit(value[index])) { index += 1; fractionDigits += 1; }
+    if (!fractionDigits) return false;
+  }
+  return index === value.length && (integerDigits > 0 || fractionDigits > 0);
+}
+
+function parseTimeOnly(value) {
+  const firstColon = value.indexOf(":");
+  if (firstColon < 1 || firstColon > 2) return null;
+  const secondColon = value.indexOf(":", firstColon + 1);
+  if (value.indexOf(":", secondColon < 0 ? firstColon + 1 : secondColon + 1) >= 0) return null;
+  const hourText = value.slice(0, firstColon);
+  const minuteText = value.slice(firstColon + 1, secondColon < 0 ? value.length : secondColon);
+  const secondText = secondColon < 0 ? "" : value.slice(secondColon + 1);
+  if (minuteText.length !== 2 || secondColon >= 0 && secondText.length !== 2) return null;
+  for (const digit of [...hourText, ...minuteText, ...secondText]) if (!isAsciiDigit(digit)) return null;
+  return [null, hourText, minuteText, secondText];
+}
 export function normalizeBarangayName(value) {
   const cleaned = String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
-  const zoneMatch = /^zone\s*(1|2|3|4|5|6|7|8|i|ii|iii|iv|v|vi|vii|viii)(?:\s*poblacion)?$/.exec(cleaned);
-  if (!zoneMatch) return cleaned;
+  if (!cleaned.startsWith("zone")) return cleaned;
+
   const zones = { "1": "i", "2": "ii", "3": "iii", "4": "iv", "5": "v", "6": "vi", "7": "vii", "8": "viii" };
-  return `zone ${zones[zoneMatch[1]] || zoneMatch[1]}`;
+  let zone = cleaned.slice(4).trim();
+  if (zone.endsWith("poblacion")) zone = zone.slice(0, zone.length - "poblacion".length).trim();
+  if (!Object.hasOwn(zones, zone) && !Object.values(zones).includes(zone)) return cleaned;
+  return "zone " + (zones[zone] || zone);
 }
 
 const FIXED_AREAS = Object.freeze({ "1 hectare": 1, "2 hectares": 2, "3 hectares": 3, "4 hectares": 4, "5 hectares": 5 });
@@ -115,7 +147,7 @@ export function getPlantingAreaError(areaChoice, exactArea, { optional = false }
   if (!EXACT_AREA_CHOICES.has(areaChoice)) return "Select a valid planting area.";
   const text = typeof exactArea === "number" ? String(exactArea) : typeof exactArea === "string" ? exactArea.trim() : "";
   const value = Number(text);
-  if ((typeof exactArea !== "number" && !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) || !Number.isFinite(value) || value <= 0)
+  if ((typeof exactArea !== "number" && !isUnsignedDecimalLiteral(text)) || !Number.isFinite(value) || value <= 0)
     return "Enter a positive, finite planting area in hectares.";
   if (areaChoice === "Less than 1 hectare" && value >= 1) return "Enter an area greater than 0 and less than 1 hectare.";
   if (areaChoice === "6\u201310 hectares" && (value < 6 || value > 10)) return "Enter an area from 6 to 10 hectares.";
@@ -222,7 +254,7 @@ export function isValidDateOnly(value) {
 
 export function formatScheduleTime(value, missingLabel = "") {
   if (!value) return missingLabel;
-  const timeOnly = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value).trim());
+  const timeOnly = parseTimeOnly(String(value).trim());
   if (timeOnly) {
     const hour = Number(timeOnly[1]);
     const minute = Number(timeOnly[2]);

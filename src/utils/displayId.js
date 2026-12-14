@@ -1,11 +1,32 @@
 const EMPTY_ID = "—";
-const CANONICAL_SUFFIX_PATTERN = /^(?:\d{4}-\d{3,}|[A-Z0-9]{5,10})$/i;
+function isAsciiDigit(character) {
+  return character >= "0" && character <= "9";
+}
+
+function isAsciiUpperLetterOrDigit(character) {
+  return character >= "A" && character <= "Z" || isAsciiDigit(character);
+}
+
+function hasOnlyDigits(value, start, end) {
+  if (start >= end) return false;
+  for (let index = start; index < end; index += 1) if (!isAsciiDigit(value[index])) return false;
+  return true;
+}
+
+function isCanonicalSuffix(value) {
+  const separator = value.indexOf("-");
+  if (separator === 4 && value.length - separator - 1 >= 3 && value.indexOf("-", separator + 1) === -1 &&
+      hasOnlyDigits(value, 0, separator) && hasOnlyDigits(value, separator + 1, value.length)) return true;
+  if (value.length < 5 || value.length > 10) return false;
+  for (const character of value) if (!isAsciiUpperLetterOrDigit(character)) return false;
+  return true;
+}
 
 function hasCanonicalId(value, prefix) {
   const prefixWithSeparator = `${prefix}-`;
   const upperValue = value.toUpperCase();
   return upperValue.startsWith(prefixWithSeparator) &&
-    CANONICAL_SUFFIX_PATTERN.test(upperValue.slice(prefixWithSeparator.length));
+    isCanonicalSuffix(upperValue.slice(prefixWithSeparator.length));
 }
 
 function stableToken(value) {

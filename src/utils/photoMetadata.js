@@ -226,16 +226,61 @@ function gpsFrom(tags) {
   return { ...result, ...position, accuracyMeters: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : null,
     timestampUtc: Number.isFinite(instant) ? new Date(instant).toISOString() : null };
 }
-const XMP_GPS_LATITUDE = /exif:GPSLatitude(?:="|>)\s*(\d{1,3}),(\d{1,2}(?:\.\d+)?)(?:,(\d{1,2}(?:\.\d+)?))?([NSEW])/;
-const XMP_GPS_LONGITUDE = /exif:GPSLongitude(?:="|>)\s*(\d{1,3}),(\d{1,2}(?:\.\d+)?)(?:,(\d{1,2}(?:\.\d+)?))?([NSEW])/;
-function xmpGps(xmp) {
-  const lat = XMP_GPS_LATITUDE.exec(xmp), lng = XMP_GPS_LONGITUDE.exec(xmp);
-  if (!lat || !lng) return null;
-  const whole = (match) => [Number(match[1]), Math.floor(Number(match[2])), (Number(match[2]) % 1) * 60 + Number(match[3] || 0)];
-  return { status: "missing", accuracyMeters: null, timestampUtc: null,
-    ...extractGpsCoordinates({ GPSLatitude: whole(lat), GPSLatitudeRef: lat[4], GPSLongitude: whole(lng), GPSLongitudeRef: lng[4] }) };
+function isAsciiDigit(character) {
+  return character >= "0" && character <= "9";
 }
 
+function readXmpCoordinateNumber(value, start, maximumWholeDigits) {
+  let index = start;
+  const wholeStart = index;
+  while (index < value.length && isAsciiDigit(value[index]) && index - wholeStart < maximumWholeDigits) index += 1;
+  if (index === wholeStart) return null;
+  if (index < value.length && isAsciiDigit(value[index])) return null;
+  if (value[index] === ".") {
+    index += 1;
+    const fractionStart = index;
+    while (index < value.length && isAsciiDigit(value[index])) index += 1;
+    if (index === fractionStart) return null;
+  }
+  return { value: Number(value.slice(start, index)), index };
+}
+
+function parseXmpCoordinate(xmp, field) {
+  let searchFrom = 0;
+  while (searchFrom < xmp.length) {
+    const fieldStart = xmp.indexOf(field, searchFrom);
+    if (fieldStart < 0) return null;
+    let index = fieldStart + field.length;
+    if (xmp.startsWith('="', index)) index += 2;
+    else if (xmp[index] === ">") index += 1;
+    else { searchFrom = fieldStart + 1; continue; }
+    while (index < xmp.length && xmp[index].trim() === "") index += 1;
+    const degrees = readXmpCoordinateNumber(xmp, index, 3);
+    if (!degrees || xmp[degrees.index] !== ",") { searchFrom = fieldStart + 1; continue; }
+    const minutes = readXmpCoordinateNumber(xmp, degrees.index + 1, 2);
+    if (!minutes) { searchFrom = fieldStart + 1; continue; }
+    let seconds = { value: 0, index: minutes.index };
+    if (xmp[minutes.index] === ",") {
+      seconds = readXmpCoordinateNumber(xmp, minutes.index + 1, 2);
+      if (!seconds) { searchFrom = fieldStart + 1; continue; }
+    }
+    const direction = String(xmp[seconds.index] || "");
+    if (!["N", "S", "E", "W"].includes(direction)) { searchFrom = fieldStart + 1; continue; }
+    return { degrees: degrees.value, minutes: minutes.value, seconds: seconds.value, direction };
+  }
+  return null;
+}
+
+function xmpGps(xmp) {
+  const lat = parseXmpCoordinate(xmp, "exif:GPSLatitude");
+  const lng = parseXmpCoordinate(xmp, "exif:GPSLongitude");
+  if (!lat || !lng) return null;
+  const whole = (coordinate) => [coordinate.degrees, Math.floor(coordinate.minutes),
+    (coordinate.minutes % 1) * 60 + coordinate.seconds];
+  return { status: "missing", accuracyMeters: null, timestampUtc: null,
+    ...extractGpsCoordinates({ GPSLatitude: whole(lat), GPSLatitudeRef: lat.direction,
+      GPSLongitude: whole(lng), GPSLongitudeRef: lng.direction }) };
+}
 function parsePhotoMetadata(input) {
   const bytes = new Uint8Array(input.buffer || input, input.byteOffset || 0, input.byteLength ?? input.length);
   const container = photoContainer(bytes);

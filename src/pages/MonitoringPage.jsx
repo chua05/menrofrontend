@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL, authenticatedFetch, beginAccountRequest } from "../services/authenticatedApi";
 import { createApiRequest } from "../utils/apiRequestUrl";
 import { monitoringApiErrorMessage } from "../utils/monitoringApiError";
+import { withoutObjectKey } from "../utils/withoutObjectKey";
 import { withDeadline, RequestTimeoutError, READ_TIMEOUT_MS } from "../utils/requestTimeout";
 import { resolveVerifiedPlantingCohortEnabled } from "../utils/verifiedPlantingCohort";
 import { canDecideVisit, createLatestRequestGate, loadSubmittedVisitPages, visitMatchesRecordFilters, visitSearchFields, visitStatusLabel } from "../utils/adminMonitoringVisitReview";
@@ -1251,12 +1252,9 @@ export default function MonitoringPage() {
     }));
 
     if (formError) setFormError("");
-    setFieldErrors((previous) => {
+    setFieldErrors(previous => {
       const cleared = clearSharedCountError(previous, field);
-      if (!cleared[field]) return cleared;
-      const next = { ...cleared };
-      delete next[field];
-      return next;
+      return cleared[field] ? withoutObjectKey(cleared, field) : cleared;
     });
   }
 

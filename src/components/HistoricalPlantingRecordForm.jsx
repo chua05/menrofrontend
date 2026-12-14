@@ -6,6 +6,7 @@ import HistoricalSurvivalMonitoringSection from "./HistoricalSurvivalMonitoringS
 import { historicalApi } from "../services/historicalPlantingRecordsApi";
 import { UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure } from "../utils/requestTimeout";
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
+import { withoutObjectKey } from "../utils/withoutObjectKey";
 import {
   DEFAULT_PURPOSES, DOCUMENT_ACCEPT, HISTORICAL_LIMITS, REFERENCE_TYPE_LABELS, documentListError, emptyReferenceRow, emptyTreeRow, selectedTreeChoice, treeNameChoices,
   DUPLICATE_CODES, formFromRecord, formatDisplayDate, historicalRecordBody, initialHistoricalForm, manilaToday, monitoringReference, siteLocation, totalTreesPlanted, validateHistoricalForm,
@@ -88,7 +89,7 @@ export default function HistoricalPlantingRecordForm({ record: editing = null, o
   const total = totalTreesPlanted(form.treesPlanted);
 
   const changed = () => { submissionKey.current = crypto.randomUUID(); setDuplicates(null); };
-  const clear = (...keys) => setErrors(current => { const next = { ...current }; keys.forEach(key => delete next[key]); return next; });
+  const clear = (...keys) => setErrors(current => keys.reduce((next, key) => withoutObjectKey(next, key), current));
   function update(field, value) { setForm(current => ({ ...current, [field]: value })); clear(field, ...(field === "plantingPurpose" ? ["plantingPurposeDetail"] : field === "previousMonitoringStatus" ? ["previousMonitoringNotes"] : [])); changed(); }
   function updateRow(list, index, field, value, errorKey) {
     setForm(current => ({ ...current, [list]: current[list].map((row, i) => i === index ? { ...row, [field]: value } : row) }));

@@ -50,3 +50,9 @@ test("continues rejecting missing, incomplete, and invalid coordinates", () => {
   assert.equal(extractGpsCoordinates({ latitude: 91, longitude: 123 }).status, "invalid");
   assert.ok(Number.isNaN(rationalToNumber([1, 0])));
 });
+
+test('parses rational strings without regex and rejects malformed fractions', () => {
+  assert.equal(rationalToNumber('12.5 / 2'), 6.25);
+  assert.ok(Number.isNaN(rationalToNumber('12/0')));
+  assert.ok(Number.isNaN(rationalToNumber('12/x')));
+});

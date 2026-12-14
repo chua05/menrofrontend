@@ -61,6 +61,15 @@ export function initialHistoricalForm() {
 
 const wholeNumber = value => /^\d+$/.test(String(value ?? "").trim());
 
+function hasIsoDateShape(value) {
+  if (value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
+  for (let index = 0; index < value.length; index += 1) {
+    if (index === 4 || index === 7) continue;
+    if (value[index] < "0" || value[index] > "9") return false;
+  }
+  return true;
+}
+
 export function treeQuantity(value) {
   return wholeNumber(value) ? Number(String(value).trim()) : 0;
 }
@@ -140,7 +149,7 @@ export function validateHistoricalForm(form, { sites = [], files = [], now = new
 
   const date = String(form.originalPlantingDate || "");
   const parsed = new Date(`${date}T00:00:00Z`);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) add("originalPlantingDate", "Enter the original planting date.");
+  if (!hasIsoDateShape(date) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) add("originalPlantingDate", "Enter the original planting date.");
   else if (Number(date.slice(0, 4)) < HISTORICAL_LIMITS.earliestYear) add("originalPlantingDate", `Use a date from ${HISTORICAL_LIMITS.earliestYear} onward.`);
   else if (date > manilaToday(now)) add("originalPlantingDate", "The original planting date cannot be in the future.");
 
@@ -286,7 +295,7 @@ export function monitoringReference(form, { sites = [], files = [], record = nul
   const saved = (record?.supportingDocuments || []).length;
   const plural = (count, word) => `${count} file${count === 1 ? "" : "s"} ${word}`;
   const documents = [saved && plural(saved, "attached"), files.length && plural(files.length, "selected")].filter(Boolean).join(", ") || "None";
-  const eligible = Boolean(site) && /^\d{4}-\d{2}-\d{2}$/.test(String(form.originalPlantingDate || "")) && species.length > 0 && totalPlanted > 0;
+  const eligible = Boolean(site) && hasIsoDateShape(String(form.originalPlantingDate || "")) && species.length > 0 && totalPlanted > 0;
   return {
     recordId: record?.historicalRecordId || "Assigned when saved",
     site: site ? `${site.siteName || site.siteId}${site.siteId && site.siteName ? ` (${site.siteId})` : ""}` : "",
@@ -304,8 +313,10 @@ export const canManageHistoricalRecords = role => role === "admin";
 
 // "2019-06-05" -> "Jun 5, 2019" without a time-zone shift.
 export function formatDisplayDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
-  if (!match) return value ? String(value) : "—";
+  const date = String(value || "");
+  if (!hasIsoDateShape(date)) return value ? String(value) : "—";
+  const match = [null, date.slice(0, 4), date.slice(5, 7), date.slice(8, 10)];
+
   return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])).toLocaleDateString("en-US", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" });
 }
 

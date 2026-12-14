@@ -1691,7 +1691,7 @@
 .sm-status-active { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
 .sm-status-complete { color: #166534; background: #dcfce7; border-color: #bbf7d0; }
 .sm-status-default { color: #4b5563; background: #f3f4f6; border-color: #d1d5db; }
-.sm-row-icon-button:hover, .sm-pagination button:not(:disabled):not(.is-active):hover { background: #f7f9f8; }
+.sm-row-icon-button:hover, .sm-pagination button:not(:disabled, .is-active):hover { background: #f7f9f8; }
 .sm-row-icon-button:focus-visible, .sm-pagination button:focus-visible { outline: 2px solid var(--menro-green-700); outline-offset: 2px; }
 
 /* The page actions are the last item of the filter row. */

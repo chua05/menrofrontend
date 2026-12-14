@@ -3,6 +3,10 @@ export class MenroApiError extends Error {}
 export const getAuthToken = async () => "workflow-test-token";
 export const resetMenroSessionRequest = () => {};
 export const verifyMenroSession = async () => ({ uid: "test-participant", role: "participant", fullName: "Workflow User" });
+export function beginAccountRequest() {
+  const controller = new AbortController();
+  return { signal: controller.signal, assertActive() {} };
+}
 export function authenticatedFetch(path, options = {}) {
   const url = path.startsWith("/") ? `${API_BASE_URL}${path}` : path;
   if (new URL(url).origin !== "http://127.0.0.1:5184") throw new Error("Unapproved test API origin");

@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parsePhotoMetadata } from "../src/utils/photoMetadata.js";
@@ -48,4 +48,9 @@ test("routes JPEG, PNG, WebP, and HEIC through their supported parsers", () => {
     assert.equal(result.container, expected, expected);
     assert.equal(result.metadataStatus, "none", expected);
   }
+});
+
+test('preserves case-sensitive XMP GPS direction parsing', () => {
+  const jpeg = jpegWithXmp('<rdf:Description exif:GPSLatitude="12,34.5n" exif:GPSLongitude="123,45.25e"/>');
+  assert.notEqual(parsePhotoMetadata(jpeg).gps.status, 'valid');
 });

@@ -24,6 +24,24 @@ function barangayStyle(feature, barangay) {
 const escapeText = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[character]);
+function evidenceTooltipContent(marker, formatDateTime) {
+  const details = document.createElement("div");
+  const heading = document.createElement("strong");
+  heading.textContent = String(marker.label ?? "");
+  details.append(heading);
+
+  const addLine = (value) => {
+    if (value === undefined || value === null || value === "") return;
+    details.append(document.createElement("br"), document.createTextNode(String(value)));
+  };
+
+  addLine(EVIDENCE_STATE_LABEL[marker.state] || "Evidence");
+  addLine(`${marker.latitude.toFixed(6)}, ${marker.longitude.toFixed(6)}`);
+  addLine(Number.isFinite(marker.accuracy) ? `GPS accuracy ± ${Math.round(marker.accuracy)} m` : "");
+  addLine(marker.capturedAt && formatDateTime ? `Captured ${formatDateTime(marker.capturedAt)}` : "");
+  addLine(`Submission ${String(marker.submissionId ?? "")}`);
+  return details;
+}
 
 // Read-only View Report map: the full Bulan barangay boundary, the registered
 // planting site and every saved photo GPS point. It never asks for a photo and
@@ -115,14 +133,7 @@ export default function PlantingEvidenceMap({ site, barangay, markers, formatDat
 
     (markers || []).forEach((marker) => {
       const color = MARKER_COLORS[marker.state] || MARKER_COLORS.unverified;
-      const details = [
-        `<strong>${escapeText(marker.label)}</strong>`,
-        escapeText(EVIDENCE_STATE_LABEL[marker.state] || "Evidence"),
-        `${marker.latitude.toFixed(6)}, ${marker.longitude.toFixed(6)}`,
-        Number.isFinite(marker.accuracy) ? `GPS accuracy ± ${Math.round(marker.accuracy)} m` : "",
-        marker.capturedAt && formatDateTime ? `Captured ${escapeText(formatDateTime(marker.capturedAt))}` : "",
-        `Submission ${escapeText(marker.submissionId)}`,
-      ].filter(Boolean).join("<br>");
+      const details = evidenceTooltipContent(marker, formatDateTime);
       L.circleMarker([marker.latitude, marker.longitude], {
         radius: 8, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: marker.state === "rejected" ? 0.75 : 1,
         dashArray: marker.state === "rejected" ? "3 2" : undefined,

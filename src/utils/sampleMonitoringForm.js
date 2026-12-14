@@ -1,3 +1,23 @@
+function isMonitoringDecimal(value) {
+  let index = 0;
+  if (value[index] === "+" || value[index] === "-") index += 1;
+  let integerDigits = 0;
+  while (index < value.length && value[index] >= "0" && value[index] <= "9") { index += 1; integerDigits += 1; }
+  let fractionDigits = 0;
+  if (value[index] === ".") {
+    index += 1;
+    while (index < value.length && value[index] >= "0" && value[index] <= "9") { index += 1; fractionDigits += 1; }
+  }
+  if (!integerDigits && !fractionDigits) return false;
+  if (value[index] === "e" || value[index] === "E") {
+    index += 1;
+    if (value[index] === "+" || value[index] === "-") index += 1;
+    const exponentStart = index;
+    while (index < value.length && value[index] >= "0" && value[index] <= "9") index += 1;
+    if (index === exponentStart) return false;
+  }
+  return index === value.length;
+}
 export const SAMPLE_CONDITIONS = ["Healthy", "Damaged", "Dead", "Needs Rechecking"];
 export const MORTALITY_CAUSES = ["Unknown", "Drought", "Pest/Disease", "Flooding", "Physical Damage"];
 export function assessmentErrors(rows, submit = false) {
@@ -10,7 +30,7 @@ export function assessmentErrors(rows, submit = false) {
     if ((submit || row.condition) && !SAMPLE_CONDITIONS.includes(row.condition)) errors[key("condition")] = "Select the tree condition.";
     for (const field of ["heightCentimeters", "stemDiameterMillimeters"]) {
       const value = row[field];
-      if (value !== "" && value != null && (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(String(value).trim()) || !Number.isFinite(Number(value)) || Number(value) <= 0)) errors[key(field)] = field === "heightCentimeters" ? "Height must be greater than 0." : "Stem diameter must be greater than 0.";
+      if (value !== "" && value != null && (!isMonitoringDecimal(String(value).trim()) || !Number.isFinite(Number(value)) || Number(value) <= 0)) errors[key(field)] = field === "heightCentimeters" ? "Height must be greater than 0." : "Stem diameter must be greater than 0.";
     }
     if (submit && ["Healthy", "Damaged"].includes(row.condition)) {
       if (row.heightCentimeters === "" || row.heightCentimeters == null) errors[key("heightCentimeters")] = "Enter the tree height.";

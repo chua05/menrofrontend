@@ -1,4 +1,19 @@
-﻿const invalidUrl = () => new TypeError("Invalid MENRO API request URL.");
+const invalidUrl = () => new TypeError("Invalid MENRO API request URL.");
+
+function isAsciiLetter(character) {
+  return character >= "a" && character <= "z" || character >= "A" && character <= "Z";
+}
+
+function hasExplicitScheme(value) {
+  const colon = value.indexOf(":");
+  if (colon < 1 || !isAsciiLetter(value[0])) return false;
+  for (let index = 1; index < colon; index += 1) {
+    const character = value[index];
+    if (!isAsciiLetter(character) && !(character >= "0" && character <= "9") &&
+        character !== "+" && character !== "." && character !== "-") return false;
+  }
+  return true;
+}
 
 function validateUrlString(value) {
   // Reject characters that the URL parser might trim, discard, or treat as a slash.
@@ -32,7 +47,7 @@ export function resolveApiRequestUrl(path, apiBaseUrl) {
   const basePath = base.pathname.replace(/\/+$/, "");
 
   let url;
-  if (/^[a-z][a-z\d+.-]*:/i.test(path)) {
+  if (hasExplicitScheme(path)) {
     url = parseAbsoluteUrl(path);
   } else {
     const relativePath = path.startsWith("/") ? path : `/${path}`;

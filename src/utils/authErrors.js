@@ -71,10 +71,11 @@ export function getAuthErrorMessage(error, { provider = "email", online = true }
   }
 
   if (error?.code === "BACKEND_FORBIDDEN" || error?.status === 403) {
-    if (/inactive/i.test(error?.message || "")) {
+    const message = String(error?.message || "").toLowerCase();
+    if (message.includes("inactive")) {
       return "This MENRO account is inactive. Please contact the administrator.";
     }
-    if (/verify your email/i.test(error?.message || "")) {
+    if (message.includes("verify your email")) {
       return VERIFY_EMAIL_BEFORE_SIGN_IN_MESSAGE;
     }
     return "This account is not authorized to access the MENRO system.";

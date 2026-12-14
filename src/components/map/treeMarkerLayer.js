@@ -31,8 +31,27 @@ const samePosition = (group) => new Set(group.trees.map((tree) => `${Number(tree
 function treeIcon(group) {
   const slugs = new Set(group.trees.map(markerSlug));
   const slug = slugs.size === 1 ? [...slugs][0] : "mixed";
-  const count = group.trees.length > 1 ? `<span class="ra-tree-count">${group.trees.length}</span>` : "";
-  return L.divIcon({ className: `ra-tree-marker ra-tree-${slug}`, html: `<svg viewBox="0 0 24 30" aria-hidden="true"><path d="${TREE_PATH}"/></svg>${count}`,
+  const content = document.createElement("span");
+  content.style.display = "block";
+  content.style.position = "relative";
+  content.style.width = "100%";
+  content.style.height = "100%";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 30");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", TREE_PATH);
+  svg.append(path);
+  content.append(svg);
+
+  if (group.trees.length > 1) {
+    const count = document.createElement("span");
+    count.className = "ra-tree-count";
+    count.textContent = String(group.trees.length);
+    content.append(count);
+  }
+
+  return L.divIcon({ className: `ra-tree-marker ra-tree-${slug}`, html: content,
     iconSize: [22, 28], iconAnchor: [11, 27], popupAnchor: [0, -26] });
 }
 

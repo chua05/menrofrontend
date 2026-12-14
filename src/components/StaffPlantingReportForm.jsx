@@ -10,6 +10,7 @@ import { FiFileText } from "react-icons/fi";
 import { authenticatedFetch, authenticatedJson } from "../services/authenticatedApi";
 import { READ_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, WRITE_TIMEOUT_MS, isAmbiguousWriteFailure, serverFailureMessage } from "../utils/requestTimeout";
 import { backendFieldErrors, focusFirstInvalid, retainInvalidFieldMessages } from "../utils/formValidation";
+import { normalizeOfficialReportFieldErrors } from "../utils/officialReportFieldErrors";
 import "../styles/official-planting.css";
 import LoadingIndicator from "./LoadingIndicator";
 import { pendingWriteOutcome } from "../utils/pendingWriteOutcome";
@@ -191,15 +192,7 @@ export default function StaffPlantingReportForm({ currentUser, onClose, onSaved,
         else { setUnconfirmed(true); setError(failure.message); }
         return;
       }
-      const fields = backendFieldErrors(failure);
-      // "field-<path>" errors name a field that was not returned for correction.
-      for (const key of Object.keys(fields)) {
-        const match = /^field-items\.([A-Za-z0-9_-]+)\.(leftoverQuantity|leftoverReason)$/.exec(key);
-        const index = match ? items.findIndex(row => row.inventoryId === match[1]) : -1;
-        if (index >= 0) { fields[`${match[2]}-${index}`] = fields[key]; delete fields[key]; }
-        else if (key === "field-confirmationBasis" || key === "field-remarks") { fields[key.slice(6)] = fields[key]; delete fields[key]; }
-      }
-      if (fields.items && items.length === 1) { fields["leftoverQuantity-0"] = fields.items; delete fields.items; }
+      const fields = normalizeOfficialReportFieldErrors(backendFieldErrors(failure), items);
       if (Object.keys(fields).length) { setErrors(fields); focusFirstInvalid(() => root.current); }
       else setError(report ? `The report is saved pending Admin verification. ${failure.message} Retry the same evidence with the same upload intent; do not submit the quantities again.` : failure.status === 409 ? `${failure.message} Refresh releases before correcting the report.` : failure.message);
     } finally { setSaving(false); }

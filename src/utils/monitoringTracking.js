@@ -24,9 +24,14 @@ export const TRACKING_STAGE = Object.freeze({
 export const LEGACY_START_OFFSET_DAYS = 14;
 export const SCHEDULE_LABEL = Object.freeze({ POLICY: "—", NOT_SCHEDULED: "Not Scheduled" });
 const addDays = (date, days) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return "";
-  const value = new Date(`${date}T00:00:00Z`); value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
+  const value = String(date || "");
+  if (value.length !== 10 || value[4] !== "-" || value[7] !== "-") return "";
+  for (let index = 0; index < value.length; index += 1) {
+    if (index === 4 || index === 7) continue;
+    if (value[index] < "0" || value[index] > "9") return "";
+  }
+  const nextDate = new Date(`${value}T00:00:00Z`); nextDate.setUTCDate(nextDate.getUTCDate() + days);
+  return nextDate.toISOString().slice(0, 10);
 };
 export const todayInManila = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 

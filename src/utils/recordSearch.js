@@ -40,7 +40,7 @@ function calendarDate(value) {
   if (typeof value === "string") {
     const plain = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (plain) return validYmd(+plain[1], +plain[2], +plain[3]);
-    if (!/^\d{4}-\d{2}-\d{2}[T ]/.test(value.trim())) return null;
+    if (!hasDateTimePrefix(value.trim())) return null;
   } else if (typeof value !== "object") {
     return null;
   }
@@ -77,12 +77,12 @@ function collect(value, out) {
   const dates = dateSearchVariants(value);
   if (dates.length) {
     out.push(...dates);
-    if (typeof value === "string" && !/^\d{4}-\d{2}-\d{2}[T ]/.test(value.trim())) out.push(value);
+    if (typeof value === "string" && !hasDateTimePrefix(value.trim())) out.push(value);
     return;
   }
   if (typeof value === "string") {
     out.push(value);
-    if (/^\d[\d,]*(\.\d+)?$/.test(value.trim())) out.push(...numberSearchVariants(value));
+    if (isNumberSearchCandidate(value.trim())) out.push(...numberSearchVariants(value));
     return;
   }
   if (value instanceof Date || typeof value === "object") return;
@@ -97,6 +97,51 @@ export function buildSearchIndex(values) {
 }
 
 const isAsciiDigit = (character) => character >= "0" && character <= "9";
+
+function hasDateTimePrefix(value) {
+  if (value.length < 11 || value[4] !== "-" || value[7] !== "-" || value[10] !== "T" && value[10] !== " ") return false;
+  for (let index = 0; index < 10; index += 1) {
+    if (index === 4 || index === 7) continue;
+    if (!isAsciiDigit(value[index])) return false;
+  }
+  return true;
+}
+
+function isNumberSearchCandidate(value) {
+  if (!value.length || !isAsciiDigit(value[0])) return false;
+  let index = 1;
+  while (index < value.length && (isAsciiDigit(value[index]) || value[index] === ",")) index += 1;
+  if (value[index] === ".") {
+    index += 1;
+    const fractionStart = index;
+    while (index < value.length && isAsciiDigit(value[index])) index += 1;
+    if (index === fractionStart) return false;
+  }
+  return index === value.length;
+}
+
+function isGroupedNumber(value) {
+  let index = 0;
+  while (index < value.length && isAsciiDigit(value[index])) index += 1;
+  if (index < 1 || index > 3 || value[index] !== ",") return false;
+  let groups = 0;
+  while (value[index] === ",") {
+    index += 1;
+    for (let digit = 0; digit < 3; digit += 1) {
+      if (!isAsciiDigit(value[index])) return false;
+      index += 1;
+    }
+    groups += 1;
+  }
+  if (!groups) return false;
+  if (value[index] === ".") {
+    index += 1;
+    const fractionStart = index;
+    while (index < value.length && isAsciiDigit(value[index])) index += 1;
+    if (index === fractionStart) return false;
+  }
+  return index === value.length;
+}
 
 // A whole date must not match inside a longer one: "2 oct 2026" is text inside "12 oct 2026". Only digits
 // break the match, so "2026-10-12T08:00" in free text still matches.
@@ -114,7 +159,7 @@ function containsWhole(haystack, phrase) {
   return false;
 }
 
-const GROUPED_NUMBER = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+
 
 // "1,000" names one whole quantity: match it (grouped or plain) without digits on either side.
 function containsNumber(haystack, grouped) {
@@ -138,7 +183,7 @@ function containsNumber(haystack, grouped) {
 }
 
 function queryTokens(q) {
-  return q.split(" ").flatMap((word) => (GROUPED_NUMBER.test(word) ? [word] : word.split(","))).filter(Boolean);
+  return q.split(" ").flatMap((word) => (isGroupedNumber(word) ? [word] : word.split(","))).filter(Boolean);
 }
 
 export function matchesSearch(index, query) {
@@ -147,5 +192,5 @@ export function matchesSearch(index, query) {
   const haystack = typeof index === "string" ? index : normalizeSearchText(index);
   const asDate = parseDateText(q);
   if (asDate) return variantsFor(asDate).some((variant) => containsWhole(haystack, variant)) || containsWhole(haystack, q);
-  return queryTokens(q).every((token) => (GROUPED_NUMBER.test(token) ? containsNumber(haystack, token) : haystack.includes(token)));
+  return queryTokens(q).every((token) => (isGroupedNumber(token) ? containsNumber(haystack, token) : haystack.includes(token)));
 }

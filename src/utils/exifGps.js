@@ -1,3 +1,53 @@
+function isAsciiDigit(character) {
+  return character >= "0" && character <= "9";
+}
+
+function readSignedDecimal(value, start) {
+  let index = start;
+  if (value[index] === "-") index += 1;
+  const integerStart = index;
+  while (index < value.length && isAsciiDigit(value[index])) index += 1;
+  if (index === integerStart) return null;
+  if (value[index] === ".") {
+    const decimal = index;
+    index += 1;
+    const fractionStart = index;
+    while (index < value.length && isAsciiDigit(value[index])) index += 1;
+    if (index === fractionStart) index = decimal;
+  }
+  return { end: index, value: value.slice(start, index) };
+}
+
+function isSignedDecimalText(value) {
+  const number = readSignedDecimal(value, 0);
+  return number !== null && number.end === value.length;
+}
+
+function readCoordinateTokens(value) {
+  const tokens = [];
+  let index = 0;
+  while (index < value.length && tokens.length < 3) {
+    if (value[index] !== "-" && !isAsciiDigit(value[index])) { index += 1; continue; }
+    const numerator = readSignedDecimal(value, index);
+    if (!numerator) { index += 1; continue; }
+    let end = numerator.end;
+    let slash = end;
+    while (slash < value.length && value[slash].trim() === "") slash += 1;
+    if (value[slash] === "/") {
+      let denominatorStart = slash + 1;
+      while (denominatorStart < value.length && value[denominatorStart].trim() === "") denominatorStart += 1;
+      const denominator = readSignedDecimal(value, denominatorStart);
+      if (denominator) {
+        tokens.push(value.slice(index, denominator.end));
+        index = denominator.end;
+        continue;
+      }
+    }
+    tokens.push(numerator.value);
+    index = end;
+  }
+  return tokens;
+}
 export function rationalToNumber(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
   if (Array.isArray(value) && value.length === 2) {
@@ -10,9 +60,17 @@ export function rationalToNumber(value) {
     const denominator = Number(value.denominator ?? value.den);
     if (Number.isFinite(numerator) && Number.isFinite(denominator) && denominator !== 0) return numerator / denominator;
   }
-  if (typeof value === "string" && /^-?\d+(?:\.\d+)?\s*\/\s*-?\d+(?:\.\d+)?$/.test(value.trim())) {
-    const [numerator, denominator] = value.split("/").map(Number);
-    return denominator !== 0 ? numerator / denominator : NaN;
+  if (typeof value === "string") {
+    const ratioText = value.trim();
+    const separator = ratioText.indexOf("/");
+    if (separator >= 0 && ratioText.indexOf("/", separator + 1) < 0) {
+      const numeratorText = ratioText.slice(0, separator).trim();
+      const denominatorText = ratioText.slice(separator + 1).trim();
+      if (isSignedDecimalText(numeratorText) && isSignedDecimalText(denominatorText)) {
+        const numerator = Number(numeratorText), denominator = Number(denominatorText);
+        return denominator !== 0 ? numerator / denominator : NaN;
+      }
+    }
   }
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : NaN;
@@ -32,7 +90,7 @@ function parts(value) {
   }
   if (typeof value === "string") {
     const cleaned = value.trim().replace(/[NSEW]\s*$/i, "");
-    const tokens = cleaned.match(/-?\d+(?:\.\d+)?(?:\s*\/\s*-?\d+(?:\.\d+)?)?/g);
+    const tokens = readCoordinateTokens(cleaned);
     if (tokens?.length >= 3) return tokens.slice(0, 3);
   }
   return null;

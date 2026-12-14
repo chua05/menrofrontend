@@ -226,7 +226,7 @@ export function historyEntries(logs = []) {
     remarks: log.remarks || "",
     submissionId: log.submissionId || "",
     createdAt: log.createdAt || null,
-    tone: /reject/i.test(log.action || "") ? "rejected" : /return/i.test(log.action || "") ? "returned" : "default",
+    tone: String(log.action || "").toLowerCase().includes("reject") ? "rejected" : String(log.action || "").toLowerCase().includes("return") ? "returned" : "default",
   }));
 }
 

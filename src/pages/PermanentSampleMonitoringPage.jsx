@@ -8,6 +8,7 @@ import { withDeadline, RequestTimeoutError, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS, U
 import "../styles/permanent-sample-monitoring-form.css";
 import MonitoringInformationPanel from "../components/MonitoringInformationPanel";
 import { informationEnabled } from "../utils/permanentSampleFeatures";
+import { withoutObjectKey } from "../utils/withoutObjectKey";
 import {
   resolveVerifiedPlantingCohortEnabled,
   visibleCohortMessage,
@@ -595,11 +596,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
       }
       uploadKeys.current[attemptKey] = "";
       setFieldErrors(current => ({ ...current, [sampleId + ".evidence"]: "" }));
-      setPendingEvidence((current) => {
-        const next = { ...current };
-        delete next[contextKey];
-        return next;
-      });
+      setPendingEvidence(current => withoutObjectKey(current, contextKey));
       if (pending.previewUrl) { URL.revokeObjectURL(pending.previewUrl); objectUrls.current.delete(pending.previewUrl); }
       try { const fresh = await api(`/verified-sample-monitoring/visits/${encodeURIComponent(visit.id)}`); if (epoch === evidenceEpoch.current) setDetail(fresh); }
       catch { setError("Photo saved. Visit refresh failed; reload the visit to view its current evidence."); }
@@ -887,7 +884,7 @@ export default function PermanentSampleMonitoringPage({ embedded = false, open: 
               onShowError={id => focusField(firstInvalidField(Object.fromEntries(Object.entries(fieldErrors).filter(([key]) => key.startsWith(`${id}.`))), [id], id))}
               originalEnabled={originalsEnabled} onOriginal={chooseOriginal}
               pendingFor={sampleId => pendingEvidence[pendingKey(sampleId)]} onUpload={uploadEvidence}
-              onDiscard={sampleId => { setFieldErrors(current => ({ ...current, [sampleId + ".evidence"]: "" })); const key = pendingKey(sampleId), photo = pendingEvidence[key]; if (photo?.previewUrl) { URL.revokeObjectURL(photo.previewUrl); objectUrls.current.delete(photo.previewUrl); } setPendingEvidence(current => { const next = { ...current }; delete next[key]; return next; }); }}
+              onDiscard={sampleId => { setFieldErrors(current => ({ ...current, [sampleId + ".evidence"]: "" })); const key = pendingKey(sampleId), photo = pendingEvidence[key]; if (photo?.previewUrl) { URL.revokeObjectURL(photo.previewUrl); objectUrls.current.delete(photo.previewUrl); } setPendingEvidence(current => withoutObjectKey(current, key)); }}
               onCapture={sampleId => { setCameraSampleId(sampleId); setCameraOpen(true); captureEpoch.current = evidenceEpoch.current; }}
               onOpenVisit={open} evidenceUrls={evidenceUrls} evidenceKey={evidenceKey} onView={viewEvidence} visitRemarks={visitRemarks} onVisitRemarks={setVisitRemarks} dateMonitored={dateMonitored} onDateMonitored={value => { setDateMonitored(value); setFieldErrors(current => ({ ...current, dateMonitored: value && value <= manilaToday() ? "" : DATE_INVALID })); }}/>
           ) : (

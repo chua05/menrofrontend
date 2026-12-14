@@ -18,9 +18,18 @@ export const historicalMonitoringStatus = record => record?.monitoringStatus || 
 
 const whole = value => /^\d+$/.test(String(value ?? "").trim());
 
+function hasIsoDateShape(value) {
+  if (typeof value !== "string" || value.length !== 10 || value[4] !== "-" || value[7] !== "-") return false;
+  for (let index = 0; index < value.length; index += 1) {
+    if (index === 4 || index === 7) continue;
+    if (value[index] < "0" || value[index] > "9") return false;
+  }
+  return true;
+}
+
 export function validateHistoricalAssessment(form, { quantity, today, photoProblem = "" }) {
   const errors = {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(form.monitoredDate || ""))) errors.monitoredDate = "Enter the date monitored.";
+  if (!hasIsoDateShape(String(form.monitoredDate || ""))) errors.monitoredDate = "Enter the date monitored.";
   else if (form.monitoredDate > today) errors.monitoredDate = "Date monitored cannot be in the future.";
   const total = Number(form.totalMonitored);
   if (!whole(form.totalMonitored) || total <= 0 || total > quantity) errors.totalMonitored = `Enter 1 to ${quantity} trees checked.`;

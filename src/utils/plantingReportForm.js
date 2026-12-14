@@ -48,11 +48,29 @@ export function finalReportFieldErrors(fieldErrors = {}, rows = []) {
   }));
 }
 
+function isAsciiDigit(character) {
+  return character >= "0" && character <= "9";
+}
+
+function isPhilippineMobileNumber(value) {
+  let compact = "";
+  for (const character of String(value || "")) {
+    if (character === "-" || character.trim() === "") continue;
+    compact += character;
+  }
+  let national;
+  if (compact.startsWith("+63")) national = compact.slice(3);
+  else if (compact.startsWith("0")) national = compact.slice(1);
+  else return false;
+  if (national.length !== 10 || national[0] !== "9") return false;
+  for (let index = 1; index < national.length; index += 1) if (!isAsciiDigit(national[index])) return false;
+  return true;
+}
 export function validatePlantingReportForm(form, { distributions = [], photos = [], previews = [], hasGps, municipalityScopeStatus, finalRows } = {}) {
   const errors = {};
   if (!form.submittedByName?.trim()) errors.submittedByName = "Enter your full name.";
   if (!form.submittedBySector) errors.submittedBySector = "Select your sector.";
-  if (!/^(?:\+63|0)9\d{9}$/.test(String(form.submittedByContactNumber || "").replace(/[\s-]/g, ""))) errors.submittedByContactNumber = "Enter a valid Philippine mobile number.";
+  if (!isPhilippineMobileNumber(form.submittedByContactNumber)) errors.submittedByContactNumber = "Enter a valid Philippine mobile number.";
   if (!form.barangay) errors.barangay = "Select a barangay with a planting site.";
   if (!form.siteId || !form.siteName) errors.siteId = "Select a registered planting site.";
   if (!form.eventId) errors.eventId = "Select a planting event.";
