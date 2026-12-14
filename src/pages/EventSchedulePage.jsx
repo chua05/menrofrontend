@@ -26,14 +26,12 @@ import { auth } from "../firebase/config";
 import { formatDisplayId } from "../utils/displayId";
 import { getEventStatus, getEventStatusClass } from "../utils/eventStatus";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
-import { beginAccountRequest } from "../services/authenticatedApi";
+import { API_BASE_URL, beginAccountRequest } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 
 import KpiCard, { KpiGrid } from "../components/KpiCard";
 import "../styles/event-calendar.css";
 import "../styles/dashboard-page.css";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const EVENT_TYPES = [
   "Tree Planting",
@@ -373,14 +371,12 @@ export default function EventSchedulePage() {
       ...(options.headers || {}),
     });
 
-    let response = await fetch(
-      `${API_BASE_URL}${path}`,
-      {
-        ...options,
-        headers:
-          buildHeaders(token),
-      }
-    );
+    const request = (authToken) => createApiRequest(path, API_BASE_URL, {
+      ...options,
+      headers: buildHeaders(authToken),
+    }, authToken);
+    let { url, init } = request(token);
+    let response = await fetch(url, init);
 
     if (
       response.status === 401 &&
@@ -397,16 +393,8 @@ export default function EventSchedulePage() {
         );
       }
 
-      response = await fetch(
-        `${API_BASE_URL}${path}`,
-        {
-          ...options,
-          headers:
-            buildHeaders(
-              refreshedToken
-            ),
-        }
-      );
+      ({ url, init } = request(refreshedToken));
+      response = await fetch(url, init);
     }
 
     accountRequest.assertActive();

@@ -1,6 +1,7 @@
 import PermanentSampleMonitoringPage from "./PermanentSampleMonitoringPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { authenticatedFetch, beginAccountRequest } from "../services/authenticatedApi";
+import { API_BASE_URL, authenticatedFetch, beginAccountRequest } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 import { monitoringApiErrorMessage } from "../utils/monitoringApiError";
 import { withDeadline, RequestTimeoutError, READ_TIMEOUT_MS } from "../utils/requestTimeout";
 import { resolveVerifiedPlantingCohortEnabled } from "../utils/verifiedPlantingCohort";
@@ -65,9 +66,6 @@ import { monitoringResults } from "../utils/monitoringResults";
 import "../styles/survival-monitoring.css";
 import LoadingIndicator from "../components/LoadingIndicator";
 import PageLoadingState from "../components/PageLoadingState";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const MAX_PHOTO_SIZE = 10 * 1024 * 1024;
 // Admin Monitoring Records visit rows: read every page; the guard (10,000 rows) only stops a runaway cursor.
@@ -404,14 +402,12 @@ async function apiRequest(
     ...(options.headers || {}),
   });
 
-  let response = await fetch(
-    `${API_BASE_URL}${path}`,
-    {
-      ...options,
-      headers:
-        buildHeaders(token),
-    }
-  );
+  const request = (authToken) => createApiRequest(path, API_BASE_URL, {
+    ...options,
+    headers: buildHeaders(authToken),
+  }, authToken);
+  let { url, init } = request(token);
+  let response = await fetch(url, init);
 
   if (
     response.status === 401 &&
@@ -428,16 +424,8 @@ async function apiRequest(
       );
     }
 
-    response = await fetch(
-      `${API_BASE_URL}${path}`,
-      {
-        ...options,
-        headers:
-          buildHeaders(
-            refreshedToken
-          ),
-      }
-    );
+    ({ url, init } = request(refreshedToken));
+    response = await fetch(url, init);
   }
 
   accountRequest.assertActive();

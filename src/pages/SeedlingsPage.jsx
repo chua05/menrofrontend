@@ -40,10 +40,8 @@ import {
   hasActiveDistributionFilters,
   prepareDistributions,
 } from "../utils/distributionTracking";
-import { beginAccountRequest } from "../services/authenticatedApi";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { API_BASE_URL, beginAccountRequest } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 
 const CATEGORY_OPTIONS = [
   "Native Tree", "Fruit Tree", "Hardwood", "Mangrove", "Ornamental", "Other",
@@ -185,14 +183,12 @@ async function apiRequest(
     ...(options.headers || {}),
   });
 
-  let response = await fetch(
-    `${API_BASE_URL}${path}`,
-    {
-      ...options,
-      headers:
-        buildHeaders(token),
-    }
-  );
+  const request = (authToken) => createApiRequest(path, API_BASE_URL, {
+    ...options,
+    headers: buildHeaders(authToken),
+  }, authToken);
+  let { url, init } = request(token);
+  let response = await fetch(url, init);
 
   if (
     response.status === 401 &&
@@ -203,16 +199,8 @@ async function apiRequest(
       await getAuthToken(true);
     accountRequest.assertActive();
 
-    response = await fetch(
-      `${API_BASE_URL}${path}`,
-      {
-        ...options,
-        headers:
-          buildHeaders(
-            refreshedToken
-          ),
-      }
-    );
+    ({ url, init } = request(refreshedToken));
+    response = await fetch(url, init);
   }
 
   accountRequest.assertActive();

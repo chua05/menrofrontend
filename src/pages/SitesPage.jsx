@@ -39,12 +39,10 @@ import { buildSearchIndex, matchesSearch } from "../utils/recordSearch";
 import { plantingSiteSearchFields } from "../utils/tableSearchFields";
 import "../styles/planting-sites.css";
 import LoadingIndicator from "../components/LoadingIndicator";
-import { beginAccountRequest } from "../services/authenticatedApi";
+import { API_BASE_URL, beginAccountRequest } from "../services/authenticatedApi";
 import { applySiteCondition, siteConditionsFrom } from "../utils/siteConditions";
 import { formatRate } from "../utils/survivalFormat";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { createApiRequest } from "../utils/apiRequestUrl";
 
 const BARANGAYS = BULAN_BARANGAYS;
 
@@ -392,10 +390,12 @@ export default function SitesPage() {
       ...(options.headers || {}),
     });
 
-    let response = await fetch(`${API_BASE_URL}${path}`, {
+    const request = (authToken) => createApiRequest(path, API_BASE_URL, {
       ...options,
-      headers: buildHeaders(token),
-    });
+      headers: buildHeaders(authToken),
+    }, authToken);
+    let { url, init } = request(token);
+    let response = await fetch(url, init);
 
     if (response.status === 401 && allowRetry) {
       accountRequest.assertActive();
@@ -408,10 +408,8 @@ export default function SitesPage() {
         );
       }
 
-      response = await fetch(`${API_BASE_URL}${path}`, {
-        ...options,
-        headers: buildHeaders(refreshedToken),
-      });
+      ({ url, init } = request(refreshedToken));
+      response = await fetch(url, init);
     }
 
     accountRequest.assertActive();

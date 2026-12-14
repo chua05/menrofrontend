@@ -97,6 +97,29 @@ test("sets the Firebase bearer token and blocks redirects on authenticated reque
   assert.equal(originalHeaders.get("Authorization"), "Bearer stale");
 });
 
+test("builds protected evidence requests only under the configured API origin", () => {
+  const signal = new AbortController().signal;
+  const { url, init } = createApiRequest(
+    "/evidence/planting-reports/report-42/photos/0",
+    apiBaseUrl,
+    { method: "GET", signal },
+    "protected-test-token",
+  );
+  assert.equal(url, "https://menro.example/api/evidence/planting-reports/report-42/photos/0");
+  assert.equal(init.signal, signal);
+  assert.equal(init.redirect, "error");
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer protected-test-token");
+
+  for (const endpoint of [
+    "https://attacker.example/evidence/photo",
+    "/evidence/planting-reports/../private/photo",
+    "/evidence/planting-reports/%2e%2e/private/photo",
+    "//attacker.example/evidence/photo",
+  ]) {
+    assert.throws(() => createApiRequest(endpoint, apiBaseUrl, {}, "protected-test-token"), TypeError);
+  }
+});
+
 test("leaves browser-generated FormData content types and abort signals intact", () => {
   const body = new FormData();
   body.set("name", "report");

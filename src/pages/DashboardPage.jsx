@@ -39,6 +39,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../firebase/config";
 import { API_BASE_URL } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 import { formatDisplayId } from "../utils/displayId";
 import { monthlySurvivalRates, officialMonitoringHistoryEntries } from "../utils/monitoringForm";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
@@ -167,13 +168,11 @@ async function apiGet(path, token, requestSignal, { data = false } = {}) {
   let response;
 
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    const { url, init } = createApiRequest(path, API_BASE_URL, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
       signal: controller.signal,
-    });
+    }, token);
+    response = await fetch(url, init);
   } catch (error) {
     if (error?.name === "AbortError") {
       throw new Error(`Dashboard request timed out: ${path}`, { cause: error });

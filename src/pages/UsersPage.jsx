@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 import PageLoadingState from "../components/PageLoadingState";
 import LoadingIndicator from "../components/LoadingIndicator";
 import { useToast } from "../context/ToastContext";
@@ -28,8 +30,6 @@ import { registryUserSearchFields } from "../utils/tableSearchFields";
 import { BULAN_BARANGAYS } from "../utils/userTypes";
 import "../styles/registered-users.css";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
 const BARANGAYS = BULAN_BARANGAYS;
@@ -197,12 +197,10 @@ export default function UsersPage() {
         throw new Error("Authentication token not found.");
       }
 
-      const response = await fetch(`${API_BASE_URL}/users`, {
+      const { url, init } = createApiRequest("/users", API_BASE_URL, {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      }, token);
+      const response = await fetch(url, init);
 
       const result = await response.json();
 
@@ -244,15 +242,10 @@ export default function UsersPage() {
         throw new Error("Authentication token not found.");
       }
 
-      const response = await fetch(
-        `${API_BASE_URL}/users`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      const { url, init } = createApiRequest("/users", API_BASE_URL, {
+        method: "GET",
+      }, token);
+      const response = await fetch(url, init);
 
       const result = await response.json();
 
@@ -440,19 +433,13 @@ export default function UsersPage() {
         throw new Error("Authentication token not found.");
       }
 
-      const response = await fetch(
-        `${API_BASE_URL}/users/${selectedUser.uid}/role`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            role: selectedRole,
-          }),
-        }
+      const { url, init } = createApiRequest(
+        `/users/${encodeURIComponent(selectedUser.uid)}/role`,
+        API_BASE_URL,
+        { method: "PATCH", body: JSON.stringify({ role: selectedRole }) },
+        token,
       );
+      const response = await fetch(url, init);
 
       const result = await response.json();
 
@@ -491,19 +478,13 @@ export default function UsersPage() {
         throw new Error("Authentication token not found.");
       }
 
-      const response = await fetch(
-        `${API_BASE_URL}/users/${user.uid}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            status: nextStatus,
-          }),
-        }
+      const { url, init } = createApiRequest(
+        `/users/${encodeURIComponent(user.uid)}/status`,
+        API_BASE_URL,
+        { method: "PATCH", body: JSON.stringify({ status: nextStatus }) },
+        token,
       );
+      const response = await fetch(url, init);
 
       const result = await response.json();
 

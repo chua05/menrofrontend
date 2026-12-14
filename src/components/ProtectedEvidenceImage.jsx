@@ -1,11 +1,10 @@
 import { displayableBlob } from "../utils/heicPreview";
 import { useEffect, useState } from "react";
 import { auth } from "../firebase/config";
+import { API_BASE_URL } from "../services/authenticatedApi";
+import { createApiRequest } from "../utils/apiRequestUrl";
 import { privateImageRequest } from "../utils/privateImageRequests";
 import LoadingIndicator from "./LoadingIndicator";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const messages = {
   forbidden: "You don't have permission to view this photo.",
@@ -18,10 +17,10 @@ async function authenticatedImageRequest(endpoint, forceRefresh, signal) {
   const firebaseUser = auth.currentUser;
   if (!firebaseUser) return { status: 401 };
   const token = await firebaseUser.getIdToken(forceRefresh);
-  return fetch(`${API_BASE_URL}${endpoint}`, {
-    headers: { Authorization: `Bearer ${token}` },
+  const { url, init } = createApiRequest(endpoint, API_BASE_URL, {
     signal,
-  });
+  }, token);
+  return fetch(url, init);
 }
 
 export default function ProtectedEvidenceImage({
