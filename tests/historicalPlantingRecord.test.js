@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  canCreateHistoricalRecords, treeNameChoices, selectedTreeChoice, canViewHistoricalRecords, documentListError, historicalRecordBody, initialHistoricalForm,
+  canCreateHistoricalRecords, emptyReferenceRow, emptyTreeRow, treeNameChoices, selectedTreeChoice, canViewHistoricalRecords, documentListError, formFromRecord, historicalRecordBody, initialHistoricalForm,
   siteLocation, totalTreesPlanted, validateHistoricalForm,
 } from "../src/utils/historicalPlantingRecord.js";
 
@@ -13,6 +13,36 @@ const valid = (overrides = {}) => ({
   treesPlanted: [{ key: "a", treeName: "Narra", quantity: "30" }, { key: "b", treeName: "Bakawan", quantity: "20" }], ...overrides,
 });
 const file = (name, type, size = 1000) => ({ name, type, size });
+
+function withGlobalValue(name, value, callback) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, name);
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  try { return callback(); }
+  finally {
+    if (original) Object.defineProperty(globalThis, name, original);
+    else delete globalThis[name];
+  }
+}
+
+test("historical form row keys retain crypto.randomUUID when available", () => {
+  withGlobalValue("crypto", { randomUUID: () => "uuid-row-key" }, () => {
+    assert.equal(emptyTreeRow().key, "uuid-row-key");
+  });
+});
+
+test("historical form row key fallbacks stay unique without crypto.randomUUID", () => {
+  withGlobalValue("crypto", {}, () => withGlobalValue("Math", { ...Math, random: () => 0.5 }, () => {
+    const keys = [emptyTreeRow().key, emptyReferenceRow().key, ...formFromRecord({
+      treesPlanted: [{ treeName: "Narra", quantity: 1 }, { treeName: "Bakawan", quantity: 2 }],
+      existingReferences: [{ type: "request", number: "REQ-1" }, { type: "distribution", number: "DIST-1" }],
+    }).treesPlanted.map(row => row.key), ...formFromRecord({
+      treesPlanted: [{ treeName: "Narra", quantity: 1 }],
+      existingReferences: [{ type: "request", number: "REQ-2" }],
+    }).existingReferences.map(row => row.key)];
+    assert.equal(new Set(keys).size, keys.length);
+    assert.ok(keys.every(key => key.startsWith("historical-row-")));
+  }));
+});
 
 test("only Admin creates; Admin and Staff view; Participants see no historical tab", () => {
   assert.equal(canCreateHistoricalRecords("admin"), true);
@@ -64,7 +94,7 @@ test("request body is trimmed, numeric and sends no derived location", () => {
 });
 
 import {
-  HISTORICAL_STATUS, canManageHistoricalRecords, evidenceSummary, filterHistoricalRecords, formFromRecord, formatDisplayDate,
+  HISTORICAL_STATUS, canManageHistoricalRecords, evidenceSummary, filterHistoricalRecords, formatDisplayDate,
   historicalFilterOptions, sortHistoricalRecords,
 } from "../src/utils/historicalPlantingRecord.js";
 

@@ -13,7 +13,7 @@
 //   { type: "list", items: [string | { term, text }] }
 
 export const LEGAL_PLACEHOLDER_PATTERN = /\[For MENRO confirmation:[^\]]*\]/;
-const PLACEHOLDER_GLOBAL = new RegExp(LEGAL_PLACEHOLDER_PATTERN.source, "g");
+const PLACEHOLDER_GLOBAL = /\[For MENRO confirmation:[^\]]*\]/g;
 
 const SYSTEM_NAME = "MENRO Bulan Geo-Tagged Reforestation Monitoring System";
 

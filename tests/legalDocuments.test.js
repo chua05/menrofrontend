@@ -144,6 +144,22 @@ test("placeholder splitter isolates every placeholder for highlighted rendering"
   assert.deepEqual(splitLegalPlaceholders("Plain text."), [{ text: "Plain text.", placeholder: false }]);
 });
 
+test("legal placeholder splitting uses a fixed literal pattern and preserves adjacent placeholders", () => {
+  const source = read("src/content/legalDocuments.js");
+  assert.ok(source.includes(String.raw`const PLACEHOLDER_GLOBAL = /\[For MENRO confirmation:[^\]]*\]/g;`));
+  assert.doesNotMatch(source, /new RegExp\(/);
+  assert.deepEqual(
+    splitLegalPlaceholders("A [For MENRO confirmation: date] [For MENRO confirmation: contact] Z"),
+    [
+      { text: "A ", placeholder: false },
+      { text: "[For MENRO confirmation: date]", placeholder: true },
+      { text: " ", placeholder: false },
+      { text: "[For MENRO confirmation: contact]", placeholder: true },
+      { text: " Z", placeholder: false },
+    ],
+  );
+});
+
 test("documents are addressable by id and keep their public routes", () => {
   assert.equal(LEGAL_DOCUMENTS.terms, TERMS_OF_SERVICE);
   assert.equal(LEGAL_DOCUMENTS.privacy, PRIVACY_POLICY);

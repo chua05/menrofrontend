@@ -1,4 +1,12 @@
 const EMPTY_ID = "—";
+const CANONICAL_SUFFIX_PATTERN = /^(?:\d{4}-\d{3,}|[A-Z0-9]{5,10})$/i;
+
+function hasCanonicalId(value, prefix) {
+  const prefixWithSeparator = `${prefix}-`;
+  const upperValue = value.toUpperCase();
+  return upperValue.startsWith(prefixWithSeparator) &&
+    CANONICAL_SUFFIX_PATTERN.test(upperValue.slice(prefixWithSeparator.length));
+}
 
 function stableToken(value) {
   let hash = 2166136261;
@@ -20,11 +28,7 @@ export function formatDisplayId(prefix, ...candidates) {
   if (values.length === 0) return EMPTY_ID;
 
   const normalizedPrefix = String(prefix || "REC").trim().toUpperCase();
-  const canonicalPattern = new RegExp(
-    `^${normalizedPrefix}-(?:\\d{4}-\\d{3,}|[A-Z0-9]{5,10})$`,
-    "i"
-  );
-  const canonical = values.find((value) => canonicalPattern.test(value));
+  const canonical = values.find((value) => hasCanonicalId(value, normalizedPrefix));
 
   if (canonical) return canonical.toUpperCase();
 

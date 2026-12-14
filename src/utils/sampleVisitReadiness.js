@@ -70,7 +70,10 @@ export function readinessMessages(reasons = []) {
   const list = Array.isArray(reasons) ? reasons : [];
   const firstVisitOff = list.some(reason => reason?.code === "FIRST_VISIT_POLICY_DISABLED");
   const messages = list.filter(reason => !(firstVisitOff && LEGACY_SETUP_CODES.has(reason?.code)))
-    .flatMap(reason => (reason && MESSAGES[reason.code] ? MESSAGES[reason.code](reason) : FALLBACK));
+    .flatMap(reason => {
+      const handler = reason && Object.hasOwn(MESSAGES, reason.code) ? MESSAGES[reason.code] : null;
+      return typeof handler === "function" ? handler(reason) : FALLBACK;
+    });
   return [...new Set(messages)];
 }
 

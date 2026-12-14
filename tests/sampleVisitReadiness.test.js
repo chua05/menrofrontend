@@ -45,6 +45,13 @@ test("unknown codes and missing labels degrade safely", () => {
   assert.equal(readinessTitle({}), "Planting report · Planting site");
 });
 
+test("inherited message keys cannot select a non-application readiness handler", () => {
+  const fallback = "This site is not ready for permanent-sample monitoring.";
+  for (const code of ["toString", "constructor", "__proto__"])
+    assert.deepEqual(readinessMessages([{ code }]), [fallback], `${code} uses the fallback message`);
+  assert.deepEqual(readinessMessages([{ code: "WRITES_PAUSED" }]), ["Permanent-sample changes are currently paused by MENRO."]);
+});
+
 test("readiness schedule statuses are readable labels, never raw backend codes", () => {
   assert.equal(scheduleStatusLabel("DUE"), "Due");
   assert.equal(scheduleStatusLabel("OVERDUE"), "Overdue");

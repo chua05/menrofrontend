@@ -226,9 +226,10 @@ function gpsFrom(tags) {
   return { ...result, ...position, accuracyMeters: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : null,
     timestampUtc: Number.isFinite(instant) ? new Date(instant).toISOString() : null };
 }
+const XMP_GPS_LATITUDE = /exif:GPSLatitude(?:="|>)\s*(\d{1,3}),(\d{1,2}(?:\.\d+)?)(?:,(\d{1,2}(?:\.\d+)?))?([NSEW])/;
+const XMP_GPS_LONGITUDE = /exif:GPSLongitude(?:="|>)\s*(\d{1,3}),(\d{1,2}(?:\.\d+)?)(?:,(\d{1,2}(?:\.\d+)?))?([NSEW])/;
 function xmpGps(xmp) {
-  const read = (name) => new RegExp(`exif:${name}(?:="|>)\\s*(\\d{1,3}),(\\d{1,2}(?:\\.\\d+)?)(?:,(\\d{1,2}(?:\\.\\d+)?))?([NSEW])`).exec(xmp);
-  const lat = read("GPSLatitude"), lng = read("GPSLongitude");
+  const lat = XMP_GPS_LATITUDE.exec(xmp), lng = XMP_GPS_LONGITUDE.exec(xmp);
   if (!lat || !lng) return null;
   const whole = (match) => [Number(match[1]), Math.floor(Number(match[2])), (Number(match[2]) % 1) * 60 + Number(match[3] || 0)];
   return { status: "missing", accuracyMeters: null, timestampUtc: null,
@@ -242,7 +243,15 @@ function parsePhotoMetadata(input) {
     dateTimeOriginal: "", offset: "", gps: { status: "missing", latitude: null, longitude: null, accuracyMeters: null, timestampUtc: null } };
   if (!container) return { ...result, metadataStatus: "unsupported" };
   let blocks;
-  try { blocks = { jpeg: jpegBlocks, png: pngBlocks, webp: webpBlocks, heic: heicBlocks }[container](bytes); }
+  try {
+    switch (container) {
+      case "jpeg": blocks = jpegBlocks(bytes); break;
+      case "png": blocks = pngBlocks(bytes); break;
+      case "webp": blocks = webpBlocks(bytes); break;
+      case "heic": blocks = heicBlocks(bytes); break;
+      default: return { ...result, metadataStatus: "unsupported" };
+    }
+  }
   catch { return { ...result, metadataStatus: "malformed", gps: { ...result.gps, status: "unparseable" } }; }
   Object.assign(result, { width: blocks.width || 0, height: blocks.height || 0, ...(container === "heic" ? { hasHevc: blocks.hasHevc } : {}) });
   let failed = false;

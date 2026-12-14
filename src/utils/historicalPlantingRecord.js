@@ -25,6 +25,19 @@ export const previousMonitoringLabel = status => PREVIOUS_MONITORING_LABELS[stat
 
 export const REFERENCE_TYPE_LABELS = Object.freeze({ request: "Seedling Request", distribution: "Distribution" });
 
+let fallbackUiKeySequence = 0;
+
+function createUiKey() {
+  try {
+    const key = globalThis.crypto?.randomUUID?.();
+    if (key) return key;
+  } catch {
+    // Older browsers or restricted contexts may not expose crypto.randomUUID.
+  }
+  fallbackUiKeySequence += 1;
+  return `historical-row-${fallbackUiKeySequence}`;
+}
+
 // Historical photos predate the system, so no GPS/geo-tag is required.
 const DOCUMENT_TYPES = Object.freeze({
   "application/pdf": /\.pdf$/i,
@@ -34,8 +47,8 @@ const DOCUMENT_TYPES = Object.freeze({
 });
 export const DOCUMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png,.docx";
 
-export const emptyTreeRow = () => ({ key: globalThis.crypto?.randomUUID?.() || String(Math.random()), treeName: "", quantity: "" });
-export const emptyReferenceRow = () => ({ key: globalThis.crypto?.randomUUID?.() || String(Math.random()), type: "request", reference: "" });
+export const emptyTreeRow = () => ({ key: createUiKey(), treeName: "", quantity: "" });
+export const emptyReferenceRow = () => ({ key: createUiKey(), type: "request", reference: "" });
 
 export function initialHistoricalForm() {
   return {
@@ -250,14 +263,13 @@ export function evidenceSummary(record) {
 }
 
 export function formFromRecord(record) {
-  const key = () => globalThis.crypto?.randomUUID?.() || String(Math.random());
   return {
     plantingEventName: record.plantingEventName || "", originalPlantingDate: record.originalPlantingDate || "",
     plantingPurpose: record.plantingPurpose || "", plantingPurposeDetail: record.plantingPurposeDetail || "",
     siteId: record.plantingSite?.id || "", organizer: record.organizer || "",
-    treesPlanted: (record.treesPlanted || []).map(row => ({ key: key(), treeName: row.treeName, quantity: String(row.quantity) })),
+    treesPlanted: (record.treesPlanted || []).map(row => ({ key: createUiKey(), treeName: row.treeName, quantity: String(row.quantity) })),
     sourceOfInformation: record.sourceOfInformation || "", seedlingSource: record.seedlingSource || "",
-    existingReferences: (record.existingReferences || []).map(row => ({ key: key(), type: row.type, reference: row.number || row.id })),
+    existingReferences: (record.existingReferences || []).map(row => ({ key: createUiKey(), type: row.type, reference: row.number || row.id })),
     remarks: record.remarks || "",
     previousMonitoringStatus: record.previousMonitoringStatus || "", previousMonitoringNotes: record.previousMonitoringNotes || "",
   };

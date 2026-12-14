@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { buildSearchIndex, dateSearchVariants, matchesSearch, normalizeSearchText, numberSearchVariants } from "../src/utils/recordSearch.js";
 
@@ -95,4 +96,29 @@ test("a comma-grouped number query is one number, not separate digit tokens", ()
 test("a date inside free text still matches when a letter follows it", () => {
   assert.equal(matchesSearch(buildSearchIndex(["Updated 2026-10-12T08:00 by staff"]), "2026-10-12"), true);
   assert.equal(matchesSearch(buildSearchIndex(["Updated 2026-10-12T08:00 by staff"]), "2026-10-02"), false);
+});
+
+test("date and grouped-number matches respect only their documented numeric boundaries", () => {
+  const dateIndex = buildSearchIndex(["Ref 2026-10-12X", "Ref 12026-10-12", "Ref 2026-10-12/confirmed"]);
+  assert.equal(matchesSearch(dateIndex, "2026-10-12"), true);
+  assert.equal(matchesSearch(buildSearchIndex(["Ref 12026-10-12"]), "2026-10-12"), false);
+
+  const numberIndex = buildSearchIndex(["Amount: 1,000; 1,000.5; 1,000,000"]);
+  assert.equal(matchesSearch(numberIndex, "1,000"), true);
+  assert.equal(matchesSearch(buildSearchIndex(["Amount: 1,000.5"]), "1,000"), false);
+  assert.equal(matchesSearch(buildSearchIndex(["Amount: 1,000,000"]), "1,000"), false);
+  assert.equal(matchesSearch(buildSearchIndex(["Amount: (1,000)"]), "1,000"), true);
+});
+
+test("literal punctuation in ordinary search terms is never interpreted as a pattern", () => {
+  const index = buildSearchIndex(["Status [pending]", "File name (final).pdf", "A+B * C"]);
+  for (const phrase of ["[pending]", "(final).pdf", "a+b", "*"]) {
+    assert.equal(matchesSearch(index, phrase), true, phrase);
+  }
+  assert.equal(matchesSearch(index, "[approved]"), false);
+});
+
+test("date and numeric boundary matching does not build regular expressions from query text", () => {
+  const source = readFileSync(new URL("../src/utils/recordSearch.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /new\s+RegExp\s*\(/);
 });

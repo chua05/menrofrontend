@@ -96,20 +96,45 @@ export function buildSearchIndex(values) {
   return out.map(normalizeSearchText).filter(Boolean).join(" | ");
 }
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const isAsciiDigit = (character) => character >= "0" && character <= "9";
 
 // A whole date must not match inside a longer one: "2 oct 2026" is text inside "12 oct 2026". Only digits
 // break the match, so "2026-10-12T08:00" in free text still matches.
 function containsWhole(haystack, phrase) {
-  return new RegExp(`(^|[^0-9])${escapeRegExp(phrase)}(?![0-9])`).test(haystack);
+  let fromIndex = 0;
+  while (fromIndex < haystack.length) {
+    const index = haystack.indexOf(phrase, fromIndex);
+    if (index === -1) return false;
+    const before = index === 0 ? "" : haystack[index - 1];
+    const afterIndex = index + phrase.length;
+    const after = haystack[afterIndex] ?? "";
+    if ((!before || !isAsciiDigit(before)) && (!after || !isAsciiDigit(after))) return true;
+    fromIndex = index + 1;
+  }
+  return false;
 }
 
 const GROUPED_NUMBER = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
 
 // "1,000" names one whole quantity: match it (grouped or plain) without digits on either side.
 function containsNumber(haystack, grouped) {
-  return [grouped, grouped.replace(/,/g, "")].some((form) =>
-    new RegExp(`(^|[^\\d,.])${escapeRegExp(form)}(?![\\d]|[,.]\\d)`).test(haystack));
+  const forms = new Set([grouped, grouped.replace(/,/g, "")]);
+  for (const form of forms) {
+    let fromIndex = 0;
+    while (fromIndex < haystack.length) {
+      const index = haystack.indexOf(form, fromIndex);
+      if (index === -1) break;
+      const before = index === 0 ? "" : haystack[index - 1];
+      const afterIndex = index + form.length;
+      const after = haystack[afterIndex] ?? "";
+      const afterNext = haystack[afterIndex + 1] ?? "";
+      const startsAtNumberBoundary = !before || (!isAsciiDigit(before) && before !== "," && before !== ".");
+      const endsAtNumberBoundary = !isAsciiDigit(after) && !((after === "," || after === ".") && isAsciiDigit(afterNext));
+      if (startsAtNumberBoundary && endsAtNumberBoundary) return true;
+      fromIndex = index + 1;
+    }
+  }
+  return false;
 }
 
 function queryTokens(q) {
