@@ -33,14 +33,41 @@ const share = (part, total) => total > 0 ? `${Math.round((Number(part || 0) / to
 function EmptyRing({ value = "0" }) {
   return <div className="ra-donut-chart ra-zero-ring-wrap"><ResponsiveContainer width="100%" height="100%" initialDimension={DONUT_CHART_INITIAL_SIZE}><PieChart><Pie data={[{ value: 1 }]} dataKey="value" innerRadius="68%" outerRadius="100%" isAnimationActive={false}><Cell fill="#e5e9e7" /></Pie></PieChart></ResponsiveContainer><div className="ra-zero-ring-center"><strong>{value}</strong><span>Sample Trees</span></div></div>;
 }
-function ChartCard({ title, subtitle, empty, note, children }) {
+function ChartCard({ title, subtitle, empty, note, legend, children }) {
   return <section className="ra-chart-card"><div className="ra-card-heading"><h2>{title}</h2><p>{subtitle}</p></div>
     <div className="ra-chart-area">{children}{empty && <div className="ra-chart-empty" role="status"><FiBarChart2 aria-hidden="true" /><strong>{empty}</strong></div>}</div>
+    {legend}
     {note && <p className="ra-neutral-empty" role="note">{note}</p>}</section>;
 }
 const manilaToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
+const QUANTITY_LEVELS = [
+  { label: "Very Low", color: "#DC2626", upperPercent: 20 },
+  { label: "Low", color: "#F97316", upperPercent: 40 },
+  { label: "Moderate", color: "#EAB308", upperPercent: 60 },
+  { label: "High", color: "#86C56A", upperPercent: 80 },
+  { label: "Very High", color: "#15803D", upperPercent: 100 },
+];
+const ZERO_QUANTITY = { label: "Zero Quantity", color: "#9CA3AF" };
+
+function QuantityLegend() {
+  return <ul className="ra-quantity-legend" aria-label="Relative quantity levels">
+    {[...QUANTITY_LEVELS, ZERO_QUANTITY].map(({ label, color }) => (
+      <li key={label}><span className="ra-legend-dot" style={{ backgroundColor: color }} aria-hidden="true" />{label}</li>
+    ))}
+  </ul>;
+}
+
 function MonthlyBars({ data, label, color = "#2f9e57" }) {
-  return <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis allowDecimals={false} domain={[0, "auto"]} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [formatNumber(value), label]} /><Bar dataKey="count" fill={color} radius={[5, 5, 0, 0]} maxBarSize={44} /></BarChart></ResponsiveContainer>;
+  const maximum = data.reduce((highest, { count }) => Math.max(highest, Number(count) || 0), 0);
+  return <ResponsiveContainer width="100%" height="100%" initialDimension={TREND_CHART_INITIAL_SIZE}><BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}><CartesianGrid strokeDasharray="4 4" vertical={false} /><XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" /><YAxis allowDecimals={false} domain={[0, "auto"]} tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => [formatNumber(value), label]} /><Bar dataKey="count" fill={color} radius={[5, 5, 0, 0]} maxBarSize={44}>
+    {data.map(({ period, count }) => {
+      const quantity = Number(count);
+      const level = quantity > 0
+        ? QUANTITY_LEVELS.find(({ upperPercent }) => quantity * 100 <= maximum * upperPercent)
+        : ZERO_QUANTITY;
+      return <Cell key={period} fill={level.color} />;
+    })}
+  </Bar></BarChart></ResponsiveContainer>;
 }
 function SurvivalTooltip({ active, payload, label }) {
   const row = payload?.[0]?.payload;
@@ -150,12 +177,12 @@ export default function ReforestationAnalyticsPage() {
       {updating && <p className="ra-updating" role="status">Updating analytics…</p>}
     </div>
     <div className="ra-chart-grid ra-chart-grid-top">
-      <ChartCard title="Monthly Seedling Distribution" subtitle={withPeriod("Released seedlings per month (actual distribution records)", distributionTrend)} empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
+      <ChartCard title="Monthly Seedling Distribution" legend={<QuantityLegend />} subtitle={withPeriod("Released seedlings per month (actual distribution records)", distributionTrend)} empty={distributionState === "unavailable" ? "Distribution trend data is unavailable."
         : distributionState === "empty" && (filtered ? "No seedlings were released for the selected filters in this period." : "No seedlings were released in this period.")}>
         {/* Axes stay in every state; months come from the returned period (planting months when the field is missing). */}
         <MonthlyBars data={distributionTrend} label="Seedlings Released" />
       </ChartCard>
-      <ChartCard title="Monthly Verified Trees Planted" subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && (filtered ? "No verified planting records match the selected filters in this period." : "No verified planting was recorded in this period.")}>
+      <ChartCard title="Monthly Verified Trees Planted" legend={<QuantityLegend />} subtitle={withPeriod("Verified trees planted per month of planting (approved planting reports)", plantingTrend)} empty={!hasCounts(plantingTrend) && (filtered ? "No verified planting records match the selected filters in this period." : "No verified planting was recorded in this period.")}>
         <MonthlyBars data={plantingTrend} label="Verified Trees Planted" color="#238b45" />
       </ChartCard>
       <ChartCard title="Sample Survival Rate Trend" note={survivalPoints === 1 ? "Only one approved monitoring period so far, so a trend cannot be established yet." : ""} subtitle={withPeriod("Permanent sample survival by month monitored (Admin-approved visits)", survivalTrend)} empty={!hasSurvival && (sampleState !== "available" ? `${sampleNote}.`
