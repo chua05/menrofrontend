@@ -11,44 +11,44 @@ const PROGRAM_ITEMS = [
   {
     id: "seedling-request",
     label: "Seedling Request Management",
-    purpose: "Supports the organized submission and processing of seedling requests.",
-    problem: "Helps reduce reliance on scattered or manual request records and makes requests easier to organize and monitor.",
+    purpose: "Participants submit individual or group requests online. MENRO Staff encode walk-in requests.",
+    problem: "Staff review requests, coordinate schedules, and return incomplete requests for correction. The Administrator approves or rejects reviewed requests.",
   },
   {
     id: "sapling-distribution",
     label: "Seedling Distribution",
-    purpose: "Supports the recording of approved seedlings released for planting activities.",
-    problem: "Helps MENRO maintain organized distribution records and distinguish requested quantities from seedlings actually released.",
+    purpose: "Staff record the quantities actually handed over for approved requests.",
+    problem: "Confirming a release updates inventory and records the distribution. Requesters can check the released quantities in their request details.",
   },
   {
     id: "planting-activity",
     label: "Planting Activity Management",
-    purpose: "Supports the organization of scheduled tree-planting activities and related event information.",
-    problem: "Helps keep planting activities, schedules, participants, and related records organized in one system.",
+    purpose: "The event calendar shows scheduled planting activities, including the date, time, and site.",
+    problem: "Eligible requesters can share an event invitation. Guests use the link to register attendance once the event starts.",
   },
   {
     id: "planting-site",
     label: "Planting Site Management",
-    purpose: "Maintains information about registered planting sites, including their location and relevant site details.",
-    problem: "Helps organize planting-site records and provides a clearer reference for where planting activities take place.",
+    purpose: "When the request requires a site, requesters can select a registered site or propose a new one.",
+    problem: "MENRO uses registered site locations to coordinate planting and check submitted photo locations.",
   },
   {
     id: "planting-reports",
     label: "Tree Planting Reports",
-    purpose: "Allows planting activities to be documented using planting records and geo-tagged photo evidence.",
-    problem: "Helps improve documentation and verification of reported tree-planting activities.",
+    purpose: "Eligible Participants report the actual planting date and quantities and submit original geo-tagged photos.",
+    problem: "The system checks photo location, capture time, and exact duplicates. Staff review the report and evidence before the Administrator makes the final decision.",
   },
   {
     id: "survival-monitoring",
     label: "Survival Monitoring",
-    purpose: "Supports periodic recording of the condition and survival of planted trees.",
-    problem: "Helps MENRO maintain continuing records after planting instead of recording only the initial planting activity.",
+    purpose: "MENRO Staff record healthy, damaged, and dead tree counts for eligible plantings.",
+    problem: "Another Staff member reviews or returns a standard observation. The Administrator makes the final decision on Staff-reviewed observations.",
   },
   {
     id: "reports-analytics",
     label: "Reports and Analytics",
-    purpose: "Organizes system records into summaries, reports, and visual information for authorized MENRO users.",
-    problem: "Helps reduce the difficulty of manually consolidating records from different reforestation activities.",
+    purpose: "Authorized Staff and Administrators can view dashboards, charts, and maps and filter records by the available criteria.",
+    problem: "Staff and Administrators can generate reports and download them as PDF or editable Word files.",
   },
 ];
 
@@ -164,8 +164,8 @@ export default function LandingPage() {
             <h1>GEO-TAGGED REFORESTATION MONITORING SYSTEM</h1>
             <h2>Municipality of Bulan, Sorsogon</h2>
             <p className="landing-hero-description">
-              A digital platform that supports MENRO in managing seedling requests, distribution, planting activities,
-              geo-tagged planting records, and tree survival monitoring in the Municipality of Bulan.
+              Request seedlings and track planting activities in Bulan. MENRO uses the system to coordinate releases,
+              review geo-tagged planting reports, and monitor tree survival.
             </p>
             <div className="landing-hero-actions">
               <Link className="landing-get-started" to="/login">Get Started →</Link>
@@ -180,17 +180,16 @@ export default function LandingPage() {
               <p className="landing-section-kicker">PUBLIC INFORMATION</p>
               <h2>About the System</h2>
               <p>
-                The GEO-TAGGED Reforestation Monitoring System is a digital platform developed to support the Municipal
-                Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon in organizing and monitoring
-                reforestation-related activities.
+                The system supports the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon,
+                in managing local reforestation activities.
               </p>
               <p>
-                The system brings together seedling requests, distribution records, planting activities, planting-site
-                information, geo-tagged planting reports, survival monitoring, and reporting in one platform.
+                Participants can track their own requests, planting schedules, and report status. Invited guests can register
+                attendance through an event link without creating a MENRO account.
               </p>
               <p>
-                Its purpose is to improve record organization, monitoring, coordination, and access to information used
-                in MENRO&apos;s reforestation activities.
+                MENRO Staff and Administrators use role-based tools to review submissions, manage records, and report on
+                reforestation activities.
               </p>
             </div>
             <figure className="landing-about-image">
@@ -205,9 +204,7 @@ export default function LandingPage() {
               <p className="landing-section-kicker">SUPPORTED ACTIVITIES</p>
               <h2>Reforestation Program</h2>
               <p>
-                The Reforestation Program supports the management and monitoring of tree-planting activities in the
-                Municipality of Bulan. The system helps organize seedling requests, distribution, planting records, site
-                information, and survival monitoring to improve record management and coordination.
+                Explore the system workflows from seedling requests and release to planting, monitoring, and reporting.
               </p>
             </div>
 
@@ -227,7 +224,7 @@ export default function LandingPage() {
                     {expanded && (
                       <div id={`program-${item.id}`} className="landing-program-detail">
                         <p><strong>Purpose</strong>{item.purpose}</p>
-                        <p><strong>Problem addressed</strong>{item.problem}</p>
+                        <p><strong>How it works</strong>{item.problem}</p>
                       </div>
                     )}
                   </article>
@@ -242,17 +239,17 @@ export default function LandingPage() {
             <div className="landing-section-heading">
               <p className="landing-section-kicker">PUBLIC RESOURCES</p>
               <h2>Guidelines and Resources</h2>
-              <p>Access information, requirements, and resources related to the reforestation activities supported by the system.</p>
+              <p>Check what you need to submit a request or planting report and how event attendance and monitoring work.</p>
             </div>
 
             <div className="landing-resource-grid">
               <button type="button" className="landing-resource-card" onClick={() => goTo("guidelines-details")}>
                 <strong>Guidelines &amp; Requirements →</strong>
-                <span>View general information and requirements related to seedling requests, tree planting records, geo-tagged evidence, and survival monitoring.</span>
+                <span>Check which details and documents the system asks for.</span>
               </button>
               <button type="button" className="landing-resource-card" onClick={() => openProgram("overview")}>
                 <strong>Reforestation Program →</strong>
-                <span>Learn about the reforestation processes supported by the system.</span>
+                <span>See who submits, reviews, and approves records.</span>
               </button>
             </div>
 
@@ -260,15 +257,15 @@ export default function LandingPage() {
               <div className="landing-guideline-intro">
                 <h3>General System Guidelines</h3>
                 <p>
-                  These are general instructions for using the system. They are not presented as official MENRO Bulan
-                  policies or regulatory requirements.
+                  These instructions explain how to use the system. Contact the MENRO office for official policy or eligibility questions.
                 </p>
               </div>
               <div className="landing-guideline-list">
-                <article><h4>Seedling Request Information</h4><p>Provide complete and accurate requester, planting activity, and requested seedling information.</p></article>
-                <article><h4>Planting Report Requirements</h4><p>Submit records that accurately describe the completed planting activity and its related planting site.</p></article>
-                <article><h4>Geo-Tagged Photo Information</h4><p>Use original location-enabled photo evidence related to the reported planting activity. Location data supports record review but does not by itself guarantee legitimacy.</p></article>
-                <article><h4>Survival Monitoring Information</h4><p>Record current tree conditions accurately when a planting record becomes available for monitoring in the system.</p></article>
+                <article><h4>Seedling Request Information</h4><p>Enter the requested species, quantities, identification details, and preferred release date. Provide site and planting details as prompted. If you are requesting as a group, prepare the request letter required by the form.</p></article>
+                <article><h4>Planting Report Requirements</h4><p>Once your released seedlings have been planted, open the eligible record and report the actual planting date and quantities by species. If Staff return the report, follow the correction instructions before resubmitting.</p></article>
+                <article><h4>Geo-Tagged Photo Information</h4><p>Upload original photos with embedded location and capture information, or use Take Photo when available. Check the evidence status after submission and follow any correction instructions.</p></article>
+                <article><h4>Guest Attendance</h4><p>Open the invitation from the event requester, check the event details, and complete the attendance form after the event starts.</p></article>
+                <article><h4>Survival Monitoring Information</h4><p>MENRO Staff record standard survival observations for eligible plantings. The survival rate counts healthy and damaged living trees among the trees checked.</p></article>
               </div>
             </div>
           </div>
@@ -293,6 +290,7 @@ export default function LandingPage() {
             <strong>Contact</strong>
             <span>Municipal Environment and Natural Resources Office</span>
             <span>Municipality of Bulan, Sorsogon</span>
+            <span>For assistance with requests, schedules, or records, visit the MENRO office.</span>
           </div>
         </div>
         <div className="landing-footer-bottom">
